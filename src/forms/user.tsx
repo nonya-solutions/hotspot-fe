@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react"
+import Modal from "../components/Modal"
+import Dropdown from "../components/Dropdown"
+import { User } from "../pages/admin/users"
+
+export interface UserFormValues {
+    name: string
+    email: string
+    phone: string
+    role: string
+}
+
+export interface UserFormModalProps {
+    open: boolean
+    onClose: () => void
+    onSubmit: (values: UserFormValues) => void
+    initialValue?: User | null
+    /** Disables the submit button and swaps its label while a request is in flight. */
+    submitting?: boolean
+}
+
+const ROLE_OPTIONS = ["Hotspot Admin", "Agent"]
+// const HOTSPOT_OPTIONS = ["Fog7 5G Wi-Fi", "Fog7 2.4G Wi-Fi"]
+
+const emptyForm: UserFormValues = {
+    name: "",
+    email: "",
+    phone: "",
+    role: "",
+}
+
+const labelClass = "text-sm text-text/60 mb-1 block"
+const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
+
+interface ModeCopy {
+    heading: string
+    description: string
+    submitLabel: string
+}
+
+const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
+    create: { heading: "New user", description: "Add a new user to the platform", submitLabel: "Add user" },
+    edit: { heading: "Edit user", description: "Update this user's details", submitLabel: "Save changes" },
+}
+
+interface TextFieldProps {
+    label: string
+    value: string
+    onChange: (value: string) => void
+    placeholder?: string
+}
+
+const TextField = ({ label, value, onChange, placeholder }: TextFieldProps) => (
+    <div>
+        <label className={labelClass}>{label}</label>
+        <div className={fieldWrapClass}>
+            <input
+                className={bareInputClass}
+                value={value}
+                onChange={e => onChange(e.target.value)}
+                placeholder={placeholder}
+            />
+        </div>
+    </div>
+)
+
+const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = false }: UserFormModalProps) => {
+    const [form, setForm] = useState<UserFormValues>(emptyForm)
+
+    useEffect(() => {
+        if (open) {
+            setForm(
+                initialValue
+                    ? {
+                        name: initialValue.name,
+                        email: initialValue.email,
+                        phone: initialValue.phone,
+                        role: initialValue.role,
+                    }
+                    : emptyForm
+            )
+        }
+    }, [open, initialValue])
+
+    const mode: "create" | "edit" = initialValue ? "edit" : "create"
+    const copy = MODE_COPY[mode]
+
+    const handleSubmit = () => {
+        if (submitting) return
+        onSubmit(form)
+    }
+
+    return (
+        <Modal
+            open={open}
+            onClose={onClose}
+            position="right"
+            actions={
+                <div className="flex gap-3 justify-end w-full">
+                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded border border-text/10 text-text/70 disabled:opacity-50">
+                        Cancel
+                    </button>
+                    <button type="button" onClick={handleSubmit} disabled={submitting} className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50">
+                        {submitting ? "Saving…" : copy.submitLabel}
+                    </button>
+                </div>
+            }
+        >
+            <div className="flex flex-col gap-4 p-1">
+                <div>
+                    <h3 className="text-lg font-semibold">{copy.heading}</h3>
+                    <p className="text-sm text-text/40">{copy.description}</p>
+                </div>
+
+                <TextField label="Full name" value={form.name} onChange={name => setForm(p => ({ ...p, name }))} placeholder="Jane Doe" />
+                <TextField label="Email" value={form.email} onChange={email => setForm(p => ({ ...p, email }))} placeholder="jane@example.com" />
+                <TextField label="Phone" value={form.phone} onChange={phone => setForm(p => ({ ...p, phone }))} placeholder="+256700000000" />
+
+                {/* <div>
+                    <label className={labelClass}>Hotspot</label>
+                    <Dropdown
+
+                        value={form.hotspot}
+                        onChange={hotspot => setForm(p => ({ ...p, hotspot }))}
+                        options={HOTSPOT_OPTIONS}
+                        placeholder="Select hotspot"
+                    />
+                </div> */}
+
+                <div>
+                    <label className={labelClass}>Role</label>
+                    <Dropdown
+                        value={form.role}
+                        onChange={role => setForm(p => ({ ...p, role }))}
+                        options={ROLE_OPTIONS}
+                        placeholder="Select role"
+                    />
+                </div>
+            </div>
+        </Modal>
+    )
+}
+
+export default UserFormModal

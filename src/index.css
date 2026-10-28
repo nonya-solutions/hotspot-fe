@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+:root {
+  --color-dark: #0b0e12;
+  --color-text: #0b0e12ea;
+  --color-paper: #ffffff;
+  --color-pale: #f8f8f8;
+  /* --color-primary: #ba9835; */
+  --color-primary: #1e8c78;
+
+  --color-danger: #d30000;
+  --toastify-color-progress-standard: var(--color-primary);
+  color-scheme: light;
+}
+
+/* vw-only is tiny on narrow viewports; desktop keeps 0.86vw above. */
+@media (max-width: 768px) {
+  :root {
+    --base-font: clamp(14px, 0.86vw + 12px, 18px);
+  }
+}
+
+@theme {
+  --color-dark: var(--color-dark);
+  --color-text: var(--color-text);
+  --color-paper: var(--color-paper);
+  --color-pale: var(--color-pale);
+  --color-primary: var(--color-primary);
+  --base-font: var(--base-font);
+  --color-danger: var(--color-danger);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-dark: #181818;
+    --color-text: #c8d7eaec;
+    --color-pale: #0b121c;
+    --color-paper: #090d12;
+    --color-primary: #1e8c78;
+    --color-danger: #be3663;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="light"] {
+  --color-dark: #0b0e12;
+  --color-text: #0b0e12ea;
+  --color-pale: #edf1f374;
+  --color-paper: #ffffff;
+  --color-primary: #1e8c78;
+  --color-danger: #d30000;
+}
+
+/* :root[data-theme="dark"] {
+  --color-dark: #2b2b2e;
+  --color-text: #d8d8df;
+  --color-pale: #090d12;
+  --color-paper: #171718;
+  --color-primary: #1e8c78;
+  --color-danger: #be3636;
+} */
+
+@media (max-width: 768px) {
+  :root[data-font-scale="sm"] {
+    --base-font: clamp(13px, 0.8vw + 11px, 16px);
+  }
+}
+
+@media (max-width: 768px) {
+  :root[data-font-scale="lg"] {
+    --base-font: clamp(15px, 0.95vw + 12px, 19px);
+  }
+}
+
+html {
+  background-color: var(--color-paper);
+  color: var(--color-text);
+  font-size: clamp(13px, 0.95vw, 15px);
+  font-weight: 400;
+  line-height: 1.6;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+}
+
+@media (max-width: 768px) {
+  html {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+}
+
+::-webkit-scrollbar {
+  display: none;
+}

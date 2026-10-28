@@ -1,0 +1,292 @@
+import { useEffect, useMemo, useState } from "react"
+import {
+    Clock,
+    ChartLineUp,
+    WarningCircle,
+    WifiSlash,
+    MagnifyingGlass,
+    WifiHigh,
+} from "@phosphor-icons/react"
+import {
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    XAxis,
+    YAxis,
+    Tooltip,
+} from "recharts"
+import StatCard from "../../components/StatCard"
+import { Get } from "../../api/index"
+
+interface SearchResultItem {
+    id: number
+    code: string
+    paymentMethod: string
+    customerName: string
+    packageLabel: string
+    relativeTime: string
+    loggedIn: boolean
+}
+
+interface AlertListItem {
+    id: number
+    name: string
+    phone: string
+    packageLabel: string
+    paymentMethod: string
+    purchasedLabel: string
+    hoursSincePurchase: number
+    code: string
+}
+
+interface TimeSeriesPoint {
+    label: string
+    value: number
+}
+
+interface SupportStats {
+    avgLoginTimeLabel: string
+    loginRate: number
+    neverLoggedIn: number
+    expiredToday: number
+}
+
+interface SupportOverview {
+    stats: SupportStats
+    results: SearchResultItem[]
+    alerts: AlertListItem[]
+    loginSeries: TimeSeriesPoint[]
+}
+
+const chartTooltipStyle = {
+    contentStyle: { background: "transparent", border: "none", padding: 0 },
+    wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
+    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+}
+
+const SupportHub = () => {
+    const [query, setQuery] = useState("")
+    const [overview, setOverview] = useState<SupportOverview | null>(null)
+    const [loading, setLoading] = useState(true)
+
+    useEffect(() => {
+        setLoading(true)
+        Get<SupportOverview>("support/overview")
+            .then(res => { if (res.status < 400) setOverview(res.data) })
+            .catch(() => {})
+            .finally(() => setLoading(false))
+    }, [])
+
+    const results = overview?.results ?? []
+    const alerts = overview?.alerts ?? []
+    const loginSeries = overview?.loginSeries ?? []
+    const stats = overview?.stats
+
+    const filteredResults = useMemo(() => {
+        if (!query) return results
+        const q = query.toLowerCase()
+        return results.filter(
+            r => r.code.includes(q) || r.customerName.toLowerCase().includes(q)
+        )
+    }, [query, results])
+
+    const urgentAlerts = alerts.filter(a => a.hoursSincePurchase > 24).length
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex items-start justify-between">
+                <h3 className="text-lg font-bold">Support Intelligence Hub</h3>
+                <p className="text-sm text-text/40 mt-1">Monitor and manage customer support operations</p>
+            </div>
+
+            {loading && <p className="text-sm text-text/40">Loading...</p>}
+
+            <div className="flex flex-wrap gap-3">
+                <StatCard
+                    icon={<Clock size={16} weight="fill" />}
+                    label="Avg. Login Time"
+                    title={stats?.avgLoginTimeLabel ?? "--"}
+                    caption="Avg time from purchase to first login (30 d)"
+                />
+                <StatCard
+                    icon={<ChartLineUp size={16} weight="fill" />}
+                    label="Login Rate"
+                    title={stats ? `${stats.loginRate}%` : "--"}
+                    caption="Provisioned vouchers utilized in the last 30 days"
+                />
+                <StatCard
+                    icon={<WarningCircle size={16} weight="fill" />}
+                    label="Never Logged In"
+                    title={stats ? String(stats.neverLoggedIn) : "--"}
+                    caption="System vouchers created last 7 days, never used"
+                />
+                <StatCard
+                    icon={<WifiSlash size={16} weight="fill" />}
+                    label="Expired Today"
+                    title={stats ? String(stats.expiredToday) : "--"}
+                    caption="Vouchers that expired or were cleaned up today"
+                />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="rounded-lg border border-text/10 p-5 flex flex-col gap-4">
+                    <div>
+                        <h3 className="text-lg font-semibold">Search</h3>
+                        <p className="text-sm text-text/40">Find recent history first for faster resolution.</p>
+                    </div>
+
+                    <div className="bg-pale rounded h-12 flex items-center px-4 gap-2">
+                        <MagnifyingGlass size={16} className="text-text/40" />
+                        <input
+                            className="bg-transparent outline-none w-full h-full text-sm"
+                            placeholder="Phone / Code / Name / TxID..."
+                            value={query}
+                            onChange={e => setQuery(e.target.value)}
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-2 text-xs text-text/40">
+                        <WifiHigh size={12} />
+                        <span className="uppercase tracking-wide">Recent</span>
+                    </div>
+
+                    <div className="flex flex-col divide-y divide-text/10 -mt-2 max-h-80 overflow-y-auto">
+                        {filteredResults.map(item => (
+                            <button
+                                type="button"
+                                key={item.id}
+                                className="flex items-center justify-between py-3 text-left hover:bg-pale/50 -mx-1 px-1 rounded"
+                            >
+                                <div className="flex flex-col gap-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-sm font-medium">{item.code}</span>
+                                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-text/10 text-text/60">
+                                            {item.paymentMethod}
+                                        </span>
+                                    </div>
+                                    <div className="text-sm text-text/60">{item.customerName}</div>
+                                    <div className="text-xs text-text/40">
+                                        {item.packageLabel} · {item.relativeTime}
+                                    </div>
+                                </div>
+                                <span className={item.loggedIn ? "text-primary text-sm" : "text-text/40 text-sm"}>
+                                    {item.loggedIn ? "Logged in" : "Not logged in"}
+                                </span>
+                            </button>
+                        ))}
+                        {filteredResults.length === 0 && !loading && (
+                            <div className="py-6 text-center text-sm text-text/40">No matches found</div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="rounded-lg border border-danger/20 p-5 flex flex-col gap-4">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <span className="text-danger">⚠</span>
+                            <h3 className="text-lg font-semibold">Paid, Never Connected</h3>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs px-2.5 py-1 rounded-full bg-text/10 text-text/60">
+                                {alerts.length} total
+                            </span>
+                            <span className="text-xs px-2.5 py-1 rounded-full bg-danger/10 text-danger">
+                                {urgentAlerts}&gt;24h
+                            </span>
+                        </div>
+                    </div>
+                    <p className="text-sm text-text/40 -mt-3">
+                        System vouchers purchased but never used. Click a row for details.
+                    </p>
+
+                    <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
+                        {alerts.map(item => {
+                            const isUrgent = item.hoursSincePurchase > 24
+                            return (
+                                <button
+                                    type="button"
+                                    key={item.id}
+                                    className="flex items-center justify-between p-4 rounded-lg bg-danger/5 hover:bg-danger/10 text-left"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <WifiSlash size={16} className="text-danger mt-1 shrink-0" />
+                                        <div className="flex flex-col gap-1">
+                                            <div className="text-sm font-medium">
+                                                {item.name} <span className="text-text/40 font-normal">{item.phone}</span>
+                                            </div>
+                                            <div className="flex items-center gap-2 text-xs text-text/50">
+                                                <span>{item.packageLabel}</span>
+                                                <span>·</span>
+                                                <span className="px-2 py-0.5 rounded-full bg-text/10">{item.paymentMethod}</span>
+                                            </div>
+                                            <div className={`text-xs ${isUrgent ? "text-danger" : "text-amber-500"}`}>
+                                                {item.purchasedLabel}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span className="text-xs text-text/40 shrink-0">{item.code}</span>
+                                </button>
+                            )
+                        })}
+                        {alerts.length === 0 && !loading && (
+                            <div className="py-6 text-center text-sm text-text/40">No alerts</div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="rounded-lg border border-text/10 flex flex-col md:flex-row overflow-hidden">
+                <div className="flex-1 p-5">
+                    <div className="flex items-center gap-2 mb-1">
+                        <Clock size={16} className="text-text/60" />
+                        <h3 className="font-semibold">Avg. Time to First Login</h3>
+                    </div>
+                    <p className="text-sm text-text/40 mb-4">System-generated vouchers — last 7 days.</p>
+
+                    <div className="text-danger">
+                        <ResponsiveContainer width="100%" height={240}>
+                            <AreaChart data={loginSeries}>
+                                <defs>
+                                    <linearGradient id="dangerFill" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
+                                        <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <XAxis dataKey="label" axisLine={false} tickLine={false} fontSize={12} stroke="currentColor" opacity={0.4} />
+                                <YAxis
+                                    axisLine={false}
+                                    tickLine={false}
+                                    fontSize={12}
+                                    stroke="currentColor"
+                                    opacity={0.4}
+                                    tickFormatter={v => `${v}m`}
+                                />
+                                <Tooltip
+                                    cursor={false}
+                                    {...chartTooltipStyle}
+                                    formatter={(value) => `${value} min`}
+                                />
+                                <Area
+                                    type="monotone"
+                                    dataKey="value"
+                                    stroke="currentColor"
+                                    strokeWidth={2}
+                                    fill="url(#dangerFill)"
+                                    dot={{ r: 3, fill: "currentColor", strokeWidth: 0 }}
+                                    activeDot={{ r: 5 }}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+
+                <div className="md:w-48 bg-pale/50 border-t md:border-t-0 md:border-l border-text/10 p-5 flex flex-col justify-center gap-1">
+                    <span className="text-xs text-text/40">30-day average</span>
+                    <span className="text-3xl font-semibold">{stats?.avgLoginTimeLabel ?? "--"}</span>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default SupportHub
