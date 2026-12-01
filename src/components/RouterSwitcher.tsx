@@ -1,0 +1,140 @@
+import { CaretDownIcon, CheckIcon, PlusIcon, WifiHighIcon } from "@phosphor-icons/react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import Modal from "./Modal"
+import AddRouterFlow from "./AddRouterFlow"
+import Loader from "./Loader"
+import { useRouters, useSwitchRouter } from "../api/routers"
+import { useRouterStore } from "../store/router"
+
+const StatusDot = ({ online, connected }: { online: boolean; connected: boolean }) => (
+    <span
+        className={`h-2 w-2 shrink-0 rounded-full ${online ? "bg-primary" : connected ? "bg-orange-400" : "bg-danger"}`}
+        aria-label={online ? "Online" : connected ? "Offline" : "Not connected"}
+    />
+)
+
+/**
+ * Header dropdown: shows the active router, lets the operator switch to
+ * another of their routers, or add a new one. Switching re-scopes every
+ * page's data to that router (see useSwitchRouter).
+ */
+const RouterSwitcher = () => {
+    const { data, isLoading, isFetching } = useRouters()
+    const activeRouterId = useRouterStore(s => s.activeRouterId)
+    const switchRouter = useSwitchRouter()
+    const [open, setOpen] = useState(false)
+    const [adding, setAdding] = useState(false)
+    const ref = useRef<HTMLDivElement>(null)
+
+    const routers = useMemo(() => data?.routers ?? [], [data])
+    const active = routers.find(r => r.id === activeRouterId)
+
+    // Keep the selection valid: default to the first router, and recover
+    // if the stored router was deleted or belongs to another account.
+    useEffect(() => {
+        // Wait for a fresh list so a just-created router isn't "corrected" away.
+        if (!routers.length || isFetching) return
+        if (!active) switchRouter(routers[routers.length - 1].id) // list is newest-first; oldest = primary
+    }, [routers, active, isFetching, switchRouter])
+
+    useEffect(() => {
+        const close = (e: MouseEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+        }
+        document.addEventListener("mousedown", close)
+        return () => document.removeEventListener("mousedown", close)
+    }, [])
+
+    return (
+        <div className="relative min-w-0" ref={ref}>
+            <button
+                type="button"
+                onClick={() => setOpen(o => !o)}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-pale px-3 py-1.5 rounded min-w-0 max-w-[60vw] sm:max-w-xs"
+            >
+                <WifiHighIcon size={16} className="shrink-0" />
+                <span className="truncate">
+                    {isLoading ? "Loading…" : active?.name ?? (routers.length ? "Select router" : "No router")}
+                </span>
+                {active && <StatusDot online={active.online} connected={active.connected} />}
+                <CaretDownIcon size={12} weight="fill" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
+
+            {open && (
+                <div
+                    role="listbox"
+                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-lg border border-text/10 bg-paper shadow-xl py-1"
+                >
+                    <p className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-text/40">Your routers</p>
+                    <div className="max-h-72 overflow-auto">
+                        {isLoading && <div className="px-3 py-2"><Loader loading>{null}</Loader></div>}
+                        {routers.map(r => (
+                            <button
+                                key={r.id}
+                                type="button"
+                                role="option"
+                                aria-selected={r.id === activeRouterId}
+                                onClick={() => {
+                                    switchRouter(r.id)
+                                    setOpen(false)
+                                }}
+                                className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-pale"
+                            >
+                                <StatusDot online={r.online} connected={r.connected} />
+                                <span className="flex-1 min-w-0">
+                                    <span className={`block truncate text-sm ${r.id === activeRouterId ? "text-primary font-medium" : "text-text/80"}`}>
+                                        {r.name}
+                                    </span>
+                                    <span className="block text-xs text-text/40">
+                                        {r.online
+                                            ? `${r.activeUsers} online · CPU ${Math.round(r.cpu)}%`
+                                            : r.connected ? `Offline · last seen ${r.lastSeen || "never"}` : "Not connected"}
+                                        {!r.isActive && " · inactive"}
+                                    </span>
+                                </span>
+                                {r.id === activeRouterId && <CheckIcon size={14} className="text-primary shrink-0" />}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="border-t border-text/10 mt-1 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(false)
+                                setAdding(true)
+                            }}
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-pale"
+                        >
+                            <PlusIcon size={14} weight="bold" /> Add new router
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <Modal open={adding} onClose={() => setAdding(false)}>
+                {adding && (
+                    <AddRouterFlow
+                        start="create"
+                        onConnected={() => setAdding(false)}
+                        footer={({ step, busy, submit }) => (
+                            <div className="flex justify-end gap-2">
+                                <button onClick={() => setAdding(false)} className="h-11 px-4 rounded bg-pale">
+                                    {step === "create" ? "Cancel" : "Finish later"}
+                                </button>
+                                {step === "create" && (
+                                    <button onClick={submit} disabled={busy} className="h-11 px-4 rounded bg-primary text-paper disabled:opacity-60">
+                                        {busy ? "Creating…" : "Create router"}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    />
+                )}
+            </Modal>
+        </div>
+    )
+}
+
+export default RouterSwitcher

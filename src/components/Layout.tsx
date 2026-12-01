@@ -4,6 +4,7 @@ import Sidebar from "./Sidebar"
 import Modal from "./Modal"
 import { Navigate, useLocation } from "react-router"
 import { useAuthStore } from "../store/auth"
+import { useRouterStore } from "../store/router"
 
 export interface Props {
     children: ReactNode
@@ -13,6 +14,9 @@ const Layout = ({ children }: Props) => {
     const { token } = useAuthStore()
     const { pathname } = useLocation()
     const [sidebarOpen, setSidebarOpen] = useState(false)
+    // Re-mount every page when the active router changes so pages that
+    // fetch in effects (not only react-query) reload for the new router.
+    const activeRouterId = useRouterStore(s => s.activeRouterId)
 
     const isAllowed = Boolean(token) && pathname?.includes("admin")
 
@@ -43,7 +47,7 @@ const Layout = ({ children }: Props) => {
                     </Modal>
                 </div>
 
-                <main className="flex-1 min-w-0 max-h-full overflow-auto px-3 sm:px-4 pt-4 pb-6">
+                <main key={activeRouterId ?? "none"} className="flex-1 min-w-0 max-h-full overflow-auto px-3 sm:px-4 pt-4 pb-6">
                     {children}
                 </main>
             </div>

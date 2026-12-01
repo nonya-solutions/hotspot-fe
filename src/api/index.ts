@@ -1,8 +1,15 @@
 // import { useAuthStore } from '@/store/auth';
 
 import { useAuthStore } from "../store/auth";
+import { useRouterStore } from "../store/router";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL;
+// When VITE_API_URL is unset, talk to the API on the same host the UI was
+// opened from (port 3000). The browser runs on the dev machine or on the
+// same LAN, so this keeps working when the dev machine's IP changes - only
+// routers need the LAN IP, and the API tracks that itself (devhost.go).
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  `${window.location.protocol}//${window.location.hostname}:3000/api/v1`;
 const DEFAULT_TIMEOUT_MS = 10000;
 
 export interface APIResponse<T> {
@@ -29,7 +36,10 @@ const safeJson = async (res: Response): Promise<any> => {
 
 const authHeaders = (): HeadersInit => {
   const token = useAuthStore.getState().token;
+  const routerId = useRouterStore.getState().activeRouterId;
   return {
+    // Scopes every request to the router selected in the header switcher.
+    ...(routerId ? { "X-Router-ID": String(routerId) } : {}),
     // Bypasses ngrok's free-tier browser interstitial page, which has no
     // CORS headers and otherwise gets blocked by the browser, showing up
     // as a CORS error even though the real backend response is fine.

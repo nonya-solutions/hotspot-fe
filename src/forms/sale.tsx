@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react"
+import { useRouterStore } from "../store/router"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
 import { Get } from "../api/index"
@@ -55,9 +56,11 @@ export default function SaleFormModal({ open, onClose, onSubmit, submitting = fa
         Get<{ packages: PackageOption[] }>("packages").then(res => {
             if (res.status < 400) setPackages(res.data.packages ?? [])
         })
-        Get<{ routers: RouterOption[] }>("router").then(res => {
-            if (res.status < 400) setRouters(res.data.routers ?? [])
+        Get<{ routers: { id: number; name: string }[] }>("router/list").then(res => {
+            if (res.status < 400) setRouters((res.data.routers ?? []).map(r => ({ ID: r.id, name: r.name })))
         })
+        // Default to the router selected in the header.
+        setForm(f => ({ ...f, routerId: useRouterStore.getState().activeRouterId }))
     }, [open])
 
     const selectedPackageName = packages.find(p => p.ID === form.packageId)?.name ?? ""

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router"
 import { useState, useEffect, useCallback } from "react"
 import {
     GearIcon,
@@ -262,37 +263,54 @@ const InstallCommandCard = () => {
 }
 
 const WinboxCommandCard = () => {
-    const [revealed, setRevealed] = useState(false)
-    const [copied, setCopied] = useState(false)
-    const command = '/interface sstp-client add name="sstp-remote" connect-to="vpn.example.com" user="****" password="****"'
-
-    const handleCopy = async () => {
-        await navigator.clipboard.writeText(command)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
-    }
-
+    const navigate = useNavigate()
     return (
         <SectionCard>
             <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-semibold">Remote Winbox Setup</h3>
+                    <h3 className="font-semibold">Remote Winbox access</h3>
                     <Pill label="VPN" icon={<WifiHighIcon size={12} />} />
                 </div>
-                <p className="text-sm text-text/40 mt-1">Configure SSTP VPN client connection.</p>
+                <p className="text-sm text-text/40 mt-1">
+                    Temporarily open Winbox on the selected router, see its address, and close it again.
+                </p>
             </div>
-            <div className="relative bg-pale rounded-lg p-4 font-mono text-sm leading-relaxed">
-                <code className="break-all">
-                    {revealed ? command : command.replace(/"[^"]{4,}"/g, '"****"')}
-                </code>
+            <div>
+                <button type="button" onClick={() => navigate("/admin/remote")} className="h-10 px-4 rounded border border-text/10 text-sm">
+                    Open Remote Access
+                </button>
             </div>
-            <div className="flex gap-3">
-                <button type="button" onClick={handleCopy} className="flex items-center gap-2 h-10 px-4 rounded border border-text/10 text-sm">
-                    <CopyIcon size={14} />{copied ? "Copied" : "Copy"}
-                </button>
-                <button type="button" onClick={() => setRevealed(r => !r)} className="flex items-center gap-2 h-10 px-4 rounded border border-text/10 text-sm">
-                    <EyeIcon size={14} />{revealed ? "Hide" : "Show"}
-                </button>
+        </SectionCard>
+    )
+}
+
+const CommissionCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    const [value, setValue] = useState(settings["payments.commissionPercent"] ?? "10")
+    useEffect(() => setValue(settings["payments.commissionPercent"] ?? "10"), [settings])
+    const commit = () => {
+        const n = Math.min(100, Math.max(0, Math.round(Number(value) || 0)))
+        setValue(String(n))
+        if (String(n) !== (settings["payments.commissionPercent"] ?? "10")) save("payments.commissionPercent", String(n))
+    }
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Platform commission</h3>
+                <p className="text-sm text-text/40">Share of each sale kept as commission. The dashboard shows the rest as net proceeds.</p>
+            </div>
+            <div className="flex items-center gap-2">
+                <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={value}
+                    onChange={e => setValue(e.target.value)}
+                    onBlur={commit}
+                    onKeyDown={e => e.key === "Enter" && commit()}
+                    className="h-10 w-24 px-3 rounded border border-text/10 bg-transparent"
+                    aria-label="Commission percent"
+                />
+                <span className="text-sm text-text/60">%</span>
             </div>
         </SectionCard>
     )
@@ -310,6 +328,7 @@ const AdvancedTab = ({ settings, save }: { settings: Record<string, string>; sav
                 onChange={v => save("advanced.autoProvision", String(v))}
             />
         </SectionCard>
+        <CommissionCard settings={settings} save={save} />
         <InstallCommandCard />
         <WinboxCommandCard />
     </div>

@@ -1,223 +1,59 @@
 import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
-import { Router } from "../pages/admin/router"
+import { RouterListItem, RouterUpdate } from "../api/routers"
 
-export interface RouterFormValues {
-    name: string
-    brand: string
-    model: string
-    ipAddress: string
-    username: string
-    password: string
-    isActive: boolean
-}
-
+/**
+ * Edit a router's details. Fields match PUT /router/:id exactly. Creating
+ * a router is a different flow (name -> run the connect command), see
+ * components/AddRouterFlow. Credentials are never entered here: the
+ * backend provisions and rotates its own API user on the router.
+ */
 export interface RouterFormModalProps {
     open: boolean
     onClose: () => void
-    onSubmit: (values: RouterFormValues) => void
-    initialValue?: Router | null
+    onSubmit: (values: Required<RouterUpdate>) => void
+    initialValue: RouterListItem | null
+    saving?: boolean
 }
 
-const emptyForm: RouterFormValues = {
-    name: "",
-    brand: "MIKROTIK",
-    model: "",
-    ipAddress: "",
-    username: "",
-    password: "",
-    isActive: true,
-}
+const BRANDS = ["MikroTik", "Ubiquiti", "Cisco", "TP-Link", "Other"] as const
 
 const labelClass = "text-sm text-text/60 mb-1 block"
 const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
-const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
+const inputClass = "bg-transparent outline-none w-full h-full px-4"
 
-/* ---------- Field components ---------- */
-
-interface FieldProps {
-    label: string
-    value: string
-    onChange: (value: string) => void
-    placeholder?: string
-}
-
-/** Plain text field — router name, model */
-const TextField = ({ label, value, onChange, placeholder }: FieldProps) => (
-    <div className="flex-1">
+const TextField = ({ label, value, onChange, placeholder }: {
+    label: string; value: string; onChange: (v: string) => void; placeholder?: string
+}) => (
+    <div className="flex-1 min-w-0">
         <label className={labelClass}>{label}</label>
         <div className={fieldWrapClass}>
-            <input
-                className={bareInputClass}
-                value={value}
-                onChange={e => onChange(e.target.value)}
-                placeholder={placeholder}
-            />
+            <input className={inputClass} value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} />
         </div>
     </div>
 )
 
-/** Brand field — custom dropdown of supported router vendors */
-const BRANDS = ["MIKROTIK", "UBIQUITI", "CISCO", "TP-LINK"] as const
+const empty: Required<RouterUpdate> = { name: "", brand: "MikroTik", model: "", location: "", notes: "", isActive: true }
 
-const BrandField = ({ label, value, onChange }: FieldProps) => {
-    const [open, setOpen] = useState(false)
-
-    return (
-        <div className="flex-1">
-            <label className={labelClass}>{label}</label>
-            <div className="relative">
-                <button
-                    type="button"
-                    onClick={() => setOpen(o => !o)}
-                    className={fieldWrapClass + " px-4 justify-between"}
-                >
-                    <span>{value || "Select brand"}</span>
-                    <svg width="10" height="6" viewBox="0 0 10 6" fill="none" className={`transition-transform ${open ? "rotate-180" : ""}`}>
-                        <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                </button>
-                {open && (
-                    <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-10 bg-paper rounded shadow-lg border border-text/10 py-1 overflow-hidden">
-                        {BRANDS.map(b => (
-                            <button
-                                key={b}
-                                type="button"
-                                onClick={() => {
-                                    onChange(b)
-                                    setOpen(false)
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm hover:bg-pale ${b === value ? "text-primary font-medium" : "text-text/70"}`}
-                            >
-                                {b}
-                            </button>
-                        ))}
-                    </div>
-                )}
-            </div>
-        </div>
-    )
-}
-
-/** IP address field — validated-looking numeric/dot input */
-const IpAddressField = ({ label, value, onChange, placeholder }: FieldProps) => (
-    <div className="flex-1">
-        <label className={labelClass}>{label}</label>
-        <div className={fieldWrapClass}>
-            <input
-                className={bareInputClass + " font-mono text-sm"}
-                value={value}
-                onChange={e => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
-                placeholder={placeholder}
-                inputMode="decimal"
-            />
-        </div>
-    </div>
-)
-
-/** Password field — masked with a show/hide toggle */
-const PasswordField = ({ label, value, onChange, placeholder }: FieldProps) => {
-    const [visible, setVisible] = useState(false)
-    return (
-        <div className="flex-1">
-            <label className={labelClass}>{label}</label>
-            <div className={fieldWrapClass}>
-                <input
-                    className={bareInputClass}
-                    type={visible ? "text" : "password"}
-                    value={value}
-                    onChange={e => onChange(e.target.value)}
-                    placeholder={placeholder}
-                    autoComplete="new-password"
-                />
-                <button
-                    type="button"
-                    onClick={() => setVisible(v => !v)}
-                    className="pr-4 pl-1 text-xs text-text/40 shrink-0"
-                >
-                    {visible ? "Hide" : "Show"}
-                </button>
-            </div>
-        </div>
-    )
-}
-
-/** Active status — toggle switch */
-interface ToggleFieldProps {
-    label: string
-    description?: string
-    checked: boolean
-    onChange: (checked: boolean) => void
-}
-
-const ToggleField = ({ label, description, checked, onChange }: ToggleFieldProps) => (
-    <div className="flex items-center justify-between bg-pale rounded h-14 px-4">
-        <div>
-            <p className="text-sm font-medium">{label}</p>
-            {description && <p className="text-xs text-text/40">{description}</p>}
-        </div>
-        <Switch checked={checked} onChange={onChange} />
-    </div>
-)
-
-/* ---------- Mode copy — the create vs edit diff lives here, explicitly ---------- */
-
-interface ModeCopy {
-    heading: string
-    description: string
-    submitLabel: string
-    passwordPlaceholder: string
-}
-
-const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
-    create: {
-        heading: "Add router",
-        description: "Connect a new physical router to your network",
-        submitLabel: "Add router",
-        passwordPlaceholder: "",
-    },
-    edit: {
-        heading: "Edit router",
-        description: "Update the details for this router",
-        submitLabel: "Save changes",
-        passwordPlaceholder: "Leave blank to keep current",
-    },
-}
-
-/* ---------- Main modal ---------- */
-
-const RouterFormModal = ({ open, onClose, onSubmit, initialValue }: RouterFormModalProps) => {
-    const [form, setForm] = useState<RouterFormValues>(emptyForm)
-
-    const mode: "create" | "edit" = initialValue ? "edit" : "create"
-    const copy = MODE_COPY[mode]
+const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: RouterFormModalProps) => {
+    const [form, setForm] = useState<Required<RouterUpdate>>(empty)
 
     useEffect(() => {
-        if (open) {
-            setForm(
-                initialValue
-                    ? {
-                        name: initialValue.name,
-                        brand: initialValue.brand,
-                        model: initialValue.model,
-                        ipAddress: initialValue.ipAddress,
-                        username: initialValue.username,
-                        password: "",
-                        isActive: initialValue.isActive,
-                    }
-                    : emptyForm
-            )
+        if (open && initialValue) {
+            setForm({
+                name: initialValue.name,
+                brand: initialValue.brand || "MikroTik",
+                model: initialValue.model,
+                location: initialValue.location,
+                notes: initialValue.notes,
+                isActive: initialValue.isActive,
+            })
         }
     }, [open, initialValue])
 
-    const update = <K extends keyof RouterFormValues>(key: K, value: RouterFormValues[K]) => {
+    const update = <K extends keyof RouterUpdate>(key: K, value: Required<RouterUpdate>[K]) =>
         setForm(prev => ({ ...prev, [key]: value }))
-    }
-
-    const handleSubmit = () => {
-        onSubmit(form)
-    }
 
     return (
         <Modal
@@ -226,78 +62,63 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue }: RouterFormMo
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="h-11 px-5 rounded border border-text/10 text-text/70"
-                    >
+                    <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70">
                         Cancel
                     </button>
                     <button
                         type="button"
-                        onClick={handleSubmit}
-                        className="h-11 px-5 rounded bg-primary text-paper"
+                        disabled={saving || form.name.trim().length < 3}
+                        onClick={() => onSubmit({ ...form, name: form.name.trim() })}
+                        className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-60"
                     >
-                        {copy.submitLabel}
+                        {saving ? "Saving…" : "Save changes"}
                     </button>
                 </div>
             }
         >
             <div className="flex flex-col gap-4 p-1">
                 <div>
-                    <h3 className="text-lg font-semibold">{copy.heading}</h3>
-                    <p className="text-sm text-text/40">{copy.description}</p>
+                    <h3 className="text-lg font-semibold">Edit router</h3>
+                    <p className="text-sm text-text/40">Update how this router appears across the dashboard</p>
                 </div>
 
-                <TextField
-                    label="Name"
-                    value={form.name}
-                    onChange={v => update("name", v)}
-                    placeholder="e.g. Main Router"
-                />
+                <TextField label="Name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Kansanga Branch" />
 
-                <div className="flex gap-3">
-                    <BrandField
-                        label="Brand"
-                        value={form.brand}
-                        onChange={v => update("brand", v)}
-                    />
-                    <TextField
-                        label="Model"
-                        value={form.model}
-                        onChange={v => update("model", v)}
-                        placeholder="e.g. hAP ac2"
-                    />
+                <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex-1 min-w-0">
+                        <label className={labelClass}>Brand</label>
+                        <div className={fieldWrapClass}>
+                            <select
+                                className={inputClass + " cursor-pointer"}
+                                value={form.brand}
+                                onChange={e => update("brand", e.target.value)}
+                            >
+                                {BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                    <TextField label="Model" value={form.model} onChange={v => update("model", v)} placeholder="e.g. hAP ax²" />
                 </div>
 
-                <IpAddressField
-                    label="IP address"
-                    value={form.ipAddress}
-                    onChange={v => update("ipAddress", v)}
-                    placeholder="192.168.88.1"
-                />
+                <TextField label="Location" value={form.location} onChange={v => update("location", v)} placeholder="e.g. Plot 12, Ggaba Road" />
 
-                <div className="flex gap-3">
-                    <TextField
-                        label="Username"
-                        value={form.username}
-                        onChange={v => update("username", v)}
-                        placeholder="admin"
-                    />
-                    <PasswordField
-                        label="Password"
-                        value={form.password}
-                        onChange={v => update("password", v)}
-                        placeholder={copy.passwordPlaceholder}
+                <div>
+                    <label className={labelClass}>Notes</label>
+                    <textarea
+                        className="bg-pale rounded w-full min-h-24 p-4 outline-none focus:ring-2 focus:ring-primary/30"
+                        value={form.notes}
+                        onChange={e => update("notes", e.target.value)}
+                        placeholder="Anything the team should know about this site"
                     />
                 </div>
 
-                <ToggleField
-                    label="Active"
-                    description="Enable this router for live traffic"
-                    checked={form.isActive}
-                    onChange={v => update("isActive", v)}
-                />
+                <div className="flex items-center justify-between bg-pale rounded h-14 px-4">
+                    <div>
+                        <p className="text-sm font-medium">Active</p>
+                        <p className="text-xs text-text/40">Inactive routers keep their history but stop taking new vouchers</p>
+                    </div>
+                    <Switch checked={form.isActive} onChange={v => update("isActive", v)} />
+                </div>
             </div>
         </Modal>
     )

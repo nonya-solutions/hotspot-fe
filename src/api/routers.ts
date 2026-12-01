@@ -1,0 +1,167 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useCallback } from "react"
+import { DeleteReq, Get, Post, Put } from "."
+import { useRouterStore } from "../store/router"
+
+/* ---------- Types (mirror api/modules/router) ---------- */
+
+export interface RouterListItem {
+    id: number
+    name: string
+    brand: string
+    model: string
+    location: string
+    notes: string
+    isActive: boolean
+    remoteAccess: boolean
+    createdAt: string
+    connected: boolean
+    /** connected AND the backend reached it in the last ~90s */
+    online: boolean
+    vpnStatus: string
+    cpu: number
+    memory: number
+    activeUsers: number
+    lastSeen: string
+    provisioned: number
+    lastStatAt: string | null
+}
+
+export interface RouterStatus {
+    hasRouter: boolean
+    routerCount: number
+    anyConnected: boolean
+    routerId?: number
+    routerName?: string
+    connected: boolean
+    cmd?: string
+}
+
+export interface DashboardStatPoint {
+    time: string
+    cpu: number
+    memory: number
+    download: number
+    upload: number
+    activeUsers: number
+}
+
+export interface RouterDashboard {
+    hasRouter: boolean
+    connected: boolean
+    cmd?: string
+    router: { id: number; name: string } | null
+    stats: DashboardStatPoint[]
+    uptimeSeconds: number
+    lastSeen?: string
+    online: boolean
+}
+
+export interface RouterUpdate {
+    name?: string
+    brand?: string
+    model?: string
+    location?: string
+    notes?: string
+    isActive?: boolean
+}
+
+export interface ActiveSession {
+    user: string
+    address: string
+    macAddress: string
+    uptime: string
+    uptimeSeconds: number
+    download: number
+    upload: number
+    package?: string
+}
+
+export interface UsageBucket {
+    time: string
+    download: number
+    upload: number
+    peakUsers: number
+    avgCpu: number
+    avgMemory: number
+    sampleCount: number
+}
+
+export interface UsageAnalytics {
+    routerId: number
+    routerName: string
+    connected: boolean
+    online: boolean
+    hours: number
+    totalDownload: number
+    totalUpload: number
+    peakUsers: number
+    avgCpu: number
+    firstLogins: number
+    series: UsageBucket[]
+    packages: { package: string; logins: number }[]
+    sessions: ActiveSession[]
+    sessionsError?: string
+}
+
+export interface RemoteAccessState {
+    enabled: boolean
+    ports: string[]
+    note: string
+    connected: boolean
+    wanAddress: string
+    vpnAddress: string
+    uptimeSeconds: number
+    lastSeen?: string
+    checkedAt: string
+}
+
+/* ---------- Calls ---------- */
+
+export const routerApi = {
+    list: () => Get<{ routers: RouterListItem[] }>("router/list"),
+    check: () => Get<RouterStatus>("router/check"),
+    dashboard: () => Get<RouterDashboard>("router/dashboard"),
+    analytics: (hours: number) => Get<UsageAnalytics>(`router/analytics?hours=${hours}`),
+    create: (name: string) => Post<{ cmd: string; id: number; name: string }, { name: string }>("router", { name }),
+    update: (id: number, body: RouterUpdate) => Put<RouterListItem, RouterUpdate>(`router/${id}`, body),
+    remove: (id: number) => DeleteReq<null>(`router/${id}`),
+    syncVouchers: (id: number) => Post<{ provisioned: number; pending: number }, object>(`router/${id}/hotspot/sync`, {}),
+    remoteAccess: (id: number) => Get<RemoteAccessState>(`router/${id}/remote-access`),
+    setRemoteAccess: (id: number, enabled: boolean) =>
+        Post<RemoteAccessState, { enabled: boolean }>(`router/${id}/remote-access`, { enabled }),
+}
+
+/** Throws the server's message for a non-2xx envelope so react-query sees an error. */
+export const unwrap = async <T,>(p: Promise<{ status: number; data: T; msg: string }>): Promise<T> => {
+    const res = await p
+    if (res.status >= 400) throw new Error(res.msg || `Request failed (${res.status})`)
+    return res.data
+}
+
+export const routerKeys = {
+    list: ["routers", "list"] as const,
+}
+
+/** The caller's routers. Refreshed on demand (focus, mutations), never polled. */
+export const useRouters = () =>
+    useQuery({
+        queryKey: routerKeys.list,
+        queryFn: () => unwrap(routerApi.list()),
+        staleTime: 30_000,
+    })
+
+/**
+ * Switches the active router and drops every cached query except the
+ * router list, so no page can briefly show the previous router's data.
+ * Pages re-mount (Layout keys <main> on the router id) and refetch.
+ */
+export const useSwitchRouter = () => {
+    const queryClient = useQueryClient()
+    const setActiveRouterId = useRouterStore(s => s.setActiveRouterId)
+    return useCallback((id: number) => {
+        if (useRouterStore.getState().activeRouterId === id) return
+        setActiveRouterId(id)
+        queryClient.removeQueries({ predicate: q => q.queryKey[0] !== "routers" })
+    }, [queryClient, setActiveRouterId])
+}

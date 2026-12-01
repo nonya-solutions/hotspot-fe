@@ -26,7 +26,7 @@ import { formatUGX } from "../../components/core"
 import { Sale } from "./sales"
 
 /* -------------------------------------------------------------------------- */
-/*                                 Mock Data                                  */
+/*                                   Types                                    */
 /* -------------------------------------------------------------------------- */
 
 interface OverviewDataPoint {
@@ -54,7 +54,7 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
         const data = payload[0].payload
         return (
             <div className="rounded-xl bg-pale border border-text/10 p-3 text-xs flex flex-col gap-2 text-text shadow-xl max-w-[min(90vw,320px)] break-words">
-                <p className="font-semibold text-text/80">Sun, {label} 2026</p>
+                <p className="font-semibold text-text/80">{label}</p>
                 <div className="flex flex-col gap-1.5 pt-1 border-t border-text/10">
                     <div className="flex items-center justify-between gap-4">
                         <span className="flex items-center gap-1.5 text-text/60">
@@ -90,12 +90,9 @@ const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { st
         <div className="flex items-center justify-between">
             <div>
                 <h4 className="text-lg font-semibold">Overview</h4>
-                <p className="text-xs text-text/40">{startDate || "Aug 1, 2026"} - {endDate || "Aug 25, 2026"}</p>
+                <p className="text-xs text-text/40">{startDate && endDate ? `${startDate} – ${endDate}` : "Last 7 days"}</p>
             </div>
             <div className="flex items-center gap-2">
-                <button type="button" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-text/10 text-xs font-medium text-text/80 bg-pale">
-                    <span>∑</span> Totals
-                </button>
                 <select value={channel} onChange={(e) => setChannel(e.target.value)} className="px-3 py-1.5 rounded-lg border border-text/10 text-xs text-text/70 bg-pale">
                     <option value="all">All channels</option>
                     <option value="voucher">Vouchers</option>
@@ -115,6 +112,7 @@ const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { st
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} />
                     <Tooltip content={<CustomTooltip />} cursor={false} />
                     <Bar dataKey="proceeds" fill="#10B981" radius={[3, 3, 0, 0]} />
+                    <Line type="monotone" dataKey="commission" stroke="currentColor" strokeOpacity={0.4} strokeWidth={2} strokeDasharray="4 4" dot={false} />
                     <Line type="monotone" dataKey="gross" stroke="#A855F7" strokeWidth={2} dot={{ r: 3, fill: "#A855F7" }} />
                 </ComposedChart>
             </ResponsiveContainer>
@@ -143,16 +141,21 @@ const RecentSalesSection = ({ sales }: { sales: Sale[] }) => (
         <div className="flex items-center justify-between">
             <div>
                 <h4 className="text-lg font-semibold">Recent Sales</h4>
-                <p className="text-xs text-text/40">You made 20 sales today.</p>
+                <p className="text-xs text-text/40">Latest vouchers sold on this router</p>
             </div>
-            <button type="button" className="flex items-center gap-1 text-xs text-text/40 hover:text-text">
-                <span>Scroll for more</span>
-                <CaretDownIcon size={12} />
-            </button>
+            {sales.length > 4 && (
+                <span className="flex items-center gap-1 text-xs text-text/40">
+                    <span>Scroll for more</span>
+                    <CaretDownIcon size={12} />
+                </span>
+            )}
         </div>
 
         {/* Sales Items */}
         <div className="flex flex-col gap-3 overflow-y-auto max-h-72 pr-1">
+            {sales.length === 0 && (
+                <p className="py-10 text-center text-sm text-text/40">No sales in this period yet.</p>
+            )}
             <List
                 items={sales}
                 className="flex flex-col gap-3"
@@ -162,11 +165,11 @@ const RecentSalesSection = ({ sales }: { sales: Sale[] }) => (
                             <div className="w-9 h-9 rounded-full bg-pale flex items-center justify-center border border-text/10 text-text/70">
                                 {sale.isVoucher ? <ReceiptIcon size={18} /> : <UserIcon size={18} />}
                             </div>
-                            <div>
-                                <p className="text-sm font-semibold">{sale.package?.name}</p>
-                                {/* <p className="text-xs text-text/40">
-                                {sale.}
-                                </p> */}
+                            <div className="min-w-0">
+                                <p className="text-sm font-semibold truncate">{sale.package?.name ?? "Unknown package"}</p>
+                                <p className="text-xs text-text/40 truncate">
+                                    {[sale.payerName || sale.payer, sale.soldAt ? new Date(sale.soldAt).toLocaleString() : ""].filter(Boolean).join(" · ") || sale.username}
+                                </p>
                             </div>
                         </div>
                         <span className="text-sm font-semibold text-text">{formatUGX(Number(sale?.package?.price?.value ?? sale?.package?.price))}</span>
@@ -175,7 +178,7 @@ const RecentSalesSection = ({ sales }: { sales: Sale[] }) => (
             />
         </div>
 
-        <p className="text-center text-xs text-text/30 pt-2 border-t border-text/5">Showing 20 recent sales</p>
+        <p className="text-center text-xs text-text/30 pt-2 border-t border-text/5">Showing {sales.length} most recent sale{sales.length === 1 ? "" : "s"}</p>
     </div>
 )
 

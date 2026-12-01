@@ -1,4 +1,5 @@
-import { ListIcon, PowerIcon, WifiHighIcon } from "@phosphor-icons/react"
+import { ListIcon, PowerIcon } from "@phosphor-icons/react"
+import RouterSwitcher from "./RouterSwitcher"
 import Avatar from "./Avatar"
 import { useState } from "react"
 import Modal from "./Modal"
@@ -33,10 +34,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             </div>
 
             <div className="flex flex-1 min-w-0 pl-3 sm:pl-4 items-center justify-between gap-2">
-                <div className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-pale px-3 py-1.5 rounded truncate">
-                    <WifiHighIcon size={16} className="shrink-0" />
-                    <span className="truncate">FOG 7 5G</span>
-                </div>
+                <RouterSwitcher />
 
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                     <button onClick={() => navigate("/admin/profile")}>

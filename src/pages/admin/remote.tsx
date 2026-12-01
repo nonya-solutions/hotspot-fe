@@ -1,292 +1,251 @@
-import { useEffect, useState } from "react"
-import Dropdown from "../../components/Dropdown"
-import { Get, Post } from "../../api/index"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ArrowsClockwiseIcon, CopyIcon, DownloadSimpleIcon, ShieldCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react"
+import { useState } from "react"
+import { toast } from "react-toastify"
+import { RemoteAccessState, routerApi, unwrap, useRouters } from "../../api/routers"
+import { useRouterStore } from "../../store/router"
+import { formatUptime } from "../../utils/format"
 
-type ConnectionState = "connected" | "disconnected" | "connecting"
-type RemoteAccessTab = "status" | "install" | "connect"
+type Tab = "status" | "install" | "connect"
 
-interface RouterListItem {
-    id: number
-    name: string
-    connected: boolean
-    remoteAccess: boolean
+/** RFC1918 / CGNAT ranges: an address like this is not reachable from the internet. */
+const isPrivateIPv4 = (ip: string) =>
+    /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/.test(ip)
+
+const copy = async (text: string) => {
+    try {
+        await navigator.clipboard.writeText(text)
+        toast("Copied to clipboard")
+    } catch {
+        toast("Couldn't copy automatically — please copy it manually")
+    }
 }
 
-interface RouterListResponse {
-    routers: RouterListItem[]
-}
-
-interface RemoteAccessStatus {
-    enabled: boolean
-    port: number
-    isPortOpen: boolean
-    uptimeSeconds: number
-    lastConnectedLabel: string
-    lastUpdatedLabel: string
-}
-
-interface RemoteAccessResponse {
-    status: RemoteAccessStatus
-}
-
-const STATE_LABEL: Record<ConnectionState, string> = {
-    connected: "Connected",
-    disconnected: "Disconnected",
-    connecting: "Connecting",
-}
-
-const STATE_PILL_CLASSES: Record<ConnectionState, string> = {
-    connected: "border-primary/20 bg-primary/10 text-primary",
-    disconnected: "border-danger/20 bg-danger/10 text-danger",
-    connecting: "border-warning/20 bg-warning/10 text-warning",
-}
-
-function StatusPill({ state }: { state: ConnectionState }) {
-    return (
-        <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-base font-medium ${STATE_PILL_CLASSES[state]}`}>
-            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8.111 16.404a5.5 5.5 0 0 1 7.778 0M12 20h.01M4.929 12.929a10 10 0 0 1 14.142 0" />
-            </svg>
-            {STATE_LABEL[state]}
+const Row = ({ label, value, mono, onCopy }: { label: string; value: string; mono?: boolean; onCopy?: boolean }) => (
+    <div className="flex items-center justify-between gap-4 py-3 border-b border-text/5 last:border-0">
+        <span className="text-sm text-text/60">{label}</span>
+        <span className={`flex items-center gap-2 text-sm text-right min-w-0 ${mono ? "font-mono" : ""}`}>
+            <span className="truncate">{value || "—"}</span>
+            {onCopy && value && (
+                <button type="button" onClick={() => copy(value)} aria-label={`Copy ${label}`} className="text-text/40 hover:text-text">
+                    <CopyIcon size={14} />
+                </button>
+            )}
         </span>
-    )
-}
+    </div>
+)
 
-const formatUptime = (totalSeconds: number): string => {
-    if (!totalSeconds) return "0s"
-    const minutes = Math.floor(totalSeconds / 60)
-    if (minutes < 60) return `${minutes}m ${totalSeconds % 60}s`
-    const hours = Math.floor(minutes / 60)
-    return `${hours}h ${minutes % 60}m`
-}
+const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
+    <li className="flex gap-3">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{n}</span>
+        <div className="text-sm text-text/80 leading-relaxed min-w-0">{children}</div>
+    </li>
+)
 
 export default function RemoteAccessPage() {
-    const [routers, setRouters] = useState<RouterListItem[]>([])
-    const [selectedId, setSelectedId] = useState<number | null>(null)
-    const [activeTab, setActiveTab] = useState<RemoteAccessTab>("status")
+    const queryClient = useQueryClient()
+    const routerId = useRouterStore(s => s.activeRouterId)
+    const { data: list } = useRouters()
+    const router = list?.routers.find(r => r.id === routerId)
+    const [tab, setTab] = useState<Tab>("status")
     const [showReminder, setShowReminder] = useState(true)
-    const [status, setStatus] = useState<RemoteAccessStatus | null>(null)
-    const [isRefreshing, setIsRefreshing] = useState(false)
-    const [loading, setLoading] = useState(true)
 
-    useEffect(() => {
-        Get<RouterListResponse>("router/list")
-            .then(res => {
-                if (res.status < 400 && res.data.routers?.length) {
-                    setRouters(res.data.routers)
-                    setSelectedId(res.data.routers[0].id)
-                }
-            })
-            .catch(() => {})
-            .finally(() => setLoading(false))
-    }, [])
+    const key = ["router", "remote-access", routerId]
+    const state = useQuery({
+        queryKey: key,
+        queryFn: () => unwrap(routerApi.remoteAccess(routerId!)),
+        enabled: Boolean(routerId),
+    })
+    const s: RemoteAccessState | undefined = state.data
 
-    useEffect(() => {
-        if (!selectedId) return
-        setStatus(null)
-        Get<RemoteAccessResponse>(`router/${selectedId}/remote-access`)
-            .then(res => { if (res.status < 400) setStatus(res.data.status) })
-            .catch(() => {})
-    }, [selectedId])
+    const toggle = useMutation({
+        mutationFn: (enabled: boolean) => unwrap(routerApi.setRemoteAccess(routerId!, enabled)),
+        onSuccess: (next) => {
+            queryClient.setQueryData(key, next)
+            queryClient.invalidateQueries({ queryKey: ["routers", "list"] })
+            toast(next.enabled ? "Management ports opened" : "Management ports closed")
+        },
+        onError: (e: Error) => toast(e.message),
+    })
 
-    const selectedRouter = routers.find(r => r.id === selectedId)
+    // Reachable right now (recent telemetry), not just "tunnel was set up".
+    const connected = Boolean(router?.online)
+    const open = Boolean(s?.enabled)
+    const winboxTarget = s?.wanAddress ? `${s.wanAddress}:8291` : ""
+    const behindNat = Boolean(s?.wanAddress && isPrivateIPv4(s.wanAddress))
 
-    const connectionState: ConnectionState = selectedRouter?.connected && status?.isPortOpen
-        ? "connected"
-        : "disconnected"
-
-    const handleTogglePort = async () => {
-        if (!selectedId || !status) return
-        const next = !status.isPortOpen
-        try {
-            const res = await Post<RemoteAccessStatus, { enabled: boolean }>(
-                `router/${selectedId}/remote-access`,
-                { enabled: next }
-            )
-            if (res.status < 400) setStatus(res.data)
-        } catch { /* ignore */ }
-    }
-
-    const handleRefreshStatus = () => {
-        if (!selectedId) return
-        setIsRefreshing(true)
-        Get<RemoteAccessResponse>(`router/${selectedId}/remote-access`)
-            .then(res => { if (res.status < 400) setStatus(res.data.status) })
-            .catch(() => {})
-            .finally(() => setIsRefreshing(false))
-    }
-
-    const tabs: { id: RemoteAccessTab; label: string }[] = [
+    const tabs: { id: Tab; label: string }[] = [
         { id: "status", label: "Status" },
-        { id: "install", label: "Install" },
+        { id: "install", label: "Install Winbox" },
         { id: "connect", label: "Connect" },
     ]
 
-    const routerNames = routers.map(r => r.name)
-    const selectedName = selectedRouter?.name ?? ""
-
     return (
-        <div className="bg-paper/60">
-            <div className="mx-auto flex flex-col gap-6">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                            <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M8.5 16.5a5 5 0 0 1 7 0M5 13a9.5 9.5 0 0 1 14 0M12 20h.01" />
-                            </svg>
-                        </span>
-                        <div>
-                            <h1 className="text-lg font-semibold text-text">Remote Winbox Access</h1>
-                            <p className="text-base text-text/60">{selectedName || (loading ? "Loading..." : "No router")}</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                        {routerNames.length > 0 && (
-                            <Dropdown<string>
-                                value={selectedName}
-                                onChange={name => {
-                                    const r = routers.find(x => x.name === name)
-                                    if (r) setSelectedId(r.id)
-                                }}
-                                options={routerNames}
-                                placeholder="Select router"
-                            />
-                        )}
-                        <StatusPill state={connectionState} />
-                    </div>
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                    <h1 className="text-xl font-semibold">Remote Winbox access</h1>
+                    <p className="text-sm text-text/50 truncate">{router?.name ?? "Select a router in the header"}</p>
                 </div>
-
-                {showReminder && (
-                    <div className="flex items-start gap-3 rounded-xl bg-orange-300/5 px-5 py-4">
-                        <svg className="mt-0.5 h-5 w-5 shrink-0 text-orange-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-                        </svg>
-                        <p className="text-base leading-relaxed text-orange-300">
-                            <span className="font-semibold">Security reminder — </span>
-                            Close your ports when you're not using them to avoid malicious attacks. You can open them again any time you need to reach your devices.
-                        </p>
-                        <button
-                            type="button"
-                            onClick={() => setShowReminder(false)}
-                            aria-label="Dismiss security reminder"
-                            className="ml-auto shrink-0 rounded-md p-1 text-warning/70 hover:bg-warning/10 hover:text-warning"
-                        >
-                            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                            </svg>
-                        </button>
-                    </div>
-                )}
-
-                <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-pale p-1">
-                    {tabs.map(tab => {
-                        const isActive = tab.id === activeTab
-                        return (
-                            <button
-                                key={tab.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={isActive}
-                                onClick={() => setActiveTab(tab.id)}
-                                className={`rounded-lg px-4 py-2.5 text-base font-medium transition-colors ${isActive ? "bg-paper text-text shadow-sm" : "text-text/60 hover:text-text"}`}
-                            >
-                                {tab.label}
-                            </button>
-                        )
-                    })}
-                </div>
-
-                {activeTab === "status" && (
-                    <div className="rounded-2xl border border-text/10 bg-paper">
-                        <div className="flex items-center justify-between border-b border-text/10 px-6 py-5">
-                            <h2 className="text-text">Connection Status</h2>
-                            <StatusPill state={connectionState} />
-                        </div>
-
-                        <div className="px-6 py-5">
-                            {!status ? (
-                                <p className="text-sm text-text/40">{loading ? "Loading..." : "No status available"}</p>
-                            ) : (
-                                <>
-                                    <div className="flex items-center justify-between gap-4 rounded-xl bg-pale px-5 py-4">
-                                        <div className="flex items-center gap-3">
-                                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                                                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3Z" />
-                                                </svg>
-                                            </span>
-                                            <div>
-                                                <p className="font-semibold text-text">
-                                                    Port {status.port} {status.isPortOpen ? "Open" : "Closed"}
-                                                </p>
-                                                <p className="text-base text-text/60">
-                                                    {status.isPortOpen ? "Remote access enabled" : "Remote access disabled"}
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={handleTogglePort}
-                                            className={`shrink-0 rounded-lg px-4 py-2.5 text-base font-semibold transition-colors ${status.isPortOpen
-                                                ? "bg-danger/10 text-danger hover:bg-danger/20"
-                                                : "bg-primary text-paper hover:bg-primary/90"
-                                                }`}
-                                        >
-                                            {status.isPortOpen ? "Close Port" : "Open Port"}
-                                        </button>
-                                    </div>
-
-                                    <div className="mt-5 grid grid-cols-1 gap-5 border-t border-text/10 pt-5 sm:grid-cols-2">
-                                        <div className="flex items-center gap-3">
-                                            <svg className="h-5 w-5 shrink-0 text-text/60" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                                <circle cx="12" cy="12" r="9" />
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 3" />
-                                            </svg>
-                                            <div>
-                                                <p className="text-base font-medium text-text">Uptime</p>
-                                                <p className="text-base text-text/60">{formatUptime(status.uptimeSeconds)}</p>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <p className="text-base font-medium text-text">Last Connected</p>
-                                            <p className="text-base text-text/60">{status.lastConnectedLabel}</p>
-                                        </div>
-                                    </div>
-
-                                    <div className="mt-5 flex flex-wrap items-center gap-3">
-                                        <button
-                                            type="button"
-                                            onClick={handleRefreshStatus}
-                                            disabled={isRefreshing}
-                                            className="inline-flex items-center gap-2 rounded-lg border border-text/10 bg-paper px-4 py-2.5 text-base text-text hover:bg-text/5 disabled:opacity-60"
-                                        >
-                                            <svg className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
-                                                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582M20 20v-5h-.581M5.635 8.5A8 8 0 0 1 19.418 8.5M18.365 15.5A8 8 0 0 1 4.582 15.5" />
-                                            </svg>
-                                            Refresh Status
-                                        </button>
-                                    </div>
-
-                                    <p className="mt-4 text-xs text-text/60">Last updated: {status.lastUpdatedLabel}</p>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                )}
-
-                {activeTab === "install" && (
-                    <div className="rounded-2xl border border-text/10 bg-paper px-6 py-10 text-center text-text/60">
-                        Install instructions go here.
-                    </div>
-                )}
-
-                {activeTab === "connect" && (
-                    <div className="rounded-2xl border border-text/10 bg-paper px-6 py-10 text-center text-text/60">
-                        Connect instructions go here.
-                    </div>
-                )}
+                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${open
+                    ? "border-orange-300/30 bg-orange-300/10 text-orange-400"
+                    : "border-primary/20 bg-primary/10 text-primary"}`}>
+                    {open ? "Ports open" : "Ports closed"}
+                </span>
             </div>
+
+            {showReminder && (
+                <div className="flex items-start gap-3 rounded-xl bg-orange-300/10 px-4 py-3">
+                    <WarningIcon size={20} className="mt-0.5 shrink-0 text-orange-400" />
+                    <p className="text-sm leading-relaxed text-orange-400">
+                        <span className="font-semibold">Security reminder — </span>
+                        Close the ports when you're done. While they're open, anyone on the internet can try to log
+                        into the router.
+                    </p>
+                    <button type="button" onClick={() => setShowReminder(false)} aria-label="Dismiss" className="ml-auto shrink-0 text-orange-400/70 hover:text-orange-400">
+                        <XIcon size={16} />
+                    </button>
+                </div>
+            )}
+
+            <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-pale p-1">
+                {tabs.map(t => (
+                    <button
+                        key={t.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={t.id === tab}
+                        onClick={() => setTab(t.id)}
+                        className={`rounded-lg px-2 py-2.5 text-sm font-medium transition-colors ${t.id === tab ? "bg-paper text-text shadow-sm" : "text-text/60 hover:text-text"}`}
+                    >
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {state.isError && (
+                <div className="rounded-lg border border-danger/20 bg-danger/5 p-4 text-sm text-danger">{(state.error as Error).message}</div>
+            )}
+
+            {tab === "status" && (
+                <div className="rounded-2xl border border-text/10">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-text/10 px-5 py-4">
+                        <div className="flex items-center gap-3">
+                            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${open ? "bg-orange-300/10 text-orange-400" : "bg-primary/10 text-primary"}`}>
+                                <ShieldCheckIcon size={20} weight="fill" />
+                            </span>
+                            <div>
+                                <p className="font-semibold">Winbox 8291 · API 8728 — {open ? "open" : "closed"}</p>
+                                <p className="text-sm text-text/60">
+                                    {!connected ? "Router is offline, so ports can't be changed" : open ? "Reachable from the router's WAN (ether1)" : "Only reachable through the management VPN"}
+                                </p>
+                            </div>
+                        </div>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                onClick={() => state.refetch()}
+                                className="h-10 px-3 rounded border border-text/10 flex items-center gap-2 text-sm"
+                            >
+                                <ArrowsClockwiseIcon size={16} className={state.isFetching ? "animate-spin" : ""} /> Refresh
+                            </button>
+                            <button
+                                type="button"
+                                disabled={!connected || toggle.isPending || !s}
+                                onClick={() => toggle.mutate(!open)}
+                                className={`h-10 px-4 rounded text-sm font-semibold disabled:opacity-50 ${open ? "bg-danger/10 text-danger" : "bg-primary text-paper"}`}
+                            >
+                                {toggle.isPending ? "Applying…" : open ? "Close ports" : "Open ports"}
+                            </button>
+                        </div>
+                    </div>
+                    <div className="px-5 py-2">
+                        {state.isLoading ? (
+                            <p className="py-4 text-sm text-text/40">Loading…</p>
+                        ) : (
+                            <>
+                                <Row label="Router" value={connected ? "Online" : s?.connected ? "Offline" : "Not connected"} />
+                                <Row label="WAN address (ether1)" value={s?.wanAddress ?? ""} mono onCopy />
+                                <Row label="Management VPN address" value={s?.vpnAddress ?? ""} mono onCopy />
+                                <Row label="Router uptime" value={s?.uptimeSeconds ? formatUptime(s.uptimeSeconds) : ""} />
+                                <Row label="Last telemetry sample" value={s?.lastSeen ?? "Never"} />
+                                <Row label="Checked" value={s?.checkedAt ?? ""} />
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {tab === "install" && (
+                <div className="rounded-2xl border border-text/10 p-5 flex flex-col gap-5">
+                    <p className="text-sm text-text/70">
+                        Winbox is MikroTik's free desktop tool for managing RouterOS. You only need it when you
+                        want to change the router by hand; the dashboard doesn't need it.
+                    </p>
+                    <ol className="flex flex-col gap-4">
+                        <Step n={1}>
+                            Download Winbox 4 for your computer from MikroTik's official download page (Windows,
+                            macOS and Linux builds are listed under <em>Winbox</em>).
+                            <div className="mt-2">
+                                <a
+                                    href="https://mikrotik.com/download/winbox"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 h-10 px-4 rounded bg-primary text-paper text-sm"
+                                >
+                                    <DownloadSimpleIcon size={16} /> mikrotik.com/download/winbox
+                                </a>
+                            </div>
+                        </Step>
+                        <Step n={2}>
+                            <strong>Windows:</strong> unzip and run <code>WinBox.exe</code>. <strong>macOS:</strong> open the
+                            <code> .dmg</code> and drag WinBox to Applications. <strong>Linux:</strong> unzip and run <code>./WinBox</code>.
+                        </Step>
+                        <Step n={3}>
+                            Only download Winbox from mikrotik.com. Copies from other sites have been used to spread malware.
+                        </Step>
+                    </ol>
+                </div>
+            )}
+
+            {tab === "connect" && (
+                <div className="rounded-2xl border border-text/10 p-5 flex flex-col gap-5">
+                    {!open && (
+                        <div className="rounded-lg bg-pale p-4 text-sm text-text/70 flex flex-wrap items-center justify-between gap-3">
+                            <span>Ports are closed. Open them first, then connect.</span>
+                            <button
+                                type="button"
+                                disabled={!connected || toggle.isPending}
+                                onClick={() => toggle.mutate(true)}
+                                className="h-9 px-4 rounded bg-primary text-paper disabled:opacity-50"
+                            >
+                                Open ports
+                            </button>
+                        </div>
+                    )}
+                    <ol className="flex flex-col gap-4">
+                        <Step n={1}>
+                            In Winbox, enter this in <strong>Connect To</strong>:
+                            <div className="mt-2 flex gap-2">
+                                <input readOnly value={winboxTarget || "Router address unavailable (router offline)"} className="h-10 px-3 rounded border border-text/10 bg-transparent font-mono text-sm w-full max-w-xs" />
+                                <button type="button" disabled={!winboxTarget} onClick={() => copy(winboxTarget)} className="h-10 px-3 rounded bg-pale text-sm disabled:opacity-50">Copy</button>
+                            </div>
+                        </Step>
+                        <Step n={2}>
+                            Log in with the router's own <strong>admin</strong> account (the one you used to set it up).
+                            The dashboard's <code>hsmgr_api</code> user is API-only and can't log into Winbox.
+                        </Step>
+                        <Step n={3}>When you're finished, come back and <strong>close the ports</strong>.</Step>
+                    </ol>
+                    {behindNat && (
+                        <div className="rounded-lg border border-orange-300/30 bg-orange-300/10 p-4 text-sm text-orange-400">
+                            The router's WAN address <span className="font-mono">{s?.wanAddress}</span> is a private address, so the
+                            router sits behind another router or the ISP's NAT. Winbox can reach it only from that same
+                            network, or once port 8291 is forwarded to it on the upstream router.
+                        </div>
+                    )}
+                </div>
+            )}
         </div>
     )
 }

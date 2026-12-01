@@ -3,9 +3,14 @@ import AppRouter from "./routes/index"
 import { ToastContainer } from "react-toastify"
 // import { useState } from "react"
 // import { Post } from "./api"
+// Created once: building it inside the component would throw the whole
+// cache away on every App render.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { refetchOnWindowFocus: false } },
+})
+
 const App = () => {
 
-  const queryClient = new QueryClient()
   // const [cmd, setCmd] = useState("")
 
 

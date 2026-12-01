@@ -6,7 +6,7 @@ import {
     CheckCircle,
     XCircle
 } from "@phosphor-icons/react"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import DatePicker from "../../components/DatePicker"
 import VoucherFormModal, { VoucherFormValues } from "../../forms/voucher"
@@ -69,8 +69,18 @@ interface VoucherDayCount {
     created: number
 }
 
+interface VoucherCounts {
+    total: number
+    unused: number
+    used: number
+    expired: number
+    onRouter: number
+    pendingSync: number
+}
+
 interface VoucherStatsResponse {
     stats: VoucherDayCount[]
+    counts: VoucherCounts
 }
 
 interface VoucherBatch {
@@ -148,6 +158,7 @@ export default function Vouchers() {
     const [activeTab, setActiveTab] = useState<Tab>("All")
 
     const [chartData, setChartData] = useState<VoucherDayCount[]>([])
+    const [counts, setCounts] = useState<VoucherCounts | null>(null)
 
     // The voucher currently shown in the read-only "Details" modal, opened
     // via RowActionsMenu's onDetails. Separate from editingVoucher, which
@@ -294,6 +305,7 @@ export default function Vouchers() {
                 return
             }
             setChartData(res.data.stats ?? [])
+            setCounts(res.data.counts ?? null)
         } catch (err) {
             console.warn("vouchers/stats request failed:", err)
         }
@@ -384,22 +396,20 @@ export default function Vouchers() {
         }
     }
 
-    // Stats cards still reflect only the current page from the server,
-    // since totals-by-status would need their own aggregate endpoint that
-    // wasn't part of this change. Total Vouchers uses the real server-side
-    // total (across all pages); Provisioned/Expired are current-page counts.
-    // TODO: replace with a dedicated aggregate endpoint if page-scoped
-    // provisioned/expired counts are misleading in the UI.
-    const stats = useMemo(() => {
-        const provisioned = vouchers.filter(v => v.status === "PROVISIONED").length
-        const expired = vouchers.filter(v => v.status === "EXPIRED").length
-        return { total: totalVouchers, provisioned, expired }
-    }, [vouchers, totalVouchers])
+    // Totals come from GET /vouchers/stats (all pages, selected router).
+    const stats = {
+        total: counts?.total ?? totalVouchers,
+        unused: counts?.unused ?? 0,
+        used: counts?.used ?? 0,
+        expired: counts?.expired ?? 0,
+        onRouter: counts?.onRouter ?? 0,
+        pendingSync: counts?.pendingSync ?? 0,
+    }
 
     const pieData = [
-        { name: "Provisioned", value: stats.provisioned },
+        { name: "Unused", value: stats.unused },
+        { name: "Used", value: stats.used },
         { name: "Expired", value: stats.expired },
-        { name: "Used", value: Math.max(vouchers.length - stats.provisioned - stats.expired, 0) }
     ]
 
     const barData = chartData.map(point => ({ name: point.day, created: point.created }))
@@ -441,8 +451,8 @@ export default function Vouchers() {
 
             <div className="flex flex-wrap gap-3">
                 <StatCard icon={<Ticket size={18} weight="fill" />} label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
-                <StatCard icon={<CheckCircle size={18} weight="fill" />} label="Provisioned" title={String(stats.provisioned)} caption="Ready for use (this page)" />
-                <StatCard icon={<XCircle size={18} weight="fill" />} label="Expired" title={String(stats.expired)} caption="Past expiry date (this page)" />
+                <StatCard icon={<CheckCircle size={18} weight="fill" />} label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
+                <StatCard icon={<XCircle size={18} weight="fill" />} label="Expired" title={String(stats.expired)} caption="Past expiry date" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4  text-text">
