@@ -355,7 +355,7 @@ const DatePicker = (p: Props) => {
             {open && (
                 <div
                     ref={panelRef}
-                    className={`absolute z-50 mt-1 max-w-[95vw] overflow-x-auto rounded-md border border-text/10 bg-paper  ${align === "right" ? "right-0" : "left-0"
+                    className={`absolute z-50 mt-1 max-w-[95vw] overflow-x-auto rounded-md border border-text/10 bg-overlay shadow-xl ${align === "right" ? "right-0" : "left-0"
                         }`}
                 >
                     <div className="flex w-max">

@@ -337,7 +337,7 @@ export default function Disbursements() {
                             {selectedItems.length} row(s) selected
                         </span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-black/10">
+                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-text/5">
                                 Cancel
                             </button>
                             <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper">

@@ -40,7 +40,7 @@ export default function Dropdown<T extends string>({ label, value, onChange, opt
                     <CaretDownIcon weight="fill" className="ml-3" />
                 </button>
                 {open && (
-                    <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-10 bg-paper rounded shadow-lg border border-text/10 py-1 overflow-hidden">
+                    <div className="absolute left-0 right-0 top-[calc(100%+4px)] z-10 bg-overlay rounded shadow-lg border border-text/10 py-1 overflow-hidden">
                         {options.map(o => (
                             <button
                                 key={o}
@@ -49,7 +49,7 @@ export default function Dropdown<T extends string>({ label, value, onChange, opt
                                     onChange(o)
                                     setOpen(false)
                                 }}
-                                className={`w-full text-left px-4 py-2  hover:bg-pale ${o === value ? "text-primary font-medium" : "text-text/70"}`}
+                                className={`w-full text-left px-4 py-2  hover:bg-text/5 ${o === value ? "text-primary font-medium" : "text-text/70"}`}
                             >
                                 {o}
                             </button>

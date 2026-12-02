@@ -65,7 +65,7 @@ const RouterSwitcher = () => {
             {open && (
                 <div
                     role="listbox"
-                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-lg border border-text/10 bg-paper shadow-xl py-1"
+                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-lg border border-text/10 bg-overlay shadow-xl py-1"
                 >
                     <p className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-text/40">Your routers</p>
                     <div className="max-h-72 overflow-auto">
@@ -80,7 +80,7 @@ const RouterSwitcher = () => {
                                     switchRouter(r.id)
                                     setOpen(false)
                                 }}
-                                className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-pale"
+                                className="w-full flex items-center gap-3 px-3 py-2 text-left hover:bg-text/5"
                             >
                                 <StatusDot online={r.online} connected={r.connected} />
                                 <span className="flex-1 min-w-0">
@@ -105,7 +105,7 @@ const RouterSwitcher = () => {
                                 setOpen(false)
                                 setAdding(true)
                             }}
-                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-pale"
+                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-text/5"
                         >
                             <PlusIcon size={14} weight="bold" /> Add new router
                         </button>

@@ -80,7 +80,7 @@ const GoogleCallback = () => {
                         </button>
                     </>
                 ) : (
-                    <Loader loading={exchanging} color="#d8d8df">
+                    <Loader loading={exchanging}>
                         <p className="text-text/50">Signing you in...</p>
                     </Loader>
                 )}

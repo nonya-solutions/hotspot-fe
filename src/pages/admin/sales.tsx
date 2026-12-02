@@ -333,7 +333,7 @@ export default function Sales() {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">{selectedItems.length} row(s) selected</span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="flex-1 sm:flex-none h-11 px-5 rounded border border-text/10 hover:bg-black/10">Cancel</button>
+                            <button type="button" onClick={() => setSelectedItems([])} className="flex-1 sm:flex-none h-11 px-5 rounded border border-text/10 hover:bg-text/5">Cancel</button>
                             <button type="button" onClick={deleteSelected} className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-5 rounded bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" /> Delete selected
                             </button>

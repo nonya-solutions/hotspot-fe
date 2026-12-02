@@ -22,9 +22,8 @@ const App = () => {
     // </textarea>
     <QueryClientProvider client={queryClient}>
       <AppRouter />
-      <ToastContainer
-        closeButton={false}
-        toastStyle={{ backgroundColor: "var(--color-pale)", color: "var(--color-text)" }} />
+      {/* Colors come from the --toastify-* variables in index.css. */}
+      <ToastContainer closeButton={false} />
     </QueryClientProvider>
 
   )

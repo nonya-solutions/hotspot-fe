@@ -45,7 +45,7 @@ const PaymentCallback = () => {
 
     return (
         <div className="flex items-center justify-center h-screen">
-            <Loader loading color="#d8d8df">
+            <Loader loading>
                 <p className="text-text/50">Verifying payment…</p>
             </Loader>
         </div>

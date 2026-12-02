@@ -5,11 +5,12 @@
   --color-text: #0b0e12ea;
   --color-paper: #ffffff;
   --color-pale: #f8f8f8;
-  /* --color-primary: #ba9835; */
+  /* floating surfaces: modals, dropdowns, popovers, toasts */
+  --color-overlay: #ffffff;
+  /* dimmed backdrop behind modals */
+  --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
-
   --color-danger: #d30000;
-  --toastify-color-progress-standard: var(--color-primary);
   color-scheme: light;
 }
 
@@ -25,19 +26,25 @@
   --color-text: var(--color-text);
   --color-paper: var(--color-paper);
   --color-pale: var(--color-pale);
+  --color-overlay: var(--color-overlay);
+  --color-scrim: var(--color-scrim);
   --color-primary: var(--color-primary);
   --base-font: var(--base-font);
   --color-danger: var(--color-danger);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --color-dark: #181818;
-    --color-text: #c8d7eaec;
-    --color-pale: #0b121c;
-    --color-paper: #090d12;
+  :root:not([data-theme="light"]) {
+    /* TikTok-style near-black with a slight cool/blue tint (never warm):
+       each elevation is one step lighter. */
+    --color-dark: #07080b;
+    --color-text: #e4e9f1;
+    --color-paper: #111318;
+    --color-pale: #1a1d24;
+    --color-overlay: #22262e;
+    --color-scrim: rgb(0 0 0 / 0.55);
     --color-primary: #1e8c78;
-    --color-danger: #be3663;
+    --color-danger: #f87168;
     color-scheme: dark;
   }
 }
@@ -47,18 +54,49 @@
   --color-text: #0b0e12ea;
   --color-pale: #edf1f374;
   --color-paper: #ffffff;
+  --color-overlay: #ffffff;
+  --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
   --color-danger: #d30000;
+  color-scheme: light;
 }
 
-/* :root[data-theme="dark"] {
-  --color-dark: #2b2b2e;
-  --color-text: #d8d8df;
-  --color-pale: #090d12;
-  --color-paper: #171718;
-  --color-primary: #1e8c78;
-  --color-danger: #be3636;
-} */
+:root[data-theme="dark"] {
+    /* TikTok-style near-black with a slight cool/blue tint (never warm):
+       each elevation is one step lighter. */
+    --color-dark: #07080b;
+    --color-text: #e4e9f1;
+    --color-paper: #111318;
+    --color-pale: #1a1d24;
+    --color-overlay: #22262e;
+    --color-scrim: rgb(0 0 0 / 0.55);
+    --color-primary: #1e8c78;
+    --color-danger: #f87168;
+    color-scheme: dark;
+}
+
+/* Toasts: themed surface, primary progress bar instead of the rainbow
+   gradient, and primary icons for info/success. Errors stay danger. */
+:root {
+  --toastify-color-light: var(--color-overlay);
+  --toastify-color-dark: var(--color-overlay);
+  --toastify-text-color-light: var(--color-text);
+  --toastify-text-color-dark: var(--color-text);
+  --toastify-color-info: var(--color-primary);
+  --toastify-color-success: var(--color-primary);
+  --toastify-color-error: var(--color-danger);
+  --toastify-color-progress-light: var(--color-primary);
+  --toastify-color-progress-dark: var(--color-primary);
+  --toastify-color-progress-info: var(--color-primary);
+  --toastify-color-progress-success: var(--color-primary);
+  --toastify-color-progress-error: var(--color-danger);
+  --toastify-color-progress-bgo: 0.15;
+}
+
+.Toastify__toast {
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
 
 @media (max-width: 768px) {
   :root[data-font-scale="sm"] {
