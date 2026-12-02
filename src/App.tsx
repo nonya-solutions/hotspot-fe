@@ -1,13 +1,9 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { QueryClientProvider } from "@tanstack/react-query"
 import AppRouter from "./routes/index"
 import { ToastContainer } from "react-toastify"
+import { queryClient } from "./api/queryClient"
 // import { useState } from "react"
 // import { Post } from "./api"
-// Created once: building it inside the component would throw the whole
-// cache away on every App render.
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { refetchOnWindowFocus: false } },
-})
 
 const App = () => {
 

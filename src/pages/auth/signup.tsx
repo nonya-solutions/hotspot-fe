@@ -64,7 +64,7 @@ const Signup = () => {
 
             <div
                 style={{ backgroundPosition: "center", backgroundSize: "cover" }}
-                className="hidden md:flex flex-1 relative bg-[url(https://images.pexels.com/photos/37605911/pexels-photo-37605911.jpeg)] bg-center bg-bg-cover flex gap-2 items-center justify-center flex-col w-full ">
+                className="hidden md:flex flex-1 relative bg-[url(https://images.pexels.com/photos/415043/pexels-photo-415043.jpeg)] bg-center bg-bg-cover flex gap-2 items-center justify-center flex-col w-full ">
                 <div className="absolute left-0 top-0 text-white bg-black/50 h-full w-full flex flex-col justify-end p-10">
                     <p className="tracking-widest uppercase">Welcome to the future of connectivity.</p>
                     <p className="text-text/50 text-sm">all rights reserved &copy; 2026</p>

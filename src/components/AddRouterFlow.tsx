@@ -92,9 +92,14 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         mutationFn: () => unwrap(routerApi.create(name.trim())),
         onSuccess: async (data) => {
             setCreatedCmd(data.cmd)
-            // Refresh the list first so the new router exists in it before
-            // it becomes the active one.
-            await queryClient.invalidateQueries({ queryKey: routerKeys.list })
+            // Refresh the list AND the first-run gate before switching. The
+            // switch re-mounts <main> (Layout keys it on the router id), which
+            // re-mounts this flow with the gate's `start`; a stale gate
+            // (routerCount 0) would drop the user back on the name step.
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: routerKeys.list }),
+                queryClient.invalidateQueries({ queryKey: ["routers", "gate"] }),
+            ])
             switchRouter(data.id)
             queryClient.removeQueries({ queryKey: ["routers", "connect-status"] })
             toast("Router created — now run the command on it")
