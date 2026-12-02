@@ -76,8 +76,11 @@
 }
 
 /* Toasts: themed surface, primary progress bar instead of the rainbow
-   gradient, and primary icons for info/success. Errors stay danger. */
-:root {
+   gradient, and primary icons for info/success. Errors stay danger.
+   react-toastify v11 injects its own stylesheet (white toasts, rainbow
+   progress) at runtime AFTER this file, so plain :root would lose;
+   html:root is more specific and always wins. */
+html:root {
   --toastify-color-light: var(--color-overlay);
   --toastify-color-dark: var(--color-overlay);
   --toastify-text-color-light: var(--color-text);
@@ -93,9 +96,20 @@
   --toastify-color-progress-bgo: 0.15;
 }
 
-.Toastify__toast {
+html .Toastify__toast {
+  background: var(--color-overlay);
+  color: var(--color-text);
   border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  border-radius: 10px;
+}
+
+html .Toastify__progress-bar {
+  background: var(--color-primary);
+}
+
+html .Toastify__toast--error .Toastify__progress-bar {
+  background: var(--color-danger);
 }
 
 @media (max-width: 768px) {
