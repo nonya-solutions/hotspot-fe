@@ -222,14 +222,18 @@ export default function VoucherFormModal({ open, onClose, onSubmit, initialValue
                     <div className={fieldWrapClass}>
                         <input
                             type="number"
-                            min={1}
-                            max={64}
+                            min={form.format === "NUMERIC" ? 8 : 6}
+                            max={32}
                             className={bareInputClass}
                             value={form.codeLength}
-                            onChange={e => setForm({ ...form, codeLength: Math.max(1, Number(e.target.value) || 1) })}
+                            onChange={e => setForm({ ...form, codeLength: Math.min(32, Math.max(1, Number(e.target.value) || 1)) })}
                             placeholder="8"
                         />
                     </div>
+                    {/* Mirrors VoucherFormat.MinCodeLength in the API: short codes can be guessed at the portal. */}
+                    <p className="mt-1 text-xs text-text/60">
+                        At least {form.format === "NUMERIC" ? 8 : 6} characters{form.format === "NUMERIC" ? " for number-only codes" : ""}, at most 32.
+                    </p>
                 </div>
 
                 <div className="w-full">
