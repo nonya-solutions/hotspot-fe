@@ -35,6 +35,19 @@ export interface RouterStatus {
     routerName?: string
     connected: boolean
     cmd?: string
+    /** Live progress of the latest setup run (api: SetupProgress). */
+    setup?: SetupProgress
+}
+
+export interface SetupProgress {
+    /** Stages finished so far, 1..steps.length. */
+    stage: number
+    steps: string[]
+    /** Seconds since the router downloaded the setup (frozen once done). */
+    elapsedSeconds: number
+    /** The backend has reached the router over the tunnel. */
+    done: boolean
+    lastStepSeconds: number
 }
 
 export interface DashboardStatPoint {

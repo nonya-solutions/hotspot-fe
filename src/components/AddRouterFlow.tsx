@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckCircleIcon } from "@phosphor-icons/react"
+import { CheckCircleIcon, CheckIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
-import { routerApi, routerKeys, unwrap, useSwitchRouter } from "../api/routers"
+import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
 
 const DEVICE_MODE_CMD = "/system device-mode update mode=advanced"
@@ -26,17 +26,95 @@ const CommandField = ({ label, value }: { label: string; value: string }) => (
                 className="outline-0 px-4 h-12 w-full rounded-lg font-mono text-sm bg-field"
                 type="text"
             />
-            <button
-                onClick={() => copy(value)}
-                disabled={!value}
-                type="button"
-                className="h-12 px-4 rounded-lg bg-pale whitespace-nowrap disabled:opacity-50"
-            >
-                Copy
-            </button>
+            {/* Only offered once there is something to copy. */}
+            {value && (
+                <button
+                    onClick={() => copy(value)}
+                    type="button"
+                    className="h-12 px-4 rounded-lg bg-pale whitespace-nowrap"
+                >
+                    Copy
+                </button>
+            )}
         </div>
     </div>
 )
+
+const clock = (secs: number) => {
+    const m = Math.floor(secs / 60)
+    const s = Math.max(0, Math.floor(secs % 60))
+    return `${m}:${s.toString().padStart(2, "0")}`
+}
+
+const humanDuration = (secs: number) => {
+    const m = Math.floor(secs / 60)
+    const s = Math.floor(secs % 60)
+    return m > 0 ? `${m}m ${s}s` : `${s}s`
+}
+
+/**
+ * Live setup progress: each stage ticks off as the router reports it, and
+ * the clock runs until the backend has actually reached the router.
+ * The clock is re-synced from the server on every poll and ticks locally
+ * in between.
+ */
+const SetupProgressView = ({ setup, fetchedAt }: { setup: SetupProgress; fetchedAt: number }) => {
+    const [now, setNow] = useState(Date.now())
+    useEffect(() => {
+        if (setup.done) return
+        const t = setInterval(() => setNow(Date.now()), 1000)
+        return () => clearInterval(t)
+    }, [setup.done])
+
+    const elapsed = setup.done
+        ? setup.elapsedSeconds
+        : setup.elapsedSeconds + Math.max(0, (now - fetchedAt) / 1000)
+
+    return (
+        <div className="rounded-lg bg-pale/60 p-4">
+            <div className="flex items-baseline justify-between mb-4">
+                <p className="text-sm font-medium">
+                    {setup.done ? "Router connected" : "Setting up your router…"}
+                </p>
+                <p className={`font-mono text-sm tabular-nums ${setup.done ? "text-primary" : "text-text/60"}`}>
+                    {setup.done ? `in ${humanDuration(elapsed)}` : clock(elapsed)}
+                </p>
+            </div>
+            <ol className="flex flex-col gap-3">
+                {setup.steps.map((label, i) => {
+                    const n = i + 1
+                    const done = setup.stage >= n
+                    const current = !done && setup.stage === i
+                    return (
+                        <li key={label} className="flex items-center gap-3 text-sm">
+                            <span
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+                                    done ? "bg-primary text-white" : current ? "bg-primary/15" : "bg-text/[0.06]"
+                                }`}
+                            >
+                                {done ? (
+                                    <CheckIcon size={13} weight="bold" />
+                                ) : current ? (
+                                    <span className="h-2.5 w-2.5 rounded-full bg-primary animate-pulse" />
+                                ) : (
+                                    <span className="h-1.5 w-1.5 rounded-full bg-text/25" />
+                                )}
+                            </span>
+                            <span className={done ? "text-text" : current ? "text-text" : "text-text/40"}>{label}</span>
+                            {current && <span className="ml-auto text-xs text-text/40">in progress</span>}
+                        </li>
+                    )
+                })}
+            </ol>
+            {!setup.done && elapsed > 300 && (
+                <p className="mt-4 text-xs text-text/50">
+                    This is taking longer than usual. On the router, run{" "}
+                    <code className="font-mono">/file print detail where name=hsmgr-setup.txt</code> to see where it stopped.
+                </p>
+            )}
+        </div>
+    )
+}
 
 export interface AddRouterFlowProps {
     /**
@@ -72,12 +150,24 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         queryKey: ["routers", "connect-status"],
         queryFn: () => unwrap(routerApi.check()),
         enabled: step === "connect",
-        refetchInterval: q => (!poll || q.state.data?.connected ? false : 5000),
+        // Fast while a setup is running (live progress), every 5s while
+        // waiting for the command to be run, not at all once connected.
+        refetchInterval: q => {
+            const d = q.state.data
+            if (d?.setup && !d.setup.done) return 3000
+            if (!poll || d?.connected) return false
+            return 5000
+        },
         refetchIntervalInBackground: false,
         retry: false,
     })
 
-    const connected = Boolean(status.data?.connected)
+    const setup = status.data?.setup
+    // Finished = the backend reached the router. Routers set up before
+    // progress tracking existed have no setup info: fall back to the
+    // registration callback.
+    const connected = setup ? setup.done : Boolean(status.data?.connected)
+    const registered = Boolean(status.data?.connected)
     const cmd = status.data?.cmd || createdCmd
 
     useEffect(() => {
@@ -165,8 +255,22 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         <CommandField label="Connection command" value={cmd} />
                     </div>
 
+                    {setup && setup.stage > 0 && (
+                        <SetupProgressView setup={setup} fetchedAt={status.dataUpdatedAt} />
+                    )}
+
+                    {setup && !setup.done && registered && onConnected && (
+                        <button
+                            type="button"
+                            onClick={() => onConnected()}
+                            className="self-start h-10 px-4 rounded-lg text-sm bg-text/[0.04] hover:bg-text/[0.07]"
+                        >
+                            Continue to the dashboard
+                        </button>
+                    )}
+
                     <div className="flex items-center gap-3 text-sm">
-                        {connected ? (
+                        {setup && setup.stage > 0 ? null : connected ? (
                             <span className="flex items-center gap-2 text-primary">
                                 <CheckCircleIcon size={18} weight="fill" /> Connected
                             </span>
