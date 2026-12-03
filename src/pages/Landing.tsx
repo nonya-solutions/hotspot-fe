@@ -1,5 +1,6 @@
 import { CSSProperties, FormEvent, ReactNode, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router"
+import { motion, useReducedMotion } from "framer-motion"
 import {
     ArrowRightIcon,
     ArrowsOutSimpleIcon,
@@ -508,6 +509,7 @@ const Pricing = () => {
     const c = useContact().data
     const cta = useCta()
     const pct = c?.["payments.commissionPercent"] || "10"
+    const reduceMotion = useReducedMotion()
     const mm = c?.["disbursements.mobileMoneyFeePercent"]
     const rows = [
         ["Monthly fee", "None"],
@@ -523,9 +525,16 @@ const Pricing = () => {
             <div className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 lg:grid-cols-[1.1fr_1fr]">
                 <div className="flex flex-col justify-between gap-10 rounded-2xl p-8 sm:p-12" style={{ background: C.ink }}>
                     <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/60">Platform commission</p>
-                    <p className="text-[7rem] sm:text-[10rem] font-bold leading-[0.85] tracking-[-0.06em] text-white">
-                        {pct}<span style={{ color: C.amber }}>%</span>
-                    </p>
+                    {/* The photo shows through the digits and drifts slowly
+                        (still for visitors who ask for reduced motion). */}
+                    <motion.p
+                        animate={reduceMotion ? undefined : { backgroundPosition: ["30% 35%", "70% 65%"] }}
+                        transition={{ duration: 16, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }}
+                        className="bg-clip-text text-[7rem] sm:text-[10rem] font-bold leading-[0.85] tracking-[-0.06em] text-transparent"
+                        style={{ backgroundImage: "url(/auth/login.jpg)", backgroundSize: "180%", backgroundPosition: "30% 35%", WebkitBackgroundClip: "text" }}
+                    >
+                        {pct}%
+                    </motion.p>
                     <div className="flex flex-wrap items-center justify-between gap-4">
                         <p className="text-lg text-white/80">of each sale. Nothing to pay to get started.</p>
                         <Link to={cta.to} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold transition hover:opacity-90" style={{ color: C.ink }}>
