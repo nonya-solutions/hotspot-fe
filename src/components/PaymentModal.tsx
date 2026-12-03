@@ -5,9 +5,12 @@ import { useAuthStore } from "../store/auth"
 import PhoneField, { isValidPhone } from "./PhoneField"
 import { notifyError, notifySuccess } from "../utils/notify"
 import { formatPhoneNumber } from "react-phone-number-input"
+import type { Country } from "react-phone-number-input"
 import {
     paymentsApi,
     pollVerify,
+    toE164,
+    usePaymentConfig,
     type PaymentPurpose,
     type PaymentResult,
 } from "../api/payment"
@@ -41,17 +44,6 @@ const labelClass = "text-sm text-text/60 mb-1 block"
 const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4 text-sm"
 
-/** Normalise a stored/session phone (E.164 or local "07..") to E.164. */
-const toE164 = (input: string): string => {
-    const trimmed = input.trim()
-    if (!trimmed) return ""
-    if (trimmed.startsWith("+")) return trimmed.replace(/[^\d+]/g, "")
-    let d = trimmed.replace(/\D/g, "")
-    if (d.startsWith("256")) d = d.slice(3)
-    else if (d.startsWith("0")) d = d.slice(1)
-    return d ? `+256${d}` : ""
-}
-
 /* ============================================================================
  * Component
  * ==========================================================================*/
@@ -72,7 +64,13 @@ export default function PaymentModal({
     const [step, setStep] = useState<Step>("form")
     const [phone, setPhone] = useState("")
     const [name, setName] = useState("")
-    const [sandbox, setSandbox] = useState(false)
+    // Country, currency and phone format follow the API's active provider
+    // (e.g. UG/UGX, or KE/KES while testing in Kenya).
+    const config = usePaymentConfig().data
+    const country = (config?.country || "UG") as Country
+    const dialCode = config?.dialCode || "256"
+    const shownCurrency = config?.currency || currency
+    const sandbox = config?.environment === "sandbox"
     // Provider authorisation page (Flutterwave UG), shown in an iframe so
     // the dashboard never navigates away while it waits.
     const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
@@ -81,12 +79,13 @@ export default function PaymentModal({
         if (open) {
             setStep("form")
             const prefillPhone = initialPhone ?? sessionUser?.phone ?? ""
-            setPhone(prefillPhone ? toE164(prefillPhone) : "")
+            const e164 = prefillPhone ? toE164(prefillPhone, dialCode) : ""
+            // A saved number from another country is not offered.
+            setPhone(e164.startsWith(`+${dialCode}`) ? e164 : "")
             setName(initialName ?? sessionUser?.name ?? "")
             setCheckoutUrl(null)
-            paymentsApi.config().then(c => setSandbox(c?.environment === "sandbox")).catch(() => {})
         }
-    }, [open, initialPhone, initialName, sessionUser])
+    }, [open, initialPhone, initialName, sessionUser, dialCode])
 
     const handlePay = async () => {
         if (!isValidPhone(phone)) return
@@ -96,7 +95,7 @@ export default function PaymentModal({
                 purpose,
                 phone,
                 amount,
-                currency,
+                currency: shownCurrency,
                 name: name || undefined,
                 packageId,
             })
@@ -135,7 +134,7 @@ export default function PaymentModal({
         }
     }
 
-    const formattedAmount = `${currency} ${amount.toLocaleString()}`
+    const formattedAmount = `${shownCurrency} ${amount.toLocaleString()}`
 
     const actions = step === "form" ? (
         <div className="flex gap-3 justify-end w-full">
@@ -179,11 +178,14 @@ export default function PaymentModal({
                 {step === "form" && (
                     <div className="flex flex-col gap-4">
                         <PhoneField
+                            key={country}
                             label="Mobile Money phone"
                             value={phone}
                             onChange={setPhone}
-                            countries={["UG"]}
-                            hint="MTN or Airtel Uganda number"
+                            defaultCountry={country}
+                            countries={[country]}
+                            placeholder={config?.phoneExample || undefined}
+                            hint={country === "UG" ? "MTN or Airtel Uganda number" : country === "KE" ? "M-Pesa (Safaricom) number" : "Mobile Money number"}
                         />
                         <div>
                             <label className={labelClass}>Name (optional)</label>

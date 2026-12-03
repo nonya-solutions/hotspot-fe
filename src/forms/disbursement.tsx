@@ -3,6 +3,8 @@ import Modal from "../components/Modal"
 import { Base } from "../components/core"
 import Dropdown from "../components/Dropdown"
 import PhoneField, { isValidPhone } from "../components/PhoneField"
+import type { Country } from "react-phone-number-input"
+import { usePaymentConfig } from "../api/payment"
 import BankCardInput, { emptyCard, isCardComplete, type BankCardField, type BankCardValue } from "../components/BankCardInput"
 import MoneyField from "../components/MoneyField"
 import { useContact } from "../api/platform"
@@ -91,6 +93,11 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
         }
     }, [open, initialValue])
 
+    // The payout provider's market (API config) decides which numbers
+    // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
+    const payoutMarket = usePaymentConfig().data?.payout
+    const payoutCountry = (payoutMarket?.country || "UG") as Country
+    const cur = payoutMarket?.currency || "UGX"
     const isBank = form.destinationType === "Bank Transfer"
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0
     const destinationOk = isBank ? isCardComplete(card, CARD_FIELDS) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)
@@ -101,8 +108,8 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     const maxPayout = Number(fees?.["disbursements.maximumAmount"] || 0)
     const fee = payoutFee(fees as Record<string, string> | undefined, form.destinationType, amountNum)
     let limitError = ""
-    if (amountNum > 0 && minPayout > 0 && amountNum < minPayout) limitError = `The minimum payout is UGX ${minPayout.toLocaleString()}`
-    else if (amountNum > 0 && maxPayout > 0 && amountNum > maxPayout) limitError = `The maximum payout is UGX ${maxPayout.toLocaleString()}`
+    if (amountNum > 0 && minPayout > 0 && amountNum < minPayout) limitError = `The minimum payout is ${cur} ${minPayout.toLocaleString()}`
+    else if (amountNum > 0 && maxPayout > 0 && amountNum > maxPayout) limitError = `The maximum payout is ${cur} ${maxPayout.toLocaleString()}`
     else if (amountNum > 0 && fees && fee === null) limitError = "No fee band covers this amount"
     const canSubmit = !limitError && amountOk && destinationOk && (!isBank || Boolean(form.bankName))
 
@@ -149,11 +156,14 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
 
                 {!isBank && (
                     <PhoneField
+                        key={payoutCountry}
                         label="Phone number"
                         value={form.phoneAccount}
                         onChange={(val) => setForm({ ...form, phoneAccount: val })}
-                        countries={["UG"]}
-                        hint="MTN or Airtel Uganda number"
+                        defaultCountry={payoutCountry}
+                        countries={[payoutCountry]}
+                        placeholder={payoutMarket?.phoneExample || undefined}
+                        hint={payoutCountry === "UG" ? "MTN or Airtel Uganda number" : payoutCountry === "KE" ? "M-Pesa (Safaricom) number" : "Mobile Money number"}
                     />
                 )}
                 {!isBank && networkForPhone(form.phoneAccount) && (
@@ -183,8 +193,8 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
                         <p className="-mt-2 text-xs text-danger">{limitError}</p>
                     ) : fee !== null && (
                         <div className="-mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-text/[0.04] px-3 py-2 text-xs">
-                            <span className="text-text/60">Fee <span className="font-medium text-text">UGX {fee.toLocaleString()}</span></span>
-                            <span className="text-text/60">Total deducted <span className="font-semibold text-text">UGX {(amountNum + fee).toLocaleString()}</span></span>
+                            <span className="text-text/60">Fee <span className="font-medium text-text">{cur} {fee.toLocaleString()}</span></span>
+                            <span className="text-text/60">Total deducted <span className="font-semibold text-text">{cur} {(amountNum + fee).toLocaleString()}</span></span>
                         </div>
                     )
                 )}

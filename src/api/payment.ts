@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { Post, Get } from "./index"
 import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/payments"
 
@@ -49,12 +50,38 @@ export interface PaymentResult {
     voucherCode?: string
 }
 
-export interface PaymentConfig {
+/** One provider's market, as configured on the API. */
+export interface PaymentMarket {
     provider: string
     environment: "sandbox" | "live" | string
-    currency: string
-    country: string
+    currency: string      // e.g. "UGX", "KES"
+    country: string       // ISO-2, e.g. "UG", "KE"
+    dialCode: string      // e.g. "256"
+    phoneExample: string  // local format, e.g. "0772 123 456"
     configured: boolean
+}
+
+/** GET /payments/config: the collection provider's market, plus the
+ *  payout provider's under `payout`. The UI follows these instead of
+ *  assuming one country, so switching INTASEND_COUNTRY / _CURRENCY (or
+ *  provider) on the API is all it takes. */
+export interface PaymentConfig extends PaymentMarket {
+    payout: PaymentMarket
+}
+
+/** Cached payment config (country, currency, phone format, environment). */
+export const usePaymentConfig = () =>
+    useQuery({ queryKey: ["payments", "config"], queryFn: () => paymentsApi.config(), staleTime: 5 * 60_000, retry: 1 })
+
+/** Normalise a stored/session phone (E.164 or local "07..") to E.164 for a dial code. */
+export const toE164 = (input: string, dialCode = "256"): string => {
+    const trimmed = input.trim()
+    if (!trimmed) return ""
+    if (trimmed.startsWith("+")) return trimmed.replace(/[^\d+]/g, "")
+    let d = trimmed.replace(/\D/g, "")
+    if (d.startsWith(dialCode)) d = d.slice(dialCode.length)
+    else if (d.startsWith("0")) d = d.slice(1)
+    return d ? `+${dialCode}${d}` : ""
 }
 
 const toResult = (p: PaymentRecord | undefined, reference: string): PaymentResult => {
