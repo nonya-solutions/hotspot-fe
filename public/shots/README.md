@@ -1,0 +1,24 @@
+# Landing page screenshots ("shots")
+
+The marketing site (`src/pages/Landing.tsx`) shows these files in its
+screenshot grid. Until a file exists, its card shows a clean placeholder
+with the expected file name, so you can add them one at a time.
+
+- Format: PNG or JPG renamed to the `.png` name below (or change `file` in `SHOTS`).
+- Size: **1600 × 1200 (4:3)**. Cropped from the top if the ratio differs.
+- Light mode, real-looking but non-sensitive data (no real phone numbers or names).
+
+| File | Screen |
+|---|---|
+| dashboard.png | Dashboard overview |
+| portal-buy.png | Captive portal: buying a package with Mobile Money (phone screenshot centred on a light background) |
+| sales.png | Sales list / revenue |
+| vouchers.png | Voucher batches |
+| voucher-print.png | Printable voucher sheet with QR codes |
+| router-health.png | Router health / analytics |
+| router-setup.png | Add router (one-command setup) |
+| payouts.png | Disbursements / payouts |
+| wallet.png | Transactions / wallet |
+| portal-login.png | Captive portal login page (phone screenshot) |
+| packages.png | Packages |
+| team.png | Users & roles |

@@ -434,7 +434,7 @@ export default function Disbursements() {
                 amount={topupPaymentAmount}
                 currency="UGX"
                 description="Wallet top-up"
-                txRefPrefix="topup"
+                purpose="wallet_topup"
                 initialPhone={user?.phone}
                 initialName={user?.name}
             />

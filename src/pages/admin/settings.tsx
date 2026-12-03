@@ -176,6 +176,19 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                     <div className="flex items-start gap-3">
                         <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
                         <div>
+                            <p className="text-sm font-medium">Sell Vouchers on the Portal</p>
+                            <p className="text-xs text-text/40 max-w-md">Customers tap a package on the hotspot login page, pay with MTN or Airtel Mobile Money, and are connected as soon as the payment clears.</p>
+                        </div>
+                    </div>
+                    <Switch
+                        checked={settings["payments.portalPurchases"] !== "false"}
+                        onChange={v => save("payments.portalPurchases", String(v))}
+                    />
+                </div>
+                <div className="flex items-center justify-between pt-4">
+                    <div className="flex items-start gap-3">
+                        <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
+                        <div>
                             <p className="text-sm font-medium">Realtime Mobile Money Purchases</p>
                             <p className="text-xs text-text/40 max-w-md">Send the buyer their code as soon as payment clears.</p>
                         </div>

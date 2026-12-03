@@ -13,18 +13,24 @@ const PaymentCallback = () => {
         if (hasRun.current) return
         hasRun.current = true
 
-        const txRef = searchParams.get("tx_ref") || searchParams.get("txRef")
-        const returnUrl = searchParams.get("return") || "/admin/dashboard"
+        // Redirect mode (VITE_PAYMENT_CHECKOUT_MODE=redirect): the provider
+        // sends the payer back here, with tx_ref (Flutterwave) or our
+        // reference; the dialog stored where to return to.
+        let pending: { reference?: string; returnPath?: string } = {}
+        try { pending = JSON.parse(sessionStorage.getItem("pendingPayment") || "{}") } catch { /* ignore */ }
+        sessionStorage.removeItem("pendingPayment")
+        const txRef = searchParams.get("reference") || searchParams.get("tx_ref") || searchParams.get("txRef") || pending.reference
+        const returnUrl = searchParams.get("return") || pending.returnPath || "/admin/dashboard"
 
         if (!txRef) {
             setError("Missing transaction reference.")
             return
         }
 
-        pollVerify(txRef, { intervalMs: 3000, maxAttempts: 20 })
+        pollVerify(txRef)
             .then((res) => {
                 const success = res.status === "successful"
-                const target = `${decodeURIComponent(returnUrl)}?payment=${success ? "success" : "failed"}&tx_ref=${encodeURIComponent(txRef)}`
+                const target = `${decodeURIComponent(returnUrl)}?payment=${success ? "success" : "failed"}&reference=${encodeURIComponent(txRef)}`
                 navigate(target, { replace: true })
             })
             .catch(() => {

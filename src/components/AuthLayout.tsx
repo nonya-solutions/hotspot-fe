@@ -26,9 +26,8 @@ export const AuthLayout = ({
             className="relative hidden lg:block w-1/2 shrink-0 bg-[#07080b] bg-cover bg-center"
             style={{ backgroundImage: `url(${image})` }}
         >
-            {/* overlay: an even dark layer, with a teal brand tint from the top-left */}
+            {/* overlay: one even, flat dark layer (no gradient) */}
             <div className="absolute inset-0 bg-[#07080b]/20" />
-            <div className="absolute inset-0 bg-gradient-to-br from-[#1e8c78]/35 via-[#1e8c78]/10 to-transparent" />
         </aside>
 
         {/* Form */}

@@ -11,16 +11,18 @@ import { notifyError, notifySuccess } from "../../utils/notify"
 const FILTERS = [
     { value: "pending", label: "Awaiting approval" },
     { value: "", label: "All" },
+    { value: "processing", label: "Sending" },
     { value: "success", label: "Paid" },
-    { value: "failed", label: "Rejected" },
+    { value: "failed", label: "Rejected / failed" },
 ]
 
 const statusStyle: Record<string, string> = {
     pending: "bg-orange-400/10 text-orange-400",
+    processing: "bg-sky-400/10 text-sky-400",
     success: "bg-primary/10 text-primary",
     failed: "bg-danger/10 text-danger",
 }
-const statusLabel: Record<string, string> = { pending: "Pending", success: "Paid", failed: "Rejected" }
+const statusLabel: Record<string, string> = { pending: "Pending", processing: "Sending", success: "Paid", failed: "Rejected / failed" }
 
 const DestLogo = ({ p, size = 28 }: { p: Payout; size?: number }) =>
     p.destinationType === "Bank Transfer"

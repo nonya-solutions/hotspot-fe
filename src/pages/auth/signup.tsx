@@ -24,7 +24,8 @@ const Signup = () => {
     const navigate = useNavigate()
 
     const [name, setName] = useState("")
-    const [email, setEmail] = useState("")
+    // Prefilled from the landing page's "Enter your email" field.
+    const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") ?? "")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
     const { setAuth } = useAuthStore()

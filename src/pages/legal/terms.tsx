@@ -57,7 +57,7 @@ const buildSections = ({ company, product, country }: Legal): LegalSection[] => 
         body: (
             <>
                 <p>
-                    Customer payments are processed by our payment partners (such as Flutterwave and the Mobile Money
+                    Customer payments are processed by our payment partners (such as IntaSend, Flutterwave and the Mobile Money
                     networks). Money collected for your sales is credited to your {product} wallet.
                 </p>
                 <ul>

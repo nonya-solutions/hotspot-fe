@@ -1,273 +1,506 @@
-import { ReactNode, useState } from "react"
-import { Link } from "react-router"
-import { MotionConfig, motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion"
+import { CSSProperties, FormEvent, ReactNode, useEffect, useMemo, useState } from "react"
+import { Link, useNavigate } from "react-router"
 import {
     ArrowRightIcon,
-    ArrowUpRightIcon,
+    ArrowsOutSimpleIcon,
     CaretDownIcon,
     ChartLineUpIcon,
     DeviceMobileIcon,
+    EnvelopeSimpleIcon,
+    ImageSquareIcon,
     ListIcon,
-    LockKeyIcon,
     MoneyWavyIcon,
+    PhoneIcon,
+    PlusIcon,
     ReceiptIcon,
+    WifiHighIcon,
+    StorefrontIcon,
+    TicketIcon,
     UsersThreeIcon,
+    WalletIcon,
     XIcon,
+    type Icon,
 } from "@phosphor-icons/react"
-import Logo from "../components/Logo"
+import Logo, { LogoMark } from "../components/Logo"
 import { useAuthStore } from "../store/auth"
 import { useContact } from "../api/platform"
 import { bandRange } from "../utils/fees"
 
 /* NonyFi marketing site at "/".
-   Kept deliberately simple and professional: a soft teal glow, one arched
-   photo in the hero, solid colours (no gradient text), filled cards and
-   no borders. Prices and contacts come from the platform settings. */
+
+   A clean, light, gallery-style page: white canvas, one oversized centred
+   headline, a pill input, topic chips, and a grid of app screenshots
+   ("shots") with hover overlays and a lightbox. Always light, whatever
+   the visitor's system theme: the page sets data-theme="light" on <html>
+   while it is mounted and restores the previous value when the visitor
+   moves on to the app.
+
+   Screenshots: drop image files into ui/public/shots/ using the file
+   names in SHOTS below (4:3, 1600x1200 recommended). Until a file exists
+   the card shows a clean placeholder - see ui/public/shots/README.md. */
+
+/* ---------------------------------------------------------------- tokens -- */
+
+// Fixed light palette (not theme tokens, so dark mode never leaks in).
+const C = {
+    ink: "#0d0c22",      // headings, primary buttons
+    body: "#3d3d4e",     // body copy
+    muted: "#6e6d7a",    // secondary text
+    line: "#e7e7e9",     // hairlines
+    soft: "#f3f3f4",     // chips, placeholders, panels
+    accent: "#1e8c78",   // NonyFi teal
+    accentSoft: "#e8f4f1",
+    amber: "#f5b53f",
+}
+
+const FONT = `"Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
 
 const NAV = [
-    { href: "#features", label: "Features" },
+    { href: "#shots", label: "Product" },
     { href: "#how", label: "How it works" },
     { href: "#pricing", label: "Pricing" },
     { href: "#faq", label: "FAQ" },
 ]
 
-// Apple-like motion: slow ease-out, a small rise and a soft un-blur.
-const EASE = [0.22, 1, 0.36, 1] as const
+/* ----------------------------------------------------------------- shots -- */
 
-const reveal = {
-    initial: { opacity: 0, y: 28, filter: "blur(6px)" },
-    whileInView: { opacity: 1, y: 0, filter: "blur(0px)" },
-    viewport: { once: true, margin: "-80px" },
-    transition: { duration: 0.9, ease: EASE },
+type Category = "Dashboard" | "Sales" | "Vouchers" | "Routers" | "Payouts" | "Portal" | "Team"
+
+interface Shot {
+    file: string        // ui/public/shots/<file>
+    title: string
+    category: Category
+    blurb: string
+    icon: Icon
+    badge?: "NEW" | "LIVE"
+    tags: string
 }
 
-const heroList = {
-    hidden: {},
-    show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } },
+const SHOTS: Shot[] = [
+    { file: "dashboard.png", title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
+    { file: "portal-buy.png", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
+    { file: "sales.png", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
+    { file: "vouchers.png", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
+    { file: "voucher-print.png", title: "Printable vouchers with QR", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets. Customers scan the QR with their camera and connect." },
+    { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
+    { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
+    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
+    { file: "wallet.png", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
+    { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
+    { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
+    { file: "team.png", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
+]
+
+const CATEGORIES: ("All" | Category)[] = ["All", "Dashboard", "Sales", "Vouchers", "Routers", "Payouts", "Portal", "Team"]
+
+const TOPICS = ["Mobile Money", "Vouchers", "MikroTik", "Payouts", "Captive portal", "Router health"]
+
+const TOPIC_TO_CATEGORY: Record<string, Category> = {
+    "Mobile Money": "Portal",
+    "Vouchers": "Vouchers",
+    "MikroTik": "Routers",
+    "Payouts": "Payouts",
+    "Captive portal": "Portal",
+    "Router health": "Routers",
 }
-const heroItem = {
-    hidden: { opacity: 0, y: 24, filter: "blur(8px)" },
-    show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 1, ease: EASE } },
-}
+
+/* ---------------------------------------------------------------- helpers -- */
 
 const useCta = () => {
     const token = useAuthStore(s => s.token)
-    return token ? { to: "/app", label: "Open dashboard" } : { to: "/auth/signup", label: "Start selling WiFi" }
+    return token ? { to: "/app", label: "Open dashboard" } : { to: "/auth/signup", label: "Sign up" }
 }
 
-/* --------------------------------- stage ---------------------------------- */
+/** Forces the light theme while the marketing site is on screen. */
+const useForcedLightTheme = () => {
+    useEffect(() => {
+        const root = document.documentElement
+        const previous = root.getAttribute("data-theme")
+        root.setAttribute("data-theme", "light")
+        const meta = document.querySelector('meta[name="theme-color"]')
+        const previousMeta = meta?.getAttribute("content")
+        meta?.setAttribute("content", "#ffffff")
 
-const Aurora = () => (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-[10%] left-1/2 w-3/4 aspect-[16/10] -translate-x-1/2 rounded-full bg-[#1e8c78]/25 blur-[120px]" />
-        <div className="absolute top-[12%] -left-[10%] w-2/5 aspect-[4/3] rounded-full bg-[#34c3a2]/12 blur-[120px]" />
-        <div className="absolute top-[18%] -right-[8%] w-1/3 aspect-square rounded-full bg-[#f5b53f]/8 blur-[120px]" />
-    </div>
+        // Mona Sans for the site only (the app keeps its own font).
+        const id = "site-font-mona-sans"
+        if (!document.getElementById(id)) {
+            const link = document.createElement("link")
+            link.id = id
+            link.rel = "stylesheet"
+            link.href = "https://fonts.googleapis.com/css2?family=Mona+Sans:wght@400..800&display=swap"
+            document.head.appendChild(link)
+        }
+        return () => {
+            if (previous === null) root.removeAttribute("data-theme")
+            else root.setAttribute("data-theme", previous)
+            if (meta && previousMeta) meta.setAttribute("content", previousMeta)
+        }
+    }, [])
+}
+
+const Section = ({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) => (
+    <section id={id} className={`scroll-mt-24 px-5 sm:px-8 lg:px-12 ${className}`}>
+        <div className="mx-auto max-w-[1600px]">{children}</div>
+    </section>
 )
 
-/* ----------------------------------- nav ---------------------------------- */
+const PillLink = ({ to, children, variant = "dark", className = "" }: { to: string; children: ReactNode; variant?: "dark" | "outline" | "light"; className?: string }) => {
+    const styles = {
+        dark: { background: C.ink, color: "#fff" },
+        outline: { background: "#fff", color: C.ink, boxShadow: `inset 0 0 0 1px ${C.line}` },
+        light: { background: C.soft, color: C.ink },
+    }[variant]
+    return (
+        <Link to={to} style={styles} className={`inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition hover:opacity-85 ${className}`}>
+            {children}
+        </Link>
+    )
+}
+
+/* -------------------------------------------------------------------- nav -- */
 
 const Nav = () => {
     const token = useAuthStore(s => s.token)
     const [open, setOpen] = useState(false)
-    // The bar firms up once the page has scrolled.
-    const { scrollY } = useScroll()
-    const [scrolled, setScrolled] = useState(false)
-    useMotionValueEvent(scrollY, "change", v => setScrolled(v > 24))
     return (
-        <motion.header
-            initial={{ opacity: 0, y: -12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: EASE }}
-            className="sticky top-3 z-40 px-3"
-        >
-            <div className={`mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full pl-5 pr-2 backdrop-blur-2xl backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-colors duration-500 ${scrolled ? "bg-paper/85" : "bg-paper/40"}`}>
-                <Link to="/" aria-label="NonyFi home"><Logo size={22} /></Link>
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md" style={{ boxShadow: `0 1px 0 ${C.line}` }}>
+            <div className="mx-auto flex h-20 max-w-[1600px] items-center gap-8 px-5 sm:px-8 lg:px-12">
+                <Link to="/" aria-label="NonyFi home" className="shrink-0" style={{ color: C.ink }}><Logo size={24} /></Link>
 
-                <nav className="hidden md:flex items-center gap-1 text-sm">
+                <nav className="hidden lg:flex items-center gap-7 text-[15px] font-semibold" style={{ color: C.ink }}>
                     {NAV.map(n => (
-                        <a key={n.href} href={n.href} className="rounded-full px-3.5 py-2 text-text/75 transition hover:bg-text/[0.06] hover:text-text">{n.label}</a>
+                        <a key={n.href} href={n.href} className="transition hover:opacity-60">{n.label}</a>
                     ))}
                 </nav>
 
-                <div className="hidden md:flex items-center gap-1">
+                <div className="ml-auto hidden md:flex items-center gap-2">
                     {token ? (
-                        <Link to="/app" className="flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-white transition hover:brightness-110">
-                            Open dashboard <ArrowRightIcon size={14} weight="bold" />
-                        </Link>
+                        <PillLink to="/app" className="h-11">Open dashboard <ArrowRightIcon size={14} weight="bold" /></PillLink>
                     ) : (
                         <>
-                            <Link to="/auth/login" className="flex h-10 items-center rounded-full px-4 text-sm font-medium text-text/80 transition hover:text-text">Sign in</Link>
-                            <Link to="/auth/signup" className="flex h-10 items-center rounded-full bg-text px-5 text-sm font-semibold text-paper transition hover:opacity-90">Get started</Link>
+                            <Link to="/auth/login" className="px-4 text-[15px] font-semibold transition hover:opacity-60" style={{ color: C.ink }}>Log in</Link>
+                            <PillLink to="/auth/signup" className="h-11">Sign up</PillLink>
                         </>
                     )}
                 </div>
 
-                <button className="md:hidden h-10 w-10 flex items-center justify-center rounded-full bg-text/[0.06]" onClick={() => setOpen(o => !o)} aria-label="Menu">
+                <button
+                    className="ml-auto md:hidden flex h-11 w-11 items-center justify-center rounded-full"
+                    style={{ background: C.soft, color: C.ink }}
+                    onClick={() => setOpen(o => !o)}
+                    aria-label="Menu"
+                    aria-expanded={open}
+                >
                     {open ? <XIcon size={18} /> : <ListIcon size={18} />}
                 </button>
             </div>
 
             {open && (
-                <div className="md:hidden mx-auto mt-2 flex max-w-5xl flex-col gap-1 rounded-3xl bg-paper/90 p-2 backdrop-blur-2xl">
+                <div className="md:hidden border-t px-5 pb-5 pt-2" style={{ borderColor: C.line }}>
                     {NAV.map(n => (
-                        <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="rounded-2xl px-4 py-3 text-sm hover:bg-text/5">{n.label}</a>
+                        <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="block py-3 text-base font-semibold" style={{ color: C.ink }}>{n.label}</a>
                     ))}
-                    <div className="mt-1 grid grid-cols-2 gap-2">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
                         {token ? (
-                            <Link to="/app" className="col-span-2 flex h-11 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-white">Open dashboard</Link>
+                            <PillLink to="/app" className="col-span-2">Open dashboard</PillLink>
                         ) : (
                             <>
-                                <Link to="/auth/login" className="flex h-11 items-center justify-center rounded-2xl bg-pale text-sm font-medium">Sign in</Link>
-                                <Link to="/auth/signup" className="flex h-11 items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-white">Get started</Link>
+                                <PillLink to="/auth/login" variant="outline">Log in</PillLink>
+                                <PillLink to="/auth/signup">Sign up</PillLink>
                             </>
                         )}
                     </div>
                 </div>
             )}
-        </motion.header>
+        </header>
     )
 }
 
-/* ---------------------------------- hero ---------------------------------- */
+/* ------------------------------------------------------------------- hero -- */
 
-const Chip = ({ label, value, className, delay = 0 }: { label: string; value: string; className: string; delay?: number }) => (
-    <motion.div
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1, y: [0, -6, 0] }}
-        transition={{
-            opacity: { duration: 0.9, delay: 0.7 + delay, ease: EASE },
-            scale: { duration: 0.9, delay: 0.7 + delay, ease: EASE },
-            y: { duration: 6, delay: 1.6 + delay, repeat: Infinity, ease: "easeInOut" },
-        }}
-        className={`absolute z-10 rounded-2xl bg-white/[0.14] px-4 py-3 text-white backdrop-blur-2xl backdrop-saturate-[1.8] shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] ${className}`}
-    >
-        <p className="text-[10px] uppercase tracking-[0.14em] text-white/80">{label}</p>
-        <p className="mt-0.5 text-base sm:text-lg font-semibold">{value}</p>
-    </motion.div>
-)
+const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
+    const navigate = useNavigate()
+    const token = useAuthStore(s => s.token)
+    const [email, setEmail] = useState("")
 
-const Hero = () => {
-    const cta = useCta()
-    const { scrollY } = useScroll()
-    const drift = useTransform(scrollY, [0, 700], [0, -70])
+    const submit = (e: FormEvent) => {
+        e.preventDefault()
+        if (token) return navigate("/app")
+        navigate(`/auth/signup${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`)
+    }
+
     return (
-        <section className="relative px-5 pt-16 sm:pt-24">
-            <motion.div variants={heroList} initial="hidden" animate="show" className="relative mx-auto max-w-4xl text-center">
-                <motion.p variants={heroItem} className="text-xs sm:text-sm font-medium uppercase tracking-[0.28em] text-primary">WiFi, made into a business</motion.p>
-                <h1 className="mt-5 text-[2.8rem] leading-[0.95] sm:text-7xl lg:text-[5.5rem] font-semibold tracking-[-0.04em] text-text">
-                    <motion.span variants={heroItem} className="block">Sell every byte.</motion.span>
-                    <motion.span variants={heroItem} className="block text-primary">Run the business.</motion.span>
-                </h1>
-                <motion.p variants={heroItem} className="mx-auto mt-6 max-w-xl text-base sm:text-lg leading-relaxed text-text/75">
-                    Vouchers and Mobile Money sales, live router health and payouts to MTN, Airtel or your bank card,
-                    all from one place.
-                </motion.p>
-                <motion.div variants={heroItem} className="mt-9 flex flex-wrap justify-center gap-3">
-                    <Link to={cta.to} className="group flex h-12 items-center gap-2 rounded-full bg-primary px-7 font-semibold text-white transition hover:brightness-110">
-                        {cta.label}
-                        <ArrowRightIcon size={16} weight="bold" className="transition group-hover:translate-x-0.5" />
-                    </Link>
-                    <a href="#how" className="flex h-12 items-center rounded-full bg-text/[0.07] px-7 font-medium text-text transition hover:bg-text/[0.12]">
-                        How it works
-                    </a>
-                </motion.div>
-            </motion.div>
-
-            {/* Arch window */}
-            <div className="relative mx-auto mt-16 sm:mt-20 max-w-5xl">
-                <motion.div
-                    initial={{ opacity: 0, y: 40 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 1.1, delay: 0.35, ease: EASE }}
-                    className="relative mx-auto w-3/4 sm:w-1/2 aspect-[4/5] overflow-hidden rounded-t-full bg-[#07080b]"
-                >
-                    <motion.div
-                        aria-hidden
-                        initial={{ scale: 1.12 }}
-                        animate={{ scale: 1 }}
-                        transition={{ duration: 2.2, delay: 0.35, ease: EASE }}
-                        style={{ y: drift, backgroundImage: "url(/auth/signup.jpg)" }}
-                        className="absolute -inset-x-0 -top-[6%] -bottom-[14%] bg-cover bg-center"
-                    />
-                    <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-[#1e8c78]/25 via-transparent to-[#07080b]/80" />
-                </motion.div>
-
-                <Chip label="Sales today" value="UGX 184,000" className="left-0 sm:left-[8%] top-[40%]" />
-                <Chip label="Routers online" value="3 of 3" className="right-0 sm:right-[8%] top-[20%]" delay={0.25} />
-                <span className="absolute left-1/2 bottom-6 z-10 -translate-x-1/2 rounded-full bg-white/[0.12] px-3 py-1 text-[11px] text-white/85 backdrop-blur-xl">
-                    Example dashboard figures
+        <Section className="pt-16 pb-14 sm:pt-24 sm:pb-20">
+            <div className="mx-auto max-w-4xl text-center">
+                <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold" style={{ background: C.accentSoft, color: C.accent }}>
+                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: C.accent }} />
+                    Mobile Money on the login page, now live
                 </span>
+                <h1 className="mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.5rem] font-bold tracking-[-0.035em]" style={{ color: C.ink }}>
+                    Turn your WiFi into a<br className="hidden sm:block" /> business that runs itself
+                </h1>
+                <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: C.muted }}>
+                    Sell vouchers and Mobile Money access, watch every MikroTik live, and get paid to MTN, Airtel or your bank, all from one place.
+                </p>
+
+                <form onSubmit={submit} className="mx-auto mt-10 flex max-w-xl items-center rounded-full bg-white p-1.5 pl-6" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 8px 30px rgba(13,12,34,0.06)` }}>
+                    {token ? (
+                        <span className="flex-1 text-left text-[15px]" style={{ color: C.muted }}>You're signed in</span>
+                    ) : (
+                        <input
+                            type="email"
+                            value={email}
+                            onChange={e => setEmail(e.target.value)}
+                            placeholder="Enter your email"
+                            aria-label="Email address"
+                            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[#9e9ea7]"
+                            style={{ color: C.ink, "--autofill-text": C.ink } as CSSProperties}
+                        />
+                    )}
+                    <button type="submit" className="flex h-12 shrink-0 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:opacity-85" style={{ background: C.accent }}>
+                        {token ? "Open dashboard" : "Get started free"} <ArrowRightIcon size={14} weight="bold" />
+                    </button>
+                </form>
+
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
+                    <span className="mr-1 font-medium" style={{ color: C.muted }}>Popular:</span>
+                    {TOPICS.map(t => (
+                        <button
+                            key={t}
+                            type="button"
+                            onClick={() => onTopic(TOPIC_TO_CATEGORY[t])}
+                            className="rounded-full px-3.5 py-1.5 font-medium transition hover:opacity-70"
+                            style={{ background: C.soft, color: C.body }}
+                        >
+                            {t}
+                        </button>
+                    ))}
+                </div>
             </div>
-        </section>
+        </Section>
     )
 }
 
-/* -------------------------------- features -------------------------------- */
+/* ------------------------------------------------------------ shot cards -- */
 
-const Heading = ({ eyebrow, title, intro }: { eyebrow: string; title: ReactNode; intro?: ReactNode }) => (
-    <motion.div {...reveal} className="max-w-2xl">
-        <p className="text-xs font-medium uppercase tracking-[0.28em] text-primary">{eyebrow}</p>
-        <h2 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-[-0.03em] text-text">{title}</h2>
-        {intro && <p className="mt-4 text-base sm:text-lg text-text/75">{intro}</p>}
-    </motion.div>
-)
+/** Screenshot, or a clean placeholder until the file exists. */
+const ShotImage = ({ shot, large = false }: { shot: Shot; large?: boolean }) => {
+    const [missing, setMissing] = useState(false)
+    const Icon = shot.icon
+    if (missing) {
+        return (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-center" style={{ background: C.soft }}>
+                {/* faint app chrome so placeholders still read as screens */}
+                <div aria-hidden className="absolute left-4 right-4 top-4 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#dcdce0]" />
+                    <span className="h-2 w-2 rounded-full bg-[#dcdce0]" />
+                    <span className="h-2 w-2 rounded-full bg-[#dcdce0]" />
+                    <span className="ml-3 h-2 flex-1 max-w-[40%] rounded-full bg-[#e6e6e9]" />
+                </div>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white" style={{ color: C.accent }}>
+                    <Icon size={24} weight="duotone" />
+                </span>
+                <div>
+                    <p className={`${large ? "text-base" : "text-[13px]"} font-semibold`} style={{ color: C.ink }}>{shot.title}</p>
+                    <p className="mt-1 flex items-center justify-center gap-1 text-[11px]" style={{ color: C.muted }}>
+                        <ImageSquareIcon size={12} /> /shots/{shot.file} · 1600 × 1200
+                    </p>
+                </div>
+            </div>
+        )
+    }
+    return (
+        <img
+            src={`/shots/${shot.file}`}
+            alt={`${shot.title}: ${shot.blurb}`}
+            loading="lazy"
+            onError={() => setMissing(true)}
+            className="absolute inset-0 h-full w-full object-cover object-top"
+        />
+    )
+}
 
-const FEATURES = [
-    { icon: ReceiptIcon, title: "Vouchers and Mobile Money", body: "Print voucher batches or let customers pay with MTN and Airtel. Paid codes go straight onto your router." },
-    { icon: ChartLineUpIcon, title: "Live router health", body: "Users online, traffic, CPU and memory for every router, checked twice a minute." },
-    { icon: MoneyWavyIcon, title: "Payouts on your terms", body: "Withdraw to Mobile Money or a bank card. The fee is shown before you confirm." },
-    { icon: LockKeyIcon, title: "Secure by default", body: "Routers connect over an encrypted VPN. Remote access stays closed until you open it." },
-    { icon: UsersThreeIcon, title: "Your whole team", body: "Add staff and agents with roles, so everyone sees just what they need." },
-    { icon: DeviceMobileIcon, title: "Install it like an app", body: "Add NonyFi to your home screen and run your hotspots from anywhere." },
-]
+const ShotCard = ({ shot, onOpen }: { shot: Shot; onOpen: () => void }) => {
+    const Icon = shot.icon
+    return (
+        <article>
+            <button
+                type="button"
+                onClick={onOpen}
+                className="group relative block w-full overflow-hidden rounded-xl text-left aspect-[4/3]"
+                style={{ background: C.soft }}
+                aria-label={`View ${shot.title}`}
+            >
+                <ShotImage shot={shot} />
+                {/* hover overlay (flat, no gradient): title + expand */}
+                <div className="absolute inset-0 flex items-end bg-black/35 p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <p className="flex-1 truncate pr-3 text-[15px] font-semibold text-white">{shot.title}</p>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white" style={{ color: C.ink }}>
+                        <ArrowsOutSimpleIcon size={16} weight="bold" />
+                    </span>
+                </div>
+            </button>
+            <div className="mt-3 flex items-center gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full" style={{ background: C.accentSoft, color: C.accent }}>
+                    <Icon size={13} weight="fill" />
+                </span>
+                <span className="truncate text-sm font-semibold" style={{ color: C.ink }}>{shot.category}</span>
+                {shot.badge && (
+                    <span className="rounded px-1.5 py-px text-[10px] font-bold tracking-wide text-white" style={{ background: shot.badge === "NEW" ? C.accent : "#c5c5cc" }}>
+                        {shot.badge}
+                    </span>
+                )}
+                <span className="ml-auto truncate text-xs" style={{ color: C.muted }}>{shot.tags}</span>
+            </div>
+        </article>
+    )
+}
 
-const Features = () => (
-    <section id="features" className="scroll-mt-24 px-5 py-20 sm:py-28">
-        <div className="mx-auto max-w-6xl">
-            <Heading eyebrow="Features" title={<>One screen.<br />Every hotspot.</>} intro="From the first voucher to the payout, without spreadsheets or logging into each router." />
-
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {FEATURES.map(({ icon: Icon, title, body }, i) => (
-                    <motion.div key={title} {...reveal} transition={{ ...reveal.transition, delay: (i % 3) * 0.06 }} className="rounded-3xl bg-pale p-7 transition-[translate,background-color] duration-500 ease-out hover:-translate-y-1 hover:bg-text/[0.07]">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                            <Icon size={22} weight="fill" />
-                        </span>
-                        <h3 className="mt-6 text-lg font-semibold text-text">{title}</h3>
-                        <p className="mt-2 leading-relaxed text-text/70">{body}</p>
-                    </motion.div>
-                ))}
+const Lightbox = ({ shot, onClose, onStep }: { shot: Shot; onClose: () => void; onStep: (d: 1 | -1) => void }) => {
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onClose()
+            if (e.key === "ArrowRight") onStep(1)
+            if (e.key === "ArrowLeft") onStep(-1)
+        }
+        document.addEventListener("keydown", onKey)
+        const overflow = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+        return () => {
+            document.removeEventListener("keydown", onKey)
+            document.body.style.overflow = overflow
+        }
+    }, [onClose, onStep])
+    const cta = useCta()
+    return (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60" onClick={onClose} role="dialog" aria-modal="true" aria-label={shot.title}>
+            <button type="button" onClick={onClose} aria-label="Close" className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
+                <XIcon size={18} />
+            </button>
+            <div className="mx-auto mt-10 mb-10 w-[min(1100px,calc(100%-2rem))] rounded-2xl bg-white p-5 sm:p-10" onClick={e => e.stopPropagation()}>
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h3 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: C.ink }}>{shot.title}</h3>
+                        <p className="mt-1 text-sm" style={{ color: C.muted }}>{shot.category} · {shot.tags}</p>
+                    </div>
+                    <div className="flex gap-2">
+                        <button type="button" onClick={() => onStep(-1)} className="h-11 rounded-full px-5 text-sm font-semibold" style={{ background: C.soft, color: C.ink }}>Previous</button>
+                        <button type="button" onClick={() => onStep(1)} className="h-11 rounded-full px-5 text-sm font-semibold" style={{ background: C.soft, color: C.ink }}>Next</button>
+                    </div>
+                </div>
+                <div className="relative mt-6 overflow-hidden rounded-xl aspect-[4/3]" style={{ background: C.soft }}>
+                    <ShotImage shot={shot} large />
+                </div>
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+                    <p className="max-w-2xl text-base leading-relaxed" style={{ color: C.body }}>{shot.blurb}</p>
+                    <PillLink to={cta.to}>{cta.label === "Sign up" ? "Try it free" : cta.label} <ArrowRightIcon size={14} weight="bold" /></PillLink>
+                </div>
             </div>
         </div>
-    </section>
-)
+    )
+}
 
-/* ------------------------------ how it works ------------------------------ */
+const Shots = ({ category, setCategory }: { category: "All" | Category; setCategory: (c: "All" | Category) => void }) => {
+    const [openIndex, setOpenIndex] = useState<number | null>(null)
+    const [sortOpen, setSortOpen] = useState(false)
+    const [sort, setSort] = useState<"Popular" | "Newest">("Popular")
+
+    const visible = useMemo(() => {
+        const list = category === "All" ? SHOTS : SHOTS.filter(s => s.category === category)
+        return sort === "Newest" ? [...list].sort((a, b) => (b.badge === "NEW" ? 1 : 0) - (a.badge === "NEW" ? 1 : 0)) : list
+    }, [category, sort])
+
+    const step = (d: 1 | -1) => setOpenIndex(i => (i === null ? i : (i + d + visible.length) % visible.length))
+
+    return (
+        <Section id="shots" className="pb-24">
+            {/* filter bar */}
+            <div className="flex flex-wrap items-center gap-4 pb-8">
+                <div className="relative">
+                    <button
+                        type="button"
+                        onClick={() => setSortOpen(o => !o)}
+                        className="flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold"
+                        style={{ boxShadow: `inset 0 0 0 1px ${C.line}`, color: C.ink }}
+                        aria-expanded={sortOpen}
+                    >
+                        {sort} <CaretDownIcon size={12} weight="bold" />
+                    </button>
+                    {sortOpen && (
+                        <div className="absolute left-0 top-12 z-20 w-40 rounded-xl bg-white p-1.5" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 12px 32px rgba(13,12,34,0.1)` }}>
+                            {(["Popular", "Newest"] as const).map(s => (
+                                <button key={s} type="button" onClick={() => { setSort(s); setSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[#f3f3f4]" style={{ color: C.ink }}>
+                                    {s}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="order-3 w-full lg:order-none lg:w-auto lg:flex-1 overflow-x-auto [scrollbar-width:none]">
+                    <div className="flex items-center gap-1 lg:justify-center">
+                        {CATEGORIES.map(c => (
+                            <button
+                                key={c}
+                                type="button"
+                                onClick={() => setCategory(c)}
+                                className="h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition"
+                                style={category === c ? { background: C.soft, color: C.ink } : { color: C.muted }}
+                            >
+                                {c}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+
+                <a href="#how" className="ml-auto flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ boxShadow: `inset 0 0 0 1px ${C.line}`, color: C.ink }}>
+                    How it works
+                </a>
+            </div>
+
+            {/* grid */}
+            <div className="grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {visible.map((s, i) => <ShotCard key={s.file} shot={s} onOpen={() => setOpenIndex(i)} />)}
+            </div>
+
+            {openIndex !== null && visible[openIndex] && (
+                <Lightbox shot={visible[openIndex]} onClose={() => setOpenIndex(null)} onStep={step} />
+            )}
+        </Section>
+    )
+}
+
+/* ------------------------------------------------------------ how it works -- */
 
 const STEPS = [
     { title: "Create your account", body: "Sign up with your email or Google. It takes a minute." },
-    { title: "Connect your router", body: "Paste one command into your MikroTik. NonyFi sets up the secure link for you." },
-    { title: "Start selling", body: "Add packages, print vouchers or turn on Mobile Money, and watch sales come in." },
+    { title: "Connect your router", body: "Paste one command into your MikroTik. NonyFi sets up the secure link and the hotspot." },
+    { title: "Start selling", body: "Add packages, print vouchers or let customers pay with Mobile Money on the login page." },
 ]
 
-const HowItWorks = () => (
-    <section id="how" className="scroll-mt-24 px-5 py-20 sm:py-28">
-        <div className="mx-auto max-w-6xl">
-            <Heading eyebrow="How it works" title="Live in three steps" />
-            <div className="mt-12 grid gap-4 md:grid-cols-3">
-                {STEPS.map((s, i) => (
-                    <motion.div key={s.title} {...reveal} transition={{ ...reveal.transition, delay: i * 0.08 }} className="rounded-3xl bg-pale p-7 transition-[translate,background-color] duration-500 ease-out hover:-translate-y-1 hover:bg-text/[0.07]">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">{i + 1}</span>
-                        <h3 className="mt-5 text-xl font-semibold tracking-tight">{s.title}</h3>
-                        <p className="mt-2 text-text/75">{s.body}</p>
-                    </motion.div>
-                ))}
-            </div>
-        </div>
-    </section>
+const SectionTitle = ({ title, intro }: { title: string; intro?: string }) => (
+    <div className="mx-auto max-w-2xl text-center">
+        <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em]" style={{ color: C.ink }}>{title}</h2>
+        {intro && <p className="mt-4 text-base sm:text-lg" style={{ color: C.muted }}>{intro}</p>}
+    </div>
 )
 
-/* --------------------------------- pricing -------------------------------- */
+const HowItWorks = () => (
+    <Section id="how" className="py-24" >
+        <SectionTitle title="Live in three steps" intro="No hardware to buy, no contracts. If you have a MikroTik, you can sell today." />
+        <div className="mx-auto mt-14 grid max-w-6xl gap-6 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+                <div key={s.title} className="rounded-2xl p-8" style={{ background: C.soft }}>
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: C.ink }}>{i + 1}</span>
+                    <h3 className="mt-6 text-xl font-bold tracking-tight" style={{ color: C.ink }}>{s.title}</h3>
+                    <p className="mt-2 leading-relaxed" style={{ color: C.muted }}>{s.body}</p>
+                </div>
+            ))}
+        </div>
+    </Section>
+)
+
+/* ---------------------------------------------------------------- pricing -- */
 
 const ugx = (v?: string) => `UGX ${Number(v || 0).toLocaleString()}`
 
@@ -280,55 +513,47 @@ const Pricing = () => {
         ["Monthly fee", "None"],
         ["Setup fee", "None"],
         ["Mobile Money payout", mm ? `${mm}% of the amount` : bandRange(c?.["disbursements.mobileMoneyFeeBands"]) || "By amount"],
-        ["Bank card payout", ugx(c?.["disbursements.bankTransferFee"] || "5000")],
+        ["Bank payout", ugx(c?.["disbursements.bankTransferFee"] || "5000")],
         ["Minimum payout", ugx(c?.["disbursements.minimumAmount"] || "1000")],
         ["Maximum payout", ugx(c?.["disbursements.maximumAmount"] || "10000000")],
     ]
     return (
-        <section id="pricing" className="scroll-mt-24 px-5 py-20 sm:py-28">
-            <div className="mx-auto max-w-6xl">
-                <Heading eyebrow="Pricing" title="You only pay when you sell" intro="No subscriptions. NonyFi keeps a small share of each sale; the rest is yours." />
-                <div className="mt-12 grid items-stretch gap-4 lg:grid-cols-[1.2fr_1fr]">
-                    <motion.div {...reveal} className="flex flex-col justify-between gap-8 rounded-[2rem] bg-pale p-8 sm:p-10">
-                        <p className="text-sm font-medium uppercase tracking-[0.2em] text-text/70">Platform commission</p>
-                        {/* the photo shows through the digits */}
-                        <motion.p
-                            animate={{ backgroundPosition: ["30% 35%", "70% 65%"] }}
-                            transition={{ duration: 16, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }}
-                            className="bg-clip-text text-[8rem] sm:text-[12rem] font-bold leading-[0.8] tracking-[-0.06em] text-transparent"
-                            style={{ backgroundImage: "url(/auth/login.jpg)", backgroundSize: "180%" }}
-                        >
-                            {pct}%
-                        </motion.p>
-                        <div className="flex flex-wrap items-center justify-between gap-4">
-                            <p className="text-lg text-text/80">of each sale. Nothing else to pay to get started.</p>
-                            <Link to={cta.to} className="group flex h-12 items-center gap-2 rounded-full bg-text px-6 font-semibold text-paper transition hover:opacity-90">
-                                {cta.label} <ArrowUpRightIcon size={16} weight="bold" />
-                            </Link>
+        <Section id="pricing" className="py-24">
+            <SectionTitle title="You only pay when you sell" intro="No subscriptions. NonyFi keeps a small share of each sale; the rest goes to your wallet." />
+            <div className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 lg:grid-cols-[1.1fr_1fr]">
+                <div className="flex flex-col justify-between gap-10 rounded-2xl p-8 sm:p-12" style={{ background: C.ink }}>
+                    <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/60">Platform commission</p>
+                    <p className="text-[7rem] sm:text-[10rem] font-bold leading-[0.85] tracking-[-0.06em] text-white">
+                        {pct}<span style={{ color: C.amber }}>%</span>
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <p className="text-lg text-white/80">of each sale. Nothing to pay to get started.</p>
+                        <Link to={cta.to} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold transition hover:opacity-90" style={{ color: C.ink }}>
+                            {cta.label === "Sign up" ? "Start selling" : cta.label} <ArrowRightIcon size={14} weight="bold" />
+                        </Link>
+                    </div>
+                </div>
+                <div className="rounded-2xl p-2" style={{ boxShadow: `inset 0 0 0 1px ${C.line}` }}>
+                    {rows.map(([k, v], i) => (
+                        <div key={k} className="flex items-center justify-between gap-4 px-6 py-5" style={i ? { boxShadow: `0 -1px 0 ${C.line}` } : undefined}>
+                            <span style={{ color: C.muted }}>{k}</span>
+                            <span className="text-right text-lg font-semibold" style={{ color: C.ink }}>{v}</span>
                         </div>
-                    </motion.div>
-                    <motion.div {...reveal} className="flex flex-col gap-2 rounded-[2rem] bg-pale p-3">
-                        {rows.map(([k, v]) => (
-                            <div key={k} className="flex items-center justify-between gap-4 rounded-3xl bg-paper px-6 py-5">
-                                <span className="text-text/75">{k}</span>
-                                <span className="text-right text-lg font-semibold text-text">{v}</span>
-                            </div>
-                        ))}
-                        <p className="px-4 py-2 text-sm text-text/60">Fees are always shown in your dashboard before you confirm a payout.</p>
-                    </motion.div>
+                    ))}
+                    <p className="px-6 pb-4 pt-2 text-sm" style={{ color: C.muted }}>Fees are always shown in your dashboard before you confirm a payout.</p>
                 </div>
             </div>
-        </section>
+        </Section>
     )
 }
 
-/* ----------------------------------- FAQ ---------------------------------- */
+/* -------------------------------------------------------------------- FAQ -- */
 
 const FAQS = [
     { q: "Which routers does NonyFi work with?", a: "MikroTik routers running RouterOS. You connect each one by pasting a single command; add as many routers as you run." },
-    { q: "How do my customers pay?", a: "With a printed voucher code, or with MTN or Airtel Mobile Money. Paid codes are pushed onto your router automatically." },
-    { q: "When do I get my money?", a: "Sales go into your NonyFi wallet. Withdraw to Mobile Money or a bank card whenever you like; the fee is shown before you confirm." },
-    { q: "Is my router safe?", a: "Routers talk to NonyFi over an encrypted VPN with a dedicated account. Remote Winbox access is closed unless you open it." },
+    { q: "How do my customers pay?", a: "With a printed voucher code, or with MTN or Airtel Mobile Money right on the WiFi login page. Paid codes go onto your router automatically and the customer is connected." },
+    { q: "When do I get my money?", a: "Sales go into your NonyFi wallet. Withdraw to Mobile Money or a bank whenever you like; the fee is shown before you confirm." },
+    { q: "Is my router safe?", a: "Routers talk to NonyFi over an encrypted VPN with a dedicated account. Remote access stays closed unless you open it." },
     { q: "What if my router loses internet?", a: "Vouchers already on the router keep working. Sales and stats pick up again once it's back online." },
     { q: "Can my staff use it?", a: "Yes. Add team members with roles, so agents can sell while you keep control of payouts and settings." },
 ]
@@ -336,53 +561,51 @@ const FAQS = [
 const Faq = () => {
     const [open, setOpen] = useState<number | null>(0)
     return (
-        <section id="faq" className="scroll-mt-24 px-5 py-20 sm:py-28">
-            <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1fr_1.4fr]">
-                <Heading eyebrow="FAQ" title={<>Good<br />questions.</>} intro="Anything else? Use the help form on the sign-in page and we'll get back to you." />
-                <div className="flex flex-col gap-2">
-                    {FAQS.map((f, i) => (
-                        <div key={f.q} className={`rounded-3xl transition-colors ${open === i ? "bg-pale" : "bg-pale/50 hover:bg-pale"}`}>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(open === i ? null : i)}
-                                className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left text-base sm:text-lg font-medium text-text"
-                                aria-expanded={open === i}
-                            >
-                                {f.q}
-                                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${open === i ? "bg-primary text-white rotate-180" : "bg-text/[0.07] text-text/70"}`}>
-                                    <CaretDownIcon size={14} weight="bold" />
-                                </span>
-                            </button>
-                            {open === i && <p className="px-6 pb-6 -mt-1 leading-relaxed text-text/75">{f.a}</p>}
-                        </div>
-                    ))}
-                </div>
+        <Section id="faq" className="py-24">
+            <SectionTitle title="Questions, answered" intro="Anything else? Use the help form on the sign-in page and we'll get back to you." />
+            <div className="mx-auto mt-12 max-w-3xl">
+                {FAQS.map((f, i) => (
+                    <div key={f.q} style={{ boxShadow: `0 1px 0 ${C.line}` }}>
+                        <button
+                            type="button"
+                            onClick={() => setOpen(open === i ? null : i)}
+                            className="flex w-full items-center justify-between gap-6 py-6 text-left text-base sm:text-lg font-semibold"
+                            style={{ color: C.ink }}
+                            aria-expanded={open === i}
+                        >
+                            {f.q}
+                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${open === i ? "rotate-45" : ""}`} style={{ background: C.soft }}>
+                                <PlusIcon size={14} weight="bold" />
+                            </span>
+                        </button>
+                        {open === i && <p className="-mt-2 pb-6 pr-14 leading-relaxed" style={{ color: C.muted }}>{f.a}</p>}
+                    </div>
+                ))}
             </div>
-        </section>
+        </Section>
     )
 }
 
-/* ------------------------------ CTA + footer ------------------------------ */
+/* ------------------------------------------------------------- CTA + foot -- */
 
 const Cta = () => {
     const cta = useCta()
     return (
-        <section className="px-5 pb-20 sm:pb-28">
-            <motion.div
-                {...reveal}
-                className="relative mx-auto max-w-6xl overflow-hidden rounded-[2.5rem] bg-[#07080b] bg-cover bg-center px-6 py-20 text-center text-white sm:py-28"
-                style={{ backgroundImage: "url(/auth/login.jpg)" }}
-            >
-                <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,8,11,0.35),rgba(7,8,11,0.85))]" />
-                <div className="relative">
-                    <h2 className="text-4xl sm:text-6xl font-semibold tracking-[-0.03em]">Ready when your WiFi is.</h2>
-                    <p className="mx-auto mt-4 max-w-md text-lg text-white/85">Create your account, connect a router and make your first sale today.</p>
-                    <Link to={cta.to} className="mx-auto mt-9 flex h-12 w-fit items-center gap-2 rounded-full bg-white px-7 font-semibold text-[#07080b] transition hover:bg-white/90">
-                        {cta.label} <ArrowRightIcon size={16} weight="bold" />
-                    </Link>
+        <Section className="pb-24">
+            <div className="rounded-3xl px-6 py-20 text-center sm:py-24" style={{ background: C.accentSoft }}>
+                <LogoMark size={48} className="mx-auto" />
+                <h2 className="mx-auto mt-6 max-w-2xl text-3xl sm:text-5xl font-bold tracking-[-0.03em]" style={{ color: C.ink }}>
+                    Ready when your WiFi is
+                </h2>
+                <p className="mx-auto mt-4 max-w-md text-lg" style={{ color: C.muted }}>
+                    Create your account, connect a router and make your first sale today.
+                </p>
+                <div className="mt-9 flex flex-wrap justify-center gap-3">
+                    <PillLink to={cta.to}>{cta.label === "Sign up" ? "Get started free" : cta.label} <ArrowRightIcon size={14} weight="bold" /></PillLink>
+                    {cta.label === "Sign up" && <PillLink to="/auth/login" variant="outline">Log in</PillLink>}
                 </div>
-            </motion.div>
-        </section>
+            </div>
+        </Section>
     )
 }
 
@@ -392,49 +615,65 @@ const Footer = () => {
     const phone = c?.["contact.supportPhone"]
     const company = c?.["legal.companyName"] || "Nonya"
     return (
-        <footer className="relative overflow-hidden px-5 pt-16">
-            <div className="mx-auto flex max-w-6xl flex-col gap-10 sm:flex-row sm:justify-between">
-                <div className="max-w-xs">
-                    <Logo size={24} />
-                    <p className="mt-4 text-text/70">WiFi hotspot sales, monitoring and payouts in one place.</p>
+        <footer className="px-5 sm:px-8 lg:px-12 pt-14 pb-10" style={{ color: C.ink }}>
+            <div className="mx-auto max-w-[1600px]">
+                <div className="flex flex-col items-center gap-8 lg:flex-row lg:justify-between">
+                    <Link to="/" aria-label="NonyFi home"><Logo size={24} /></Link>
+                    <nav className="flex flex-wrap justify-center gap-x-8 gap-y-3 text-[15px] font-semibold">
+                        {NAV.map(n => <a key={n.href} href={n.href} className="hover:opacity-60">{n.label}</a>)}
+                        <Link to="/auth/login" className="hover:opacity-60">Log in</Link>
+                    </nav>
+                    <div className="flex items-center gap-3">
+                        {email && (
+                            <a href={`mailto:${email}`} aria-label={`Email ${email}`} className="flex h-10 w-10 items-center justify-center rounded-full hover:opacity-70" style={{ background: C.soft }}>
+                                <EnvelopeSimpleIcon size={18} />
+                            </a>
+                        )}
+                        {phone && (
+                            <a href={`tel:${phone.replace(/\s/g, "")}`} aria-label={`Call ${phone}`} className="flex h-10 w-10 items-center justify-center rounded-full hover:opacity-70" style={{ background: C.soft }}>
+                                <PhoneIcon size={18} />
+                            </a>
+                        )}
+                    </div>
                 </div>
-                <div className="grid grid-cols-2 gap-12 text-sm">
-                    <div className="flex flex-col gap-3">
-                        <p className="font-semibold text-text">Product</p>
-                        {NAV.map(n => <a key={n.href} href={n.href} className="text-text/70 hover:text-text">{n.label}</a>)}
+                <div className="mt-12 flex flex-col items-center gap-4 text-sm sm:flex-row sm:justify-between" style={{ color: C.muted }}>
+                    <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
+                        <span>© {new Date().getFullYear()} {company}</span>
+                        <Link to="/terms" className="hover:opacity-70">Terms</Link>
+                        <Link to="/privacy" className="hover:opacity-70">Privacy</Link>
                     </div>
-                    <div className="flex flex-col gap-3">
-                        <p className="font-semibold text-text">Company</p>
-                        <Link to="/terms" className="text-text/70 hover:text-text">Terms of Service</Link>
-                        <Link to="/privacy" className="text-text/70 hover:text-text">Privacy Policy</Link>
-                        {email && <a href={`mailto:${email}`} className="text-text/70 hover:text-text">{email}</a>}
-                        {phone && <a href={`tel:${phone.replace(/\s/g, "")}`} className="text-text/70 hover:text-text">{phone}</a>}
-                    </div>
+                    <p>WiFi hotspot sales, monitoring and payouts in one place.</p>
                 </div>
             </div>
-            <p className="mx-auto mt-12 max-w-6xl pb-10 text-sm text-text/55">© {new Date().getFullYear()} {company}. All rights reserved.</p>
         </footer>
     )
 }
 
-const Landing = () => (
-    <MotionConfig reducedMotion="user">
-    <div className="relative min-h-dvh overflow-x-clip bg-paper text-text">
-        <Aurora />
-        <div className="relative">
+/* ------------------------------------------------------------------- page -- */
+
+const Landing = () => {
+    useForcedLightTheme()
+    const [category, setCategory] = useState<"All" | Category>("All")
+    const jumpTo = (c: Category) => {
+        setCategory(c)
+        document.getElementById("shots")?.scrollIntoView({ behavior: "smooth", block: "start" })
+    }
+    return (
+        <div className="min-h-dvh bg-white antialiased" style={{ fontFamily: FONT, color: C.body, colorScheme: "light" }}>
             <Nav />
             <main>
-                <Hero />
-                <Features />
-                <HowItWorks />
+                <Hero onTopic={jumpTo} />
+                <Shots category={category} setCategory={setCategory} />
+                <div style={{ background: "#fafafb" }}>
+                    <HowItWorks />
+                </div>
                 <Pricing />
                 <Faq />
                 <Cta />
             </main>
             <Footer />
         </div>
-    </div>
-    </MotionConfig>
-)
+    )
+}
 
 export default Landing

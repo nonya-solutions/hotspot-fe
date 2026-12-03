@@ -1,143 +1,109 @@
 import { Post, Get } from "./index"
+import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/payments"
 
 /* ============================================================================
- * Provider interface — add new gateways by implementing this shape
+ * Payments — provider-neutral client
+ *
+ * The backend picks the aggregator (PAYMENT_PROVIDER, IntaSend by default)
+ * and keeps every key server-side. The browser only starts a payment and
+ * polls its status; the provider's webhook settles it on the server.
  * ==========================================================================*/
 
-export type PaymentStatus = "pending" | "successful" | "failed"
+export type PaymentStatus = "pending" | "processing" | "successful" | "failed" | "canceled"
 
-export type PaymentMethod = "mobile_money" | "bank_transfer"
+export type PaymentPurpose = "wallet_topup" | "voucher_purchase"
 
 export interface InitiatePaymentParams {
-    phone?: string       // E.164 — required only for mobile money
-    amount: number
-    currency: string     // e.g. "UGX"
-    email?: string
+    purpose?: PaymentPurpose
+    phone: string        // E.164 or local; the server normalises it
+    amount: number       // ignored for voucher purchases (the package price is used)
+    currency?: string    // e.g. "UGX"
     name?: string
-    reference: string    // caller-supplied idempotency key
-    description: string
-    paymentMethod?: PaymentMethod
-    redirectUrl?: string
+    email?: string
+    packageId?: number   // voucher purchases
+    routerId?: number    // voucher purchases (defaults to the selected router)
+}
+
+export interface PaymentRecord {
+    reference: string
+    purpose: PaymentPurpose
+    status: PaymentStatus
+    message: string
+    amount: number
+    currency: string
+    providerRef?: string
+    environment: "sandbox" | "live" | string
+    failureReason?: string
+    voucherCode?: string
+    /** Aggregator handling it: "intasend" | "flutterwave" */
+    provider: string
+    /** Provider page the payer must open to authorise (Flutterwave UG). */
+    checkoutUrl?: string
 }
 
 export interface PaymentResult {
-    status: PaymentStatus
+    status: "pending" | "successful" | "failed"
+    reference: string
     transactionId?: string
     message?: string
-    providerRef?: string
+    voucherCode?: string
 }
 
-/* ============================================================================
- * Flutterwave — Mobile Money (Uganda MTN / Airtel)
- *
- * All calls go through the backend proxy at POST /payments/flutterwave/*
- * so the secret key never touches the browser.
- * ==========================================================================*/
-/** Reports whether a verification error message is the transient
- *  "not found yet" state Flutterwave returns before a payment completes. */
-export const isPendingVerificationMessage = (msg: string): boolean =>
-    msg.toLowerCase().includes("no transaction was found")
+export interface PaymentConfig {
+    provider: string
+    environment: "sandbox" | "live" | string
+    currency: string
+    country: string
+    configured: boolean
+}
 
-
-interface FWInitResponse {
-    status: string          // "success" | "error"
-    message: string
-    meta?: { authorization?: { redirect?: string; mode?: string } }
-    data?: {
-        id?: number
-        flw_ref?: string
-        tx_ref?: string
-        // bank transfer (virtual account) details
-        account_number?: string
-        bank_name?: string
-        note?: string
-        expiry_date?: string
+const toResult = (p: PaymentRecord | undefined, reference: string): PaymentResult => {
+    const status = p?.status
+    return {
+        status: status === "successful" ? "successful"
+            : status === "failed" || status === "canceled" ? "failed"
+            : "pending",
+        reference,
+        transactionId: p?.providerRef,
+        message: p?.failureReason || p?.message,
+        voucherCode: p?.voucherCode,
     }
 }
 
-interface FWVerifyResponse {
-    status: string
-    message: string
-    data?: {
-        status: string      // "successful" | "pending" | "failed"
-        id?: number
-        flw_ref?: string
-        tx_ref?: string
-        amount?: number
-        currency?: string
-    }
-}
-
-export const flutterwaveProvider = {
-    /**
-     * Initiates a mobile money charge via the backend proxy.
-     * Returns the tx_ref to poll against.
-     */
-    initiate: async (params: InitiatePaymentParams): Promise<{
-        txRef: string
-        message: string
-        redirect?: string
-        account?: { accountNumber?: string; bankName?: string; note?: string; expiry?: string }
-    }> => {
-        const res = await Post<FWInitResponse, any>(
-            "payments/flutterwave/charge",
-            {
-                phone: params.phone,
-                amount: params.amount,
-                currency: params.currency,
-                email: params.email,
-                name: params.name,
-                reference: params.reference,
-                description: params.description,
-                paymentMethod: params.paymentMethod,
-                redirect_url: params.redirectUrl,
-            }
-        )
-        if (res.status >= 400 || res.data?.status === "error") {
-            throw new Error(res.data?.message ?? res.msg ?? "Payment initiation failed")
-        }
-        const d = res.data?.data
-        return {
-            txRef: params.reference,
-            message: res.data?.message ?? (params.paymentMethod === "bank_transfer"
-                ? "Transfer the amount to the account below"
-                : "Enter the OTP sent to your phone"),
-            redirect: res.data?.meta?.authorization?.redirect,
-            account: d?.account_number ? {
-                accountNumber: d.account_number,
-                bankName: d.bank_name,
-                note: d.note,
-                expiry: d.expiry_date,
-            } : undefined,
-        }
+export const paymentsApi = {
+    /** Active provider / environment (for a "Sandbox" badge). */
+    config: async (): Promise<PaymentConfig | undefined> => {
+        const res = await Get<PaymentConfig>("payments/config", { silent: true })
+        return res.data
     },
 
-    /**
-     * Polls the backend to verify a transaction by tx_ref.
-     */
-    verify: async (txRef: string): Promise<PaymentResult> => {
-        const res = await Get<FWVerifyResponse>(`payments/flutterwave/verify/${encodeURIComponent(txRef)}`)
+    /** Sends the Mobile Money prompt to the payer's phone. */
+    initiate: async (params: InitiatePaymentParams): Promise<PaymentRecord> => {
+        // Long timeout: the server waits for the provider to accept the
+        // prompt. Silent: the caller reports errors itself.
+        const res = await Post<PaymentRecord, InitiatePaymentParams>("payments/collect", {
+            purpose: params.purpose ?? "wallet_topup",
+            ...params,
+        }, { timeoutMs: 45000, silent: true })
+        if (res.status >= 400 || !res.data?.reference) {
+            throw new Error(res.msg ?? "Payment could not be started")
+        }
+        return res.data
+    },
+
+    /** Current state of a payment (the server re-checks with the provider). */
+    verify: async (reference: string): Promise<PaymentResult> => {
+        let res
+        try {
+            res = await Get<PaymentRecord>(`payments/${encodeURIComponent(reference)}`, { timeoutMs: 20000, silent: true })
+        } catch {
+            // Network blip while polling: keep waiting.
+            return { status: "pending", reference }
+        }
         if (res.status >= 400) {
-            const msg = res.msg ?? res.data?.message ?? "Verification failed"
-            // Flutterwave reports "No transaction was found for this id" while
-            // the payment is still in flight. Treat that as pending so callers
-            // keep polling instead of aborting.
-            if (isPendingVerificationMessage(msg)) {
-                return { status: "pending", message: msg }
-            }
-            return { status: "failed", message: msg }
+            return { status: "failed", reference, message: res.msg ?? "Verification failed" }
         }
-        const d = res.data?.data
-        const status: PaymentStatus =
-            d?.status === "successful" ? "successful"
-            : d?.status === "failed" ? "failed"
-            : "pending"
-        return {
-            status,
-            transactionId: String(d?.id ?? ""),
-            providerRef: d?.flw_ref,
-            message: res.data?.message,
-        }
+        return toResult(res.data, reference)
     },
 }
 
@@ -145,19 +111,23 @@ export const flutterwaveProvider = {
  * Helpers
  * ==========================================================================*/
 
-/** Generates a unique tx_ref for each payment attempt */
-export const generateTxRef = (prefix = "txn") =>
-    `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-
-/** Poll verify every `intervalMs` up to `maxAttempts` times */
+/** Poll verify every `intervalMs` up to `maxAttempts` times
+ *  (defaults from VITE_PAYMENT_POLL_INTERVAL_MS / _TIMEOUT_MS). */
 export const pollVerify = async (
-    txRef: string,
-    { intervalMs = 4000, maxAttempts = 15 } = {}
+    reference: string,
+    {
+        intervalMs = POLL_INTERVAL_MS,
+        maxAttempts = Math.ceil(POLL_TIMEOUT_MS / POLL_INTERVAL_MS),
+    } = {}
 ): Promise<PaymentResult> => {
     for (let i = 0; i < maxAttempts; i++) {
         await new Promise(r => setTimeout(r, intervalMs))
-        const result = await flutterwaveProvider.verify(txRef)
+        const result = await paymentsApi.verify(reference)
         if (result.status !== "pending") return result
     }
-    return { status: "failed", message: "Payment timed out. Please try again." }
+    return {
+        status: "failed",
+        reference,
+        message: "No confirmation yet. If you approved the payment it will still be credited — check Transactions in a minute.",
+    }
 }
