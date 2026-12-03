@@ -21,6 +21,7 @@ import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LabelList
 } from "recharts"
 import SaleFormModal, { SaleFormValues } from "../../forms/sale"
+import { notifySuccess, pretty } from "../../utils/notify"
 
 export interface Sale extends Base {
     username: string
@@ -78,7 +79,7 @@ const PAGE_SIZE = 10
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const formatRevenue = (revenue: RevenueByCurrency[] | undefined) => {
@@ -115,7 +116,6 @@ export default function Sales() {
     const [sales, setSales] = useState<Sale[]>([])
     const [totalSales, setTotalSales] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
 
     const [stats, setStats] = useState<SaleStats | null>(null)
 
@@ -139,7 +139,6 @@ export default function Sales() {
 
     const loadSales = async () => {
         setLoading(true)
-        setError(null)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -152,14 +151,12 @@ export default function Sales() {
                 search: debouncedSearch,
             }
             const res = await Post<SaleListResponse, APIRequest>("sales/list", body)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
                 setSales(res.data.sales ?? [])
                 setTotalSales(res.pagination?.total ?? 0)
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to load sales")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoading(false)
         }
@@ -179,15 +176,14 @@ export default function Sales() {
         setSubmitting(true)
         try {
             const res = await Post<Sale, SaleFormValues>("sales", values)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
+                notifySuccess(pretty(res.msg))
                 setSaleModalOpen(false)
                 await loadSales()
                 await loadStats()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to record sale")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setSubmitting(false)
         }
@@ -200,14 +196,13 @@ export default function Sales() {
         try {
             const res = await Post<null, { ids: number[] }>("sales/bulk-delete", { ids })
             if (res.status >= 400) {
-                setError(res.msg)
                 setSales(prevSales)
             } else {
+                notifySuccess(pretty(res.msg))
                 await loadSales()
                 await loadStats()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to delete sales")
+        } catch {
             setSales(prevSales)
         } finally {
             setSelectedItems([])
@@ -264,27 +259,21 @@ export default function Sales() {
 
     return (
         <div className="flex flex-col gap-4 sm:gap-6 w-full pb-10 min-w-0">
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between gap-3">
-                    <span className="min-w-0 break-words">{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60 shrink-0">dismiss</button>
-                </div>
-            )}
 
             {/* Stat cards: stacked on mobile, 2 cols on sm, 3 cols on lg */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 [&>*]:min-w-0 [&>*]:w-full">
-                <StatCard icon={<Ticket size={18} weight="fill" />} label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
+                <StatCard icon={<Ticket size={18} weight="fill" />} to="/admin/vouchers" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
                 <StatCard
                     icon={<CurrencyDollar size={18} weight="fill" />}
-                    label="Estimated Revenue"
+                    to="/admin/transactions" label="Estimated Revenue"
                     title={formatRevenue(stats?.revenue)}
                     caption={stats && stats.unpricedSales > 0 ? `${stats.unpricedSales} sale(s) excluded — package missing` : "From paid packages"}
                 />
-                <StatCard icon={<Gift size={18} weight="fill" />} label="Free Allocations" title={String(stats?.freeSales ?? 0)} caption="Zero-cost vouchers" />
+                <StatCard icon={<Gift size={18} weight="fill" />} to="/admin/vouchers" label="Free Allocations" title={String(stats?.freeSales ?? 0)} caption="Zero-cost vouchers" />
             </div>
 
             {/* Chart: fixed-height wrapper so ResponsiveContainer can resolve 100% height */}
-            <div className="rounded-lg border border-text/10 p-3 sm:p-4 text-text">
+            <div className="rounded-lg p-3 sm:p-4 text-text bg-text/[0.04]">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
                 <div className="h-[240px] sm:h-[320px] lg:h-[40vh] lg:min-h-[320px] w-full">
                     {chartData.length === 0 ? (
@@ -313,7 +302,7 @@ export default function Sales() {
                                     }}
                                 />
                                 <Tooltip cursor={false} {...chartTooltipStyle} />
-                                <Bar dataKey="sales" fill="currentColor" fillOpacity={0.7} radius={[4, 4, 0, 0]}>
+                                <Bar dataKey="sales" fill="var(--chart-3)" maxBarSize={48} radius={[6, 6, 0, 0]}>
                                     <LabelList
                                         dataKey="sales"
                                         position="top"
@@ -328,13 +317,13 @@ export default function Sales() {
             </div>
 
             {/* Toolbar */}
-            <div className="py-2 border-b border-text/10">
+            <div className="py-2">
                 {selectedItems.length > 0 ? (
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">{selectedItems.length} row(s) selected</span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="flex-1 sm:flex-none h-11 px-5 rounded border border-text/10 hover:bg-text/5">Cancel</button>
-                            <button type="button" onClick={deleteSelected} className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-5 rounded bg-danger text-paper">
+                            <button type="button" onClick={() => setSelectedItems([])} className="flex-1 sm:flex-none h-11 px-5 rounded-lg hover:bg-text/5 bg-text/[0.04]">Cancel</button>
+                            <button type="button" onClick={deleteSelected} className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" /> Delete selected
                             </button>
                         </div>
@@ -342,7 +331,7 @@ export default function Sales() {
                 ) : (
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between w-full gap-3">
                         <input
-                            className="bg-pale rounded h-12 px-4 text-sm outline-none w-full lg:max-w-sm"
+                            className="bg-field rounded-lg h-12 px-4 text-sm outline-none w-full lg:max-w-sm"
                             placeholder="Search by code, phone, name, channel..."
                             value={search}
                             onChange={e => setSearch(e.target.value)}
@@ -354,14 +343,14 @@ export default function Sales() {
                             <button
                                 type="button"
                                 onClick={() => exportToCSV(sales, "sales.csv")}
-                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale"
+                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]"
                             >
                                 <DownloadSimple /> Export
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setSaleModalOpen(true)}
-                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 bg-primary text-paper rounded text-sm font-medium"
+                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg text-sm font-medium"
                             >
                                 <PlusIcon /> New Sale
                             </button>
@@ -410,10 +399,10 @@ export default function Sales() {
                         </div>
                     )}
                     <div className="pt-2 sm:pt-4 flex flex-col-reverse sm:flex-row gap-2">
-                        <button type="button" onClick={() => setViewingItem(null)} className="flex-1 h-11 rounded border border-text/10 hover:bg-pale font-medium">
+                        <button type="button" onClick={() => setViewingItem(null)} className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
                             Close
                         </button>
-                        <button type="button" onClick={() => printReceipt("Sale Receipt", viewingItem)} className="flex-1 h-11 rounded border border-text/10 hover:bg-pale font-medium">
+                        <button type="button" onClick={() => printReceipt("Sale Receipt", viewingItem)} className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
                             Print Receipt
                         </button>
                     </div>

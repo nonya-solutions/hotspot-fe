@@ -34,7 +34,7 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
             className="w-full max-w-3xl h-[85vh]"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                    <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                         Close
                     </button>
                     <PDFDownloadLink document={doc} fileName={fileName}>
@@ -42,7 +42,7 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
                             <button
                                 type="button"
                                 disabled={loading}
-                                className="flex items-center gap-2 h-11 px-5 rounded bg-primary text-paper disabled:opacity-50"
+                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                             >
                                 <DownloadSimple size={16} weight="fill" />
                                 {loading ? "Preparing…" : "Download PDF"}
@@ -54,7 +54,7 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
         >
             {/* Modal headers/titles removed completely as requested */}
             <div className="flex flex-col p-1 h-full">
-                <div className="flex-1 min-h-0 rounded border border-text/10 overflow-hidden">
+                <div className="flex-1 min-h-0 rounded-lg overflow-hidden bg-text/[0.04]">
                     <PDFViewer width="100%" height="100%" showToolbar={false}>
                         {doc}
                     </PDFViewer>

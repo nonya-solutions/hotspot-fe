@@ -1,0 +1,127 @@
+import { ReactNode, useState } from "react"
+import { Navigate, NavLink, useNavigate } from "react-router"
+import {
+    BuildingsIcon, ChartLineUpIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
+} from "@phosphor-icons/react"
+import Logo from "./Logo"
+import PageTransition from "./PageTransition"
+import Switch from "./Switch"
+import { useUiPrefs } from "../store/ui"
+import Modal from "./Modal"
+import { useAuthStore } from "../store/auth"
+
+export const SUPER_ADMIN = "super-admin"
+
+const links = [
+    { to: "/super", label: "Overview", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
+    { to: "/super/tenants", label: "Tenants", icon: <BuildingsIcon weight="fill" size={18} /> },
+    { to: "/super/payouts", label: "Payouts", icon: <MoneyWavyIcon weight="fill" size={18} /> },
+    { to: "/super/routers", label: "Routers", icon: <NetworkIcon weight="fill" size={18} /> },
+    { to: "/super/support", label: "Support", icon: <LifebuoyIcon weight="fill" size={18} /> },
+    { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
+]
+
+const Nav = ({ onNavigate }: { onNavigate?: () => void }) => {
+    const { animations, setAnimations } = useUiPrefs()
+    return (
+    <div className="flex w-full flex-col justify-between">
+    <nav className="p-3 w-full flex flex-col gap-1">
+        {links.map(l => (
+            <NavLink
+                key={l.to}
+                to={l.to}
+                end={l.end}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                    `flex items-center gap-3 h-11 px-3.5 rounded-lg text-sm transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-text/75 hover:bg-text/[0.05] hover:text-text"}`
+                }
+            >
+                {l.icon}
+                {l.label}
+            </NavLink>
+        ))}
+    </nav>
+    <div className="m-3 flex items-center justify-between gap-3 rounded-lg bg-text/[0.04] px-3.5 py-3">
+        <span className="text-sm text-text/75">Animations</span>
+        <Switch checked={animations} onChange={setAnimations} aria-label="Animations" />
+    </div>
+    </div>
+    )
+}
+
+/**
+ * Shell for the platform console. Only super admins get in; the API
+ * enforces the same rule on every /platform route.
+ */
+const SuperLayout = ({ children }: { children: ReactNode }) => {
+    const { token, user, logout } = useAuthStore()
+    const navigate = useNavigate()
+    const [menu, setMenu] = useState(false)
+    const [confirmLogout, setConfirmLogout] = useState(false)
+
+    if (!token) return <Navigate to="/auth/login" replace />
+    if (user?.role !== SUPER_ADMIN) return <Navigate to="/admin" replace />
+
+    return (
+        <div className="w-full h-dvh flex overflow-hidden">
+            {/* one continuous sidebar column with the logo on top (md+) */}
+            <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
+                <div className="h-[8vh] min-h-12 flex items-center px-5 shrink-0">
+                    <Logo size={22} />
+                </div>
+                <div className="flex flex-1 min-h-0 overflow-auto">
+                    <Nav />
+                </div>
+            </aside>
+
+            <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
+                <header className="h-[8vh] min-h-12 flex w-full shrink-0 items-center">
+                    <div className="md:hidden h-full flex items-center gap-3 px-4 shrink-0">
+                        <button className="text-text/70" onClick={() => setMenu(true)} aria-label="Open menu">
+                            <ListIcon size={22} weight="bold" />
+                        </button>
+                        <Logo size={22} />
+                    </div>
+                    <div className="flex flex-1 items-center justify-between px-4 gap-3 min-w-0">
+                        <span className="rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary whitespace-nowrap">
+                            Platform console
+                        </span>
+                        <div className="flex items-center gap-3 min-w-0">
+                            <span className="hidden sm:block text-sm text-text/60 truncate">{user?.email}</span>
+                            <button onClick={() => setConfirmLogout(true)} aria-label="Log out" className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text">
+                                <PowerIcon size={18} />
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                <div className="md:hidden">
+                    <Modal open={menu} onClose={() => setMenu(false)} position="left" className="!min-w-[80%] !max-w-[80%]">
+                        <Nav onNavigate={() => setMenu(false)} />
+                    </Modal>
+                </div>
+                <main className="flex-1 min-w-0 overflow-auto px-3 sm:px-4 pt-4 pb-6"><PageTransition>{children}</PageTransition></main>
+            </div>
+
+            <Modal
+                open={confirmLogout}
+                onClose={() => setConfirmLogout(false)}
+                actions={
+                    <>
+                        <button onClick={() => setConfirmLogout(false)} className="bg-pale px-4 h-10 rounded-lg">Cancel</button>
+                        <button
+                            onClick={() => { logout(); navigate("/auth/login") }}
+                            className="bg-primary text-paper px-4 h-10 rounded-lg"
+                        >
+                            Log out
+                        </button>
+                    </>
+                }
+            >
+                <p>Log out of the platform console?</p>
+            </Modal>
+        </div>
+    )
+}
+
+export default SuperLayout

@@ -11,7 +11,7 @@ const TONE_CLASSES: Record<NonNullable<StatusPillProps["tone"]>, string> = {
 
 const StatusPill = ({ status, tone = "neutral" }: StatusPillProps) => {
     return (
-        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs capitalize ${TONE_CLASSES[tone]}`}>
+        <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-xs capitalize ${TONE_CLASSES[tone]}`}>
             {status}
         </span>
     )

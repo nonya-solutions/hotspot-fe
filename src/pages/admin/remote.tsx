@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowsClockwiseIcon, CopyIcon, DownloadSimpleIcon, ShieldCheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react"
 import { useState } from "react"
-import { toast } from "react-toastify"
 import { RemoteAccessState, routerApi, unwrap, useRouters } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatUptime } from "../../utils/format"
+import { notifyError, notifySuccess } from "../../utils/notify"
 
 type Tab = "status" | "install" | "connect"
 
@@ -15,14 +15,14 @@ const isPrivateIPv4 = (ip: string) =>
 const copy = async (text: string) => {
     try {
         await navigator.clipboard.writeText(text)
-        toast("Copied to clipboard")
+        notifySuccess("Copied to clipboard")
     } catch {
-        toast("Couldn't copy automatically — please copy it manually")
+        notifyError("Couldn't copy automatically — please copy it manually")
     }
 }
 
 const Row = ({ label, value, mono, onCopy }: { label: string; value: string; mono?: boolean; onCopy?: boolean }) => (
-    <div className="flex items-center justify-between gap-4 py-3 border-b border-text/5 last:border-0">
+    <div className="flex items-center justify-between gap-4 py-3 last:border-0">
         <span className="text-sm text-text/60">{label}</span>
         <span className={`flex items-center gap-2 text-sm text-right min-w-0 ${mono ? "font-mono" : ""}`}>
             <span className="truncate">{value || "—"}</span>
@@ -37,7 +37,7 @@ const Row = ({ label, value, mono, onCopy }: { label: string; value: string; mon
 
 const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
     <li className="flex gap-3">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{n}</span>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-semibold text-primary">{n}</span>
         <div className="text-sm text-text/80 leading-relaxed min-w-0">{children}</div>
     </li>
 )
@@ -63,9 +63,9 @@ export default function RemoteAccessPage() {
         onSuccess: (next) => {
             queryClient.setQueryData(key, next)
             queryClient.invalidateQueries({ queryKey: ["routers", "list"] })
-            toast(next.enabled ? "Management ports opened" : "Management ports closed")
+            notifySuccess(next.enabled ? "Management ports opened" : "Management ports closed")
         },
-        onError: (e: Error) => toast(e.message),
+        onError: (e: Error) => notifyError(e.message),
     })
 
     // Reachable right now (recent telemetry), not just "tunnel was set up".
@@ -87,20 +87,39 @@ export default function RemoteAccessPage() {
                     <h1 className="text-xl font-semibold">Remote Winbox access</h1>
                     <p className="text-sm text-text/50 truncate">{router?.name ?? "Select a router in the header"}</p>
                 </div>
-                <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${open
-                    ? "border-orange-300/30 bg-orange-300/10 text-orange-400"
-                    : "border-primary/20 bg-primary/10 text-primary"}`}>
+                <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium ${open
+                    ? "bg-orange-300/10 text-orange-400"
+                    : "bg-primary/10 text-primary"}`}>
                     {open ? "Ports open" : "Ports closed"}
                 </span>
             </div>
 
-            {showReminder && (
+            {/* While ports are open this stays on every tab, with the way to close them. */}
+            {open ? (
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl bg-orange-300/10 px-4 py-3">
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <WarningIcon size={20} className="mt-0.5 shrink-0 text-orange-400" />
+                        <p className="text-sm leading-relaxed text-orange-400">
+                            <span className="font-semibold">Ports are open. </span>
+                            Anyone on the internet can try to log into this router until you close them.
+                            {!connected && " The router is offline right now; close them as soon as it's back."}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        disabled={!connected || toggle.isPending}
+                        onClick={() => toggle.mutate(false)}
+                        className="h-10 px-4 rounded-lg bg-danger text-paper text-sm font-semibold whitespace-nowrap disabled:opacity-50 shrink-0"
+                    >
+                        {toggle.isPending ? "Closing…" : "Close ports"}
+                    </button>
+                </div>
+            ) : showReminder && (
                 <div className="flex items-start gap-3 rounded-xl bg-orange-300/10 px-4 py-3">
                     <WarningIcon size={20} className="mt-0.5 shrink-0 text-orange-400" />
                     <p className="text-sm leading-relaxed text-orange-400">
                         <span className="font-semibold">Security reminder — </span>
-                        Close the ports when you're done. While they're open, anyone on the internet can try to log
-                        into the router.
+                        Only open the ports while you need Winbox, and close them when you're done.
                     </p>
                     <button type="button" onClick={() => setShowReminder(false)} aria-label="Dismiss" className="ml-auto shrink-0 text-orange-400/70 hover:text-orange-400">
                         <XIcon size={16} />
@@ -123,15 +142,12 @@ export default function RemoteAccessPage() {
                 ))}
             </div>
 
-            {state.isError && (
-                <div className="rounded-lg border border-danger/20 bg-danger/5 p-4 text-sm text-danger">{(state.error as Error).message}</div>
-            )}
 
             {tab === "status" && (
-                <div className="rounded-2xl border border-text/10">
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-text/10 px-5 py-4">
+                <div className="rounded-xl bg-text/[0.04]">
+                    <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
                         <div className="flex items-center gap-3">
-                            <span className={`flex h-10 w-10 items-center justify-center rounded-full ${open ? "bg-orange-300/10 text-orange-400" : "bg-primary/10 text-primary"}`}>
+                            <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${open ? "bg-orange-300/10 text-orange-400" : "bg-primary/10 text-primary"}`}>
                                 <ShieldCheckIcon size={20} weight="fill" />
                             </span>
                             <div>
@@ -145,7 +161,7 @@ export default function RemoteAccessPage() {
                             <button
                                 type="button"
                                 onClick={() => state.refetch()}
-                                className="h-10 px-3 rounded border border-text/10 flex items-center gap-2 text-sm"
+                                className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm bg-text/[0.04]"
                             >
                                 <ArrowsClockwiseIcon size={16} className={state.isFetching ? "animate-spin" : ""} /> Refresh
                             </button>
@@ -153,7 +169,7 @@ export default function RemoteAccessPage() {
                                 type="button"
                                 disabled={!connected || toggle.isPending || !s}
                                 onClick={() => toggle.mutate(!open)}
-                                className={`h-10 px-4 rounded text-sm font-semibold disabled:opacity-50 ${open ? "bg-danger/10 text-danger" : "bg-primary text-paper"}`}
+                                className={`h-10 px-4 rounded-lg text-sm font-semibold disabled:opacity-50 ${open ? "bg-danger/10 text-danger" : "bg-primary text-paper"}`}
                             >
                                 {toggle.isPending ? "Applying…" : open ? "Close ports" : "Open ports"}
                             </button>
@@ -177,7 +193,7 @@ export default function RemoteAccessPage() {
             )}
 
             {tab === "install" && (
-                <div className="rounded-2xl border border-text/10 p-5 flex flex-col gap-5">
+                <div className="rounded-xl p-5 flex flex-col gap-5 bg-text/[0.04]">
                     <p className="text-sm text-text/70">
                         Winbox is MikroTik's free desktop tool for managing RouterOS. You only need it when you
                         want to change the router by hand; the dashboard doesn't need it.
@@ -191,7 +207,7 @@ export default function RemoteAccessPage() {
                                     href="https://mikrotik.com/download/winbox"
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-2 h-10 px-4 rounded bg-primary text-paper text-sm"
+                                    className="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-paper text-sm"
                                 >
                                     <DownloadSimpleIcon size={16} /> mikrotik.com/download/winbox
                                 </a>
@@ -209,7 +225,7 @@ export default function RemoteAccessPage() {
             )}
 
             {tab === "connect" && (
-                <div className="rounded-2xl border border-text/10 p-5 flex flex-col gap-5">
+                <div className="rounded-xl p-5 flex flex-col gap-5 bg-text/[0.04]">
                     {!open && (
                         <div className="rounded-lg bg-pale p-4 text-sm text-text/70 flex flex-wrap items-center justify-between gap-3">
                             <span>Ports are closed. Open them first, then connect.</span>
@@ -217,7 +233,7 @@ export default function RemoteAccessPage() {
                                 type="button"
                                 disabled={!connected || toggle.isPending}
                                 onClick={() => toggle.mutate(true)}
-                                className="h-9 px-4 rounded bg-primary text-paper disabled:opacity-50"
+                                className="h-9 px-4 rounded-lg bg-primary text-paper disabled:opacity-50"
                             >
                                 Open ports
                             </button>
@@ -227,18 +243,32 @@ export default function RemoteAccessPage() {
                         <Step n={1}>
                             In Winbox, enter this in <strong>Connect To</strong>:
                             <div className="mt-2 flex gap-2">
-                                <input readOnly value={winboxTarget || "Router address unavailable (router offline)"} className="h-10 px-3 rounded border border-text/10 bg-transparent font-mono text-sm w-full max-w-xs" />
-                                <button type="button" disabled={!winboxTarget} onClick={() => copy(winboxTarget)} className="h-10 px-3 rounded bg-pale text-sm disabled:opacity-50">Copy</button>
+                                <input readOnly value={winboxTarget || "Router address unavailable (router offline)"} className="h-10 px-3 rounded-lg bg-field outline-none font-mono text-sm w-full max-w-xs" />
+                                <button type="button" disabled={!winboxTarget} onClick={() => copy(winboxTarget)} className="h-10 px-3 rounded-lg bg-pale text-sm disabled:opacity-50">Copy</button>
                             </div>
                         </Step>
                         <Step n={2}>
                             Log in with the router's own <strong>admin</strong> account (the one you used to set it up).
                             The dashboard's <code>hsmgr_api</code> user is API-only and can't log into Winbox.
                         </Step>
-                        <Step n={3}>When you're finished, come back and <strong>close the ports</strong>.</Step>
+                        <Step n={3}>
+                            When you're finished, <strong>close the ports</strong>.
+                            {open && (
+                                <div className="mt-2">
+                                    <button
+                                        type="button"
+                                        disabled={!connected || toggle.isPending}
+                                        onClick={() => toggle.mutate(false)}
+                                        className="h-10 px-4 rounded-lg bg-danger text-paper text-sm font-semibold disabled:opacity-50"
+                                    >
+                                        {toggle.isPending ? "Closing…" : "Close ports now"}
+                                    </button>
+                                </div>
+                            )}
+                        </Step>
                     </ol>
                     {behindNat && (
-                        <div className="rounded-lg border border-orange-300/30 bg-orange-300/10 p-4 text-sm text-orange-400">
+                        <div className="rounded-lg bg-orange-300/10 p-4 text-sm text-orange-400">
                             The router's WAN address <span className="font-mono">{s?.wanAddress}</span> is a private address, so the
                             router sits behind another router or the ISP's NAT. Winbox can reach it only from that same
                             network, or once port 8291 is forwarded to it on the upstream router.

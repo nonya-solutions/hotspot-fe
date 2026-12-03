@@ -18,6 +18,8 @@ import {
     Cell,
 } from "recharts"
 import { ValueType } from "recharts/types/component/DefaultTooltipContent"
+import { seriesColor } from "../../utils/chart"
+import { notifySuccess, pretty } from "../../utils/notify"
 
 export interface Package extends Base {
     name: string
@@ -35,18 +37,17 @@ interface PackageListResponse {
 /** Parses "UGX 1000" / "1000" into a plain number for charting. */
 const parsePrice = (price: string) => Number(price.replace(/[^\d.]/g, "")) || 0
 
-const PIE_COLORS_OPACITY = [0.8, 0.2]
+const PIE_COLORS = ["var(--chart-1)", "var(--chart-track)"]
 
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const Packages = () => {
     const [packages, setPackages] = useState<Package[]>([])
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
 
     const [search, setSearch] = useState("")
     const [modalOpen, setModalOpen] = useState(false)
@@ -56,16 +57,13 @@ const Packages = () => {
 
     const loadPackages = async () => {
         setLoading(true)
-        setError(null)
         try {
             const res = await Get<PackageListResponse>("packages")
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
                 setPackages(res.data.packages ?? [])
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to load packages")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoading(false)
         }
@@ -81,7 +79,6 @@ const Packages = () => {
 
     const handleSubmit = async (values: PackageFormValues) => {
         setSubmitting(true)
-        setError(null)
         try {
             if (editingPackage) {
                 const res = await Put<Package, PackageFormValues>(
@@ -89,8 +86,9 @@ const Packages = () => {
                     values
                 )
                 if (res.status >= 400) {
-                    setError(res.msg)
                     return
+                } else {
+                    notifySuccess(pretty(res.msg))
                 }
                 setPackages(prev =>
                     prev.map(p => (p.ID === editingPackage.ID ? res.data : p))
@@ -98,14 +96,15 @@ const Packages = () => {
             } else {
                 const res = await Post<Package, PackageFormValues>("packages", values)
                 if (res.status >= 400) {
-                    setError(res.msg)
                     return
+                } else {
+                    notifySuccess(pretty(res.msg))
                 }
                 setPackages(prev => [res.data, ...prev])
             }
             setModalOpen(false)
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to save package")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setSubmitting(false)
         }
@@ -122,13 +121,13 @@ const Packages = () => {
                 { isActive: checked }
             )
             if (res.status >= 400) {
-                setError(res.msg)
                 setPackages(prev =>
                     prev.map(p => (p.ID === pkg.ID ? { ...p, isActive: pkg.isActive } : p))
                 )
-            }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to update status")
+            } else {
+                    notifySuccess(pretty(res.msg))
+                }
+        } catch {
             setPackages(prev =>
                 prev.map(p => (p.ID === pkg.ID ? { ...p, isActive: pkg.isActive } : p))
             )
@@ -141,11 +140,11 @@ const Packages = () => {
         try {
             const res = await DeleteReq<null>(`packages/${pkg.ID}`)
             if (res.status >= 400) {
-                setError(res.msg)
                 setPackages(prevPackages)
-            }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to delete package")
+            } else {
+                    notifySuccess(pretty(res.msg))
+                }
+        } catch {
             setPackages(prevPackages)
         }
     }
@@ -160,11 +159,11 @@ const Packages = () => {
             // as the backend's DeleteMany handler expects.
             const res = await Post<null, { ids: number[] }>("packages/bulk-delete", { ids: ids as number[] })
             if (res.status >= 400) {
-                setError(res.msg)
                 setPackages(prevPackages)
-            }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to delete packages")
+            } else {
+                    notifySuccess(pretty(res.msg))
+                }
+        } catch {
             setPackages(prevPackages)
         } finally {
             setSelectedPackages([])
@@ -222,38 +221,30 @@ const Packages = () => {
                 <p className="text-sm text-text/40">create & manage your hotspot packages</p>
             </div>
 
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60">
-                        dismiss
-                    </button>
-                </div>
-            )}
 
             {/* Stat cards */}
             <div className="flex flex-wrap gap-3">
                 <StatCard
                     icon={<PackageIcon size={18} weight="fill" />}
-                    label="Total packages"
+                    to="/admin/vouchers" label="Total packages"
                     title={String(stats.total)}
                     caption="All packages you've created"
                 />
                 <StatCard
                     icon={<CheckCircleIcon size={18} weight="fill" />}
-                    label="Active packages"
+                    to="/admin/vouchers" label="Active packages"
                     title={String(stats.active)}
                     caption={`${stats.total - stats.active} inactive`}
                 />
                 <StatCard
                     icon={<CurrencyCircleDollarIcon size={18} weight="fill" />}
-                    label="Average price"
+                    to="/admin/sales" label="Average price"
                     title={`UGX ${stats.avgPrice.toLocaleString()}`}
                     caption="Across all packages"
                 />
                 <StatCard
                     icon={<LightningIcon size={18} weight="fill" />}
-                    label="Unlimited data"
+                    to="/admin/analytics" label="Unlimited data"
                     title={String(stats.unlimited)}
                     caption="Packages with no data cap"
                 />
@@ -261,7 +252,7 @@ const Packages = () => {
 
             {/* Charts */}
             <div className="flex flex-col lg:flex-row gap-4">
-                <div className="flex-1 min-w-0 rounded-lg border border-text/10 p-4 text-text">
+                <div className="flex-1 min-w-0 rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Price by package</p>
                     <div className="h-56">
                         <ResponsiveContainer width="100%" height="100%">
@@ -273,13 +264,15 @@ const Packages = () => {
                                     {...chartTooltipStyle}
                                     formatter={(value?: ValueType) => [`UGX ${Number(value ?? 0).toLocaleString()}`, "Price"]}
                                 />
-                                <Bar dataKey="price" fill="currentColor" fillOpacity={0.7} radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="price" maxBarSize={48} radius={[6, 6, 0, 0]}>
+                                    {priceChartData.map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}
+                                </Bar>
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
                 </div>
 
-                <div className="w-full lg:w-72 shrink-0 rounded-lg border border-text/10 p-4 text-text">
+                <div className="w-full lg:w-72 shrink-0 rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Active vs inactive</p>
                     <div className="h-56">
                         <ResponsiveContainer width="100%" height="100%">
@@ -294,7 +287,7 @@ const Packages = () => {
                                     paddingAngle={2}
                                 >
                                     {statusChartData.map((_, i) => (
-                                        <Cell key={i} fill="currentColor" fillOpacity={PIE_COLORS_OPACITY[i % PIE_COLORS_OPACITY.length]} />
+                                        <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
                                     ))}
                                 </Pie>
                                 <Tooltip cursor={false} {...chartTooltipStyle} />
@@ -305,9 +298,9 @@ const Packages = () => {
             </div>
 
             {/* Toolbar: search / create, switches to a delete bar when rows are selected */}
-            <div className="py-4 border-b flex gap-3 border-text/10">
+            <div className="py-4 flex gap-3">
                 {selectedPackages.length > 0 ? (
-                    <div className="flex items-center justify-between w-full gap-3">
+                    <div className="flex flex-wrap items-center justify-between w-full gap-3">
                         <span className="text-sm text-text/60">
                             {selectedPackages.length} package{selectedPackages.length > 1 ? "s" : ""} selected
                         </span>
@@ -315,14 +308,14 @@ const Packages = () => {
                             <button
                                 type="button"
                                 onClick={() => setSelectedPackages([])}
-                                className="h-11 px-5 rounded border border-text/10 text-text/70"
+                                className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
                                 onClick={deleteSelected}
-                                className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper"
+                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper"
                             >
                                 <TrashIcon size={16} weight="fill" />
                                 Delete selected
@@ -332,7 +325,7 @@ const Packages = () => {
                 ) : (
                     <>
                         <input
-                            className="bg-pale flex-1 rounded h-12 p-4 outline-none"
+                            className="bg-field flex-1 min-w-0 rounded-lg h-12 p-4 outline-none"
                             placeholder="search for packages"
                             value={search}
                             onChange={e => setSearch(e.target.value)}
@@ -343,7 +336,7 @@ const Packages = () => {
                                 setEditingPackage(null)
                                 setModalOpen(true)
                             }}
-                            className="flex items-center gap-3 p-4 h-12 bg-primary rounded text-paper"
+                            className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-12 bg-primary rounded-lg text-paper whitespace-nowrap shrink-0"
                         >
                             <PlusIcon />
                             <span>create package</span>

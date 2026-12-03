@@ -17,7 +17,7 @@ export interface TransactionFormModalProps {
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
 
 const OPERATION_OPTIONS = ["topup", "deduct"] as const
@@ -46,10 +46,10 @@ export default function TransactionFormModal({ open, onClose, onSubmit, initialV
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                    <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                         Cancel
                     </button>
-                    <button type="button" onClick={() => onSubmit(form)} className="h-11 px-5 rounded bg-primary text-paper">
+                    <button type="button" onClick={() => onSubmit(form)} className="h-11 px-5 rounded-lg bg-primary text-paper">
                         Save Transaction
                     </button>
                 </div>

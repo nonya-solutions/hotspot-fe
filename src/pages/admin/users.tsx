@@ -4,6 +4,7 @@ import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import UserFormModal, { UserFormValues } from "../../forms/user"
 import { Base } from "../../components/core"
 import { Get, Post, Put, DeleteReq } from "../../api/index"
+import { notifySuccess, pretty } from "../../utils/notify"
 
 export interface User extends Base {
   name: string
@@ -19,7 +20,6 @@ interface UserListResponse {
 const Users = () => {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
   const [search, setSearch] = useState("")
@@ -29,17 +29,14 @@ const Users = () => {
 
   const loadUsers = async () => {
     setLoading(true)
-    setError(null)
     try {
       const res = await Get<UserListResponse>("users")
-      if (res.status >= 400) {
-        setError(res.msg)
-      } else {
+      if (res.status < 400) {
         setUsers(res.data.users ?? [])
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "failed to load users")
-    } finally {
+    } catch {
+            // already shown as a toast by the API client
+        } finally {
       setLoading(false)
     }
   }
@@ -52,27 +49,28 @@ const Users = () => {
 
   const handleSubmit = async (values: UserFormValues) => {
     setSubmitting(true)
-    setError(null)
     try {
       if (editingUser) {
         const res = await Put<User, UserFormValues>(`users/${editingUser.ID}`, values)
         if (res.status >= 400) {
-          setError(res.msg)
           return
-        }
+        } else {
+                    notifySuccess(pretty(res.msg))
+                }
         setUsers(prev => prev.map(u => (u.ID === editingUser.ID ? res.data : u)))
       } else {
         const res = await Post<User, UserFormValues>("users", values)
         if (res.status >= 400) {
-          setError(res.msg)
           return
-        }
+        } else {
+                    notifySuccess(pretty(res.msg))
+                }
         setUsers(prev => [...prev, res.data])
       }
       setModalOpen(false)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "failed to save user")
-    } finally {
+    } catch {
+            // already shown as a toast by the API client
+        } finally {
       setSubmitting(false)
     }
   }
@@ -83,11 +81,11 @@ const Users = () => {
     try {
       const res = await DeleteReq<null>(`users/${user.ID}`)
       if (res.status >= 400) {
-        setError(res.msg)
         setUsers(prevUsers)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "failed to remove user")
+      } else {
+                    notifySuccess(pretty(res.msg))
+                }
+    } catch {
       setUsers(prevUsers)
     }
   }
@@ -99,11 +97,11 @@ const Users = () => {
     try {
       const res = await Post<null, { ids: number[] }>("users/bulk-delete", { ids: ids as number[] })
       if (res.status >= 400) {
-        setError(res.msg)
         setUsers(prevUsers)
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "failed to remove users")
+      } else {
+                    notifySuccess(pretty(res.msg))
+                }
+    } catch {
       setUsers(prevUsers)
     } finally {
       setSelectedUsers([])
@@ -125,7 +123,7 @@ const Users = () => {
     role: {
       label: "Role",
       render: (_v, row) => (
-        <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-paper  font-medium">
+        <span className="inline-flex items-center px-3 py-1.5 rounded-lg bg-paper font-medium">
           {row.role}
         </span>
       ),
@@ -139,26 +137,18 @@ const Users = () => {
         <p className="text-sm text-text/40">manage platform users and their roles</p>
       </div>
 
-      {error && (
-        <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-          <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} className="text-danger/60">
-            dismiss
-          </button>
-        </div>
-      )}
 
-      <div className="py-4 border-b flex gap-3 border-text/10">
+      <div className="py-4 flex gap-3">
         {selectedUsers.length > 0 ? (
-          <div className="flex items-center justify-between w-full gap-3">
+          <div className="flex flex-wrap items-center justify-between w-full gap-3">
             <span className="text-sm text-text/60">
               {selectedUsers.length} user{selectedUsers.length > 1 ? "s" : ""} selected
             </span>
             <div className="flex gap-3">
-              <button type="button" onClick={() => setSelectedUsers([])} className="h-11 px-5 rounded border border-text/10 text-text/70">
+              <button type="button" onClick={() => setSelectedUsers([])} className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]">
                 Cancel
               </button>
-              <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper">
+              <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                 <TrashIcon size={16} weight="fill" />
                 Delete selected
               </button>
@@ -167,7 +157,7 @@ const Users = () => {
         ) : (
           <>
             <input
-              className="bg-pale flex-1 rounded h-12 p-4 outline-none"
+              className="bg-field flex-1 min-w-0 rounded-lg h-12 p-4 outline-none"
               placeholder="search for users"
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -178,7 +168,7 @@ const Users = () => {
                 setEditingUser(null)
                 setModalOpen(true)
               }}
-              className="flex items-center gap-3 p-4 h-12 bg-primary rounded text-paper"
+              className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-12 bg-primary rounded-lg text-paper whitespace-nowrap shrink-0"
             >
               <PlusIcon />
               <span>Add user</span>

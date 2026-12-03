@@ -52,7 +52,7 @@ const RouterSwitcher = () => {
                 onClick={() => setOpen(o => !o)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-pale px-3 py-1.5 rounded min-w-0 max-w-[60vw] sm:max-w-xs"
+                className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-primary/10 h-9 px-3.5 rounded-lg min-w-0 max-w-[60vw] sm:max-w-xs transition hover:bg-primary/15"
             >
                 <WifiHighIcon size={16} className="shrink-0" />
                 <span className="truncate">
@@ -65,7 +65,7 @@ const RouterSwitcher = () => {
             {open && (
                 <div
                     role="listbox"
-                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-lg border border-text/10 bg-overlay shadow-xl py-1"
+                    className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-xl bg-overlay shadow-lg py-1.5"
                 >
                     <p className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-text/40">Your routers</p>
                     <div className="max-h-72 overflow-auto">
@@ -98,7 +98,7 @@ const RouterSwitcher = () => {
                             </button>
                         ))}
                     </div>
-                    <div className="border-t border-text/10 mt-1 pt-1">
+                    <div className="mt-1 pt-1">
                         <button
                             type="button"
                             onClick={() => {
@@ -120,11 +120,11 @@ const RouterSwitcher = () => {
                         onConnected={() => setAdding(false)}
                         footer={({ step, busy, submit }) => (
                             <div className="flex justify-end gap-2">
-                                <button onClick={() => setAdding(false)} className="h-11 px-4 rounded bg-pale">
+                                <button onClick={() => setAdding(false)} className="h-11 px-4 rounded-lg bg-pale">
                                     {step === "create" ? "Cancel" : "Finish later"}
                                 </button>
                                 {step === "create" && (
-                                    <button onClick={submit} disabled={busy} className="h-11 px-4 rounded bg-primary text-paper disabled:opacity-60">
+                                    <button onClick={submit} disabled={busy} className="h-11 px-4 rounded-lg bg-primary text-paper disabled:opacity-60">
                                         {busy ? "Creating…" : "Create router"}
                                     </button>
                                 )}

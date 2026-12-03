@@ -1,17 +1,79 @@
+import { useId } from "react"
 
+/**
+ * NonyFi logo: the WiFi mark plus the name, drawn (not typed).
+ * Lettering: heavy geometric capitals leaning forward (EA), with sharp
+ * diagonal cuts on opposite corners and one fine slanted slice through
+ * the whole word for a fight-poster, artistic edge (UFC). "NONY"
+ * follows the text colour (light/dark safe), "FI" is brand teal, and the
+ * i's dot is the amber signal source from the mark.
+ * Mark artwork is also in public/icons/logo.svg.
+ */
 
-const Logo = () => {
+/** `mono` draws everything in white, for use on photos. */
+export const LogoMark = ({ size = 32, className = "", mono = false }: { size?: number; className?: string; mono?: boolean }) => (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className={`shrink-0 ${className}`} aria-hidden>
+        <g transform="translate(0 -2.75)" strokeLinecap="round">
+            <path d="M9.86 21.86a20 20 0 0 1 28.28 0" stroke={mono ? "#ffffff" : "#1e8c78"} strokeWidth="6" />
+            <path d="M16.22 28.22a11 11 0 0 1 15.56 0" stroke={mono ? "#ffffff" : "#34c3a2"} strokeWidth="6" />
+            <circle cx="24" cy="36" r="4.5" fill={mono ? "#ffffff" : "#f5b53f"} />
+        </g>
+    </svg>
+)
+
+/* Letterforms: 20-unit cap height, 5-unit bars, top-left and
+   bottom-right corners cut on the diagonal. */
+const N = (x: number) => `M${x} 3L${x + 3} 0H${x + 5}L${x + 13} 12.3V0H${x + 18}V17L${x + 15} 20H${x + 13}L${x + 5} 7.7V20H${x}Z`
+const O = (x: number) =>
+    `M${x + 6} 0H${x + 20}V14L${x + 14} 20H${x}V6Z` +
+    `M${x + 7} 5H${x + 15}V13L${x + 13} 15H${x + 5}V7Z`
+const Y = (x: number) => `M${x} 0H${x + 6}L${x + 10} 7L${x + 14} 0H${x + 20}L${x + 12.5} 12V17L${x + 9.5} 20H${x + 7.5}V12Z`
+const F = (x: number) => `M${x + 3} 0H${x + 15}V5H${x + 5}V7.5H${x + 13.5}V12.5H${x + 5}V20H${x}V3Z`
+const I = (x: number) => `M${x} 7.5H${x + 5}V17.5L${x + 2.5} 20H${x}Z`
+const DOT = (x: number) => `M${x + 1.5} 0H${x + 5}V3.5L${x + 3.5} 5H${x}V1.5Z`
+
+/** `mono` draws every letter (and the i's dot) in white, for use on photos. */
+export const Wordmark = ({ height = 20, className = "", mono = false }: { height?: number; className?: string; mono?: boolean }) => {
+    const id = useId()
+    const cut = `${id}-cut`
     return (
-        <svg width="60" height="30" viewBox="0 0 249 137" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect y="49" width="149" height="69" rx="11" fill="#1AAE8E" />
-            <path d="M115.855 5.35141C115.936 2.3728 118.374 0 121.353 0H121.704C124.66 0 127.088 2.33784 127.2 5.2926L128.819 48.1903C128.922 50.944 126.972 53.3496 124.257 53.8178L121.114 54.3597C117.693 54.9495 114.588 52.2614 114.681 48.7911L115.855 5.35141Z" fill="#1AAE8E" />
-            <path d="M23.3554 5.35141C23.4359 2.3728 25.8737 0 28.8534 0H29.2036C32.1605 0 34.5882 2.33784 34.6997 5.2926L36.3185 48.1903C36.4224 50.944 34.4725 53.3496 31.7569 53.8178L28.6138 54.3597C25.1927 54.9495 22.0875 52.2614 22.1813 48.7911L23.3554 5.35141Z" fill="#1AAE8E" />
-            <path d="M167.197 107.194C167.197 103.944 169.832 101.309 173.082 101.309C176.332 101.309 178.968 103.944 178.968 107.194C178.968 110.444 176.333 113.079 173.083 113.079C169.833 113.079 167.197 110.444 167.197 107.194Z" fill="#33AC8B" />
-            <path d="M165.867 56.7515C165.867 54.0923 168.022 51.9365 170.682 51.9365C202.523 51.9365 228.335 77.7489 228.335 109.59C228.335 112.249 226.179 114.405 223.52 114.405C220.861 114.405 218.705 112.249 218.705 109.59C218.705 83.0672 197.204 61.5665 170.682 61.5665C168.022 61.5665 165.867 59.4108 165.867 56.7515ZM165.205 72.6507C165.205 69.9915 167.361 67.8357 170.02 67.8357C193.443 67.8357 212.432 86.8242 212.432 110.247C212.432 112.907 210.276 115.062 207.617 115.062C204.957 115.062 202.802 112.907 202.802 110.247C202.802 92.1425 188.125 77.4656 170.02 77.4656C167.361 77.4656 165.205 75.3102 165.205 72.6507ZM165.787 88.297C165.928 85.6417 168.194 83.6031 170.85 83.7439C184.697 84.4783 195.788 95.5695 196.523 109.417C196.664 112.072 194.625 114.339 191.97 114.48C189.314 114.621 187.047 112.582 186.906 109.927C186.433 100.997 179.27 93.834 170.34 93.3602C167.684 93.2194 165.646 90.9527 165.787 88.297Z" fill="#33AC8B" />
-            {/* <path d="M30.32 93V76.488H35.12L41.6 85.248V76.488H46.016V93H41.216L34.736 84.6V93H30.32ZM56.7841 93.384C55.0401 93.384 53.5041 93.016 52.1761 92.28C50.8481 91.544 49.8081 90.528 49.0561 89.232C48.3201 87.936 47.9521 86.448 47.9521 84.768C47.9521 83.072 48.3201 81.576 49.0561 80.28C49.8081 78.984 50.8481 77.968 52.1761 77.232C53.5041 76.496 55.0401 76.128 56.7841 76.128C58.5281 76.128 60.0641 76.496 61.3921 77.232C62.7201 77.952 63.7521 78.96 64.4881 80.256C65.2401 81.552 65.6161 83.056 65.6161 84.768C65.6161 86.448 65.2401 87.936 64.4881 89.232C63.7521 90.528 62.7201 91.544 61.3921 92.28C60.0641 93.016 58.5281 93.384 56.7841 93.384ZM56.7841 89.016C57.7921 89.016 58.6161 88.624 59.2561 87.84C59.9121 87.056 60.2401 86.024 60.2401 84.744C60.2401 83.88 60.0881 83.12 59.7841 82.464C59.4961 81.808 59.0881 81.296 58.5601 80.928C58.0481 80.544 57.4481 80.352 56.7601 80.352C55.7521 80.352 54.9281 80.76 54.2881 81.576C53.6481 82.376 53.3281 83.432 53.3281 84.744C53.3281 86.024 53.6481 87.056 54.2881 87.84C54.9281 88.624 55.7601 89.016 56.7841 89.016ZM67.5622 93V76.488H72.3622L78.8422 85.248V76.488H83.2582V93H78.4582L71.9782 84.6V93H67.5622ZM89.0103 93V88.416L84.2583 76.488H89.4183L91.7463 83.784L94.0263 76.488H99.1623L94.1703 88.416V93H89.0103ZM100.093 93V76.488H111.469V80.136H105.253V83.472H111.013V86.688H105.253V93H100.093ZM113.429 93V76.488H118.853V93H113.429Z" fill="white" /> */}
+        <svg
+            height={height}
+            width={(height * 116) / 22}
+            viewBox="0 -1 116 22"
+            xmlns="http://www.w3.org/2000/svg"
+            className={`shrink-0 text-text ${className}`}
+            aria-hidden
+        >
+            <defs>
+                {/* one fine slanted slice through every letter */}
+                <mask id={cut} maskUnits="userSpaceOnUse" x="-10" y="-5" width="140" height="30">
+                    <rect x="-10" y="-5" width="140" height="30" fill="#fff" />
+                    <path d="M-10 12.4L130 8.4V10.1L-10 14.1Z" fill="#000" />
+                </mask>
+            </defs>
+            <g transform="translate(5 0) skewX(-14)" mask={`url(#${cut})`}>
+                <path fill="currentColor" fillRule="evenodd" d={N(0) + O(20.5) + N(43) + Y(63.5)} />
+                <path fill={mono ? "currentColor" : "#1e8c78"} d={F(86) + I(103.5)} />
+                <path fill={mono ? "currentColor" : "#f5b53f"} d={DOT(103.5)} />
+            </g>
         </svg>
-
     )
 }
+
+interface LogoProps {
+    /** Height of the mark in px; the name scales with it. */
+    size?: number
+    /** Show the NonyFi name next to the mark. */
+    wordmark?: boolean
+    className?: string
+}
+
+const Logo = ({ size = 22, wordmark = true, className = "" }: LogoProps) => (
+    <span className={`inline-flex items-center gap-2 select-none ${className}`} role="img" aria-label="NonyFi">
+        <LogoMark size={size} />
+        {wordmark && <Wordmark height={size * 0.56} />}
+    </span>
+)
 
 export default Logo

@@ -1,6 +1,8 @@
 import { ReactNode, useState } from "react"
 import Header from "./Header"
 import Sidebar from "./Sidebar"
+import Logo from "./Logo"
+import PageTransition from "./PageTransition"
 import Modal from "./Modal"
 import { Navigate, useLocation } from "react-router"
 import { useAuthStore } from "../store/auth"
@@ -23,17 +25,24 @@ const Layout = ({ children }: Props) => {
     if (!pathname?.includes("admin")) return children
 
     return isAllowed ? (
-        <div className="w-full h-dvh flex flex-col overflow-hidden">
+        <div className="w-full h-dvh flex overflow-hidden">
+            {/* sidebar — one continuous column with the logo on top (md+) */}
+            <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
+                <div className="h-[8vh] min-h-12 flex items-center px-5 shrink-0">
+                    <Logo size={22} />
+                </div>
+                <div className="flex-1 min-h-0 overflow-auto">
+                    <Sidebar />
+                </div>
+            </aside>
+
+            <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
             {/* header */}
-            <div className="h-[8vh] min-h-12 border-b border-text/10 flex w-full shrink-0">
+            <div className="h-[8vh] min-h-12 flex w-full shrink-0">
                 <Header onMenuClick={() => setSidebarOpen(o => !o)} />
             </div>
 
             <div className="flex flex-1 min-h-0 w-full overflow-hidden">
-                {/* sidebar — hidden on mobile, visible md+ */}
-                <div className="hidden md:flex md:w-[20%] max-h-full border-r border-text/10 overflow-auto shrink-0">
-                    <Sidebar />
-                </div>
 
                 {/* mobile sidebar — slides in from left using Modal */}
                 <div className="md:hidden">
@@ -48,8 +57,9 @@ const Layout = ({ children }: Props) => {
                 </div>
 
                 <main key={activeRouterId ?? "none"} className="flex-1 min-w-0 max-h-full overflow-auto px-3 sm:px-4 pt-4 pb-6">
-                    {children}
+                    <PageTransition>{children}</PageTransition>
                 </main>
+            </div>
             </div>
         </div>
     ) : <Navigate to="/" />

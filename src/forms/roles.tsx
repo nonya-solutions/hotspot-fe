@@ -32,7 +32,7 @@ const emptyForm: RoleFormValues = {
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
 
 interface ModeCopy {
@@ -97,7 +97,7 @@ const PermissionGrid = ({ permissions, onChange }: PermissionGridProps) => {
     return (
         <div>
             <label className={labelClass}>Permissions</label>
-            <div className="rounded overflow-hidden">
+            <div className="rounded-lg overflow-hidden">
                 <div className="flex items-center bg-pale px-4 py-2  text-text/50">
                     <span className="flex-1">Resource</span>
                     {ACTIONS.map(action => (
@@ -109,7 +109,7 @@ const PermissionGrid = ({ permissions, onChange }: PermissionGridProps) => {
                 {permissions.map(p => (
                     <div
                         key={p.resource}
-                        className="flex items-center px-4 py-3 border-t border-text/10 "
+                        className="flex items-center px-4 py-3 "
                     >
                         <span className="flex-1">{p.resource}</span>
                         {ACTIONS.map(action => (
@@ -157,7 +157,7 @@ const RoleFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-11 px-5 rounded border border-text/10 text-text/70"
+                        className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]"
                     >
                         Cancel
                     </button>
@@ -165,7 +165,7 @@ const RoleFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
                         type="button"
                         onClick={() => onSubmit(form)}
                         disabled={submitting}
-                        className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50"
+                        className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                     >
                         {submitting ? "Saving…" : copy.submitLabel}
                     </button>

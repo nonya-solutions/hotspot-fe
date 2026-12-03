@@ -17,6 +17,7 @@ import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip
 } from "recharts"
 import SaleFormModal, { SaleFormValues } from "../../forms/sale"
+import { notifySuccess, pretty } from "../../utils/notify"
 
 export interface Sale extends Base {
     username: string
@@ -61,7 +62,7 @@ const PAGE_SIZE = 10
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const formatRevenue = (revenue: { currency: string; total: number }[] | undefined) => {
@@ -73,7 +74,6 @@ export default function SalesTrash() {
     const [sales, setSales] = useState<Sale[]>([])
     const [totalSales, setTotalSales] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
     const [stats, setStats] = useState<SaleStats | null>(null)
 
     const [search, setSearch] = useState("")
@@ -96,7 +96,6 @@ export default function SalesTrash() {
 
     const loadSales = async () => {
         setLoading(true)
-        setError(null)
         try {
             const columns: FilterColumn[] = []
             if (startDate) columns.push({ column: "sold_at", operator: ">=", value: startDate })
@@ -107,14 +106,12 @@ export default function SalesTrash() {
                 search: debouncedSearch,
             }
             const res = await Post<SaleListResponse, APIRequest>("sales/list", body)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
                 setSales(res.data.sales ?? [])
                 setTotalSales(res.pagination?.total ?? 0)
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to load sales")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoading(false)
         }
@@ -134,15 +131,14 @@ export default function SalesTrash() {
         setSubmitting(true)
         try {
             const res = await Post<Sale, SaleFormValues>("sales", values)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
+                notifySuccess(pretty(res.msg))
                 setSaleModalOpen(false)
                 await loadSales()
                 await loadStats()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to record sale")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setSubmitting(false)
         }
@@ -155,14 +151,13 @@ export default function SalesTrash() {
         try {
             const res = await Post<null, { ids: number[] }>("sales/bulk-delete", { ids })
             if (res.status >= 400) {
-                setError(res.msg)
                 setSales(prevSales)
             } else {
+                notifySuccess(pretty(res.msg))
                 await loadSales()
                 await loadStats()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to delete sales")
+        } catch {
             setSales(prevSales)
         } finally {
             setSelectedItems([])
@@ -206,20 +201,14 @@ export default function SalesTrash() {
 
     return (
         <div className="flex flex-col gap-6 w-full pb-10">
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60">dismiss</button>
-                </div>
-            )}
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<ShoppingBag size={18} weight="fill" />} label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
-                <StatCard icon={<CurrencyDollar size={18} weight="fill" />} label="Estimated Revenue" title={formatRevenue(stats?.revenue)} caption="From paid packages" />
+                <StatCard icon={<ShoppingBag size={18} weight="fill" />} to="/admin/sales" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
+                <StatCard icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/transactions" label="Estimated Revenue" title={formatRevenue(stats?.revenue)} caption="From paid packages" />
                 <StatCard icon={<Receipt size={18} weight="fill" />} label="Records" title={String(totalSales)} caption="Matching current filters" />
             </div>
 
-            <div className="h-56 rounded-lg border border-text/10 p-4 text-text">
+            <div className="h-56 rounded-lg p-4 text-text bg-text/[0.04]">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
                 {chartData.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-sm text-text/40">No sales data yet</div>
@@ -229,42 +218,42 @@ export default function SalesTrash() {
                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                             <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} allowDecimals={false} />
                             <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Bar dataKey="sales" fill="currentColor" fillOpacity={0.7} radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="sales" fill="var(--chart-track)" maxBarSize={48} radius={[6, 6, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 )}
             </div>
 
-            <div className="py-2 flex gap-3 border-b border-text/10">
+            <div className="py-2 flex gap-3">
                 {selectedItems.length > 0 ? (
                     <div className="flex items-center justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">{selectedItems.length} row(s) selected</span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded border border-text/10 hover:bg-pale">Cancel</button>
-                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper">
+                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded-lg hover:bg-pale bg-text/[0.04]">Cancel</button>
+                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" /> Delete selected
                             </button>
                         </div>
                     </div>
                 ) : (
                     <div className="flex items-center justify-between w-full gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 flex-1 min-w-[300px]">
+                        <div className="flex items-center gap-3 flex-1 w-full sm:w-auto sm:min-w-[300px]">
                             <input
-                                className="bg-pale rounded h-12 p-4 text-sm outline-none flex-1 max-w-sm"
+                                className="bg-field rounded-lg h-12 p-4 text-sm outline-none flex-1 w-full sm:max-w-sm"
                                 placeholder="Search by code, phone, name, channel..."
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                             />
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                             <DatePicker start={startDate} setStart={setStartDate} end={endDate} setEnd={setEndDate} />
-                            <button className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale">
+                            <button className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <DownloadSimple /> Export
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setSaleModalOpen(true)}
-                                className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded text-sm font-medium"
+                                className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg text-sm font-medium"
                             >
                                 <PlusIcon /> New Sale
                             </button>
@@ -327,7 +316,7 @@ export default function SalesTrash() {
                         </div>
                     )}
                     <div className="pt-4">
-                        <button type="button" onClick={() => setViewingItem(null)} className="w-full h-11 rounded border border-text/10 hover:bg-pale font-medium">
+                        <button type="button" onClick={() => setViewingItem(null)} className="w-full h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
                             Close
                         </button>
                     </div>

@@ -1,6 +1,5 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
-import List from "./List"
 import Checkbox, { CheckboxProps } from "./Checkbox"
 import Switch, { SwitchProps } from "./Switch"
 import Modal from "./Modal"
@@ -97,7 +96,7 @@ export const RowActionsMenu = ({
 
             <Modal
                 open={open}
-                className="max-w-[10vw]"
+                className="w-64 max-w-[85vw]"
                 position="right"
                 onClose={() => setOpen(false)}
             >
@@ -109,7 +108,7 @@ export const RowActionsMenu = ({
                                 onDetails()
                                 setOpen(false)
                             }}
-                            className="h-14 flex items-center p-4 gap-4 rounded border border-text/5 hover:bg-pale w-full"
+                            className="h-14 flex items-center p-4 gap-4 rounded-lg hover:bg-pale w-full bg-text/[0.04]"
                         >
                             <Eye size={16} weight="fill" />
                             Details
@@ -123,7 +122,7 @@ export const RowActionsMenu = ({
                                 onEdit?.()
                                 setOpen(false)
                             }}
-                            className="h-14 flex items-center p-4 gap-4 rounded border border-text/5 hover:bg-pale w-full"
+                            className="h-14 flex items-center p-4 gap-4 rounded-lg hover:bg-pale w-full bg-text/[0.04]"
                         >
                             <PencilIcon size={16} weight="fill" />
                             Edit
@@ -137,7 +136,7 @@ export const RowActionsMenu = ({
                                 onDelete?.()
                                 setOpen(false)
                             }}
-                            className="h-14 flex items-center p-4 gap-4 rounded border border-text/5 hover:bg-pale w-full"
+                            className="h-14 flex items-center p-4 gap-4 rounded-lg hover:bg-pale w-full bg-text/[0.04]"
                         >
                             <Trash size={16} />
                             Delete
@@ -184,7 +183,7 @@ const PaginationControls = ({
     }, [currentPage, pageSize, totalRows])
 
     return (
-        <div className="flex items-center justify-between pt-4 mt-2 border-t border-text/10 w-full">
+        <div className="flex items-center justify-between pt-4 mt-2 w-full">
             <div className="text-sm text-text/50">
                 {rangeLabel ?? `Page ${currentPage} of ${totalPages}`}
             </div>
@@ -195,7 +194,7 @@ const PaginationControls = ({
                     onClick={() => hasPrev && onPageChange(currentPage - 1)}
                     disabled={!hasPrev}
                     aria-label="Previous page"
-                    className="h-8 w-8 flex items-center justify-center rounded border border-text/10 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-pale enabled:hover:bg-pale"
+                    className="h-8 w-8 flex items-center justify-center rounded-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-pale enabled:hover:bg-pale bg-text/[0.04]"
                 >
                     <CaretLeft size={16} />
                 </button>
@@ -209,7 +208,7 @@ const PaginationControls = ({
                     onClick={() => hasNext && onPageChange(currentPage + 1)}
                     disabled={!hasNext}
                     aria-label="Next page"
-                    className="h-8 w-8 flex items-center justify-center rounded border border-text/10 disabled:opacity-30 disabled:cursor-not-allowed hover:bg-pale enabled:hover:bg-pale"
+                    className="h-8 w-8 flex items-center justify-center rounded-lg disabled:opacity-30 disabled:cursor-not-allowed hover:bg-pale enabled:hover:bg-pale bg-text/[0.04]"
                 >
                     <CaretRight size={16} />
                 </button>
@@ -349,15 +348,74 @@ const Table = <T extends object>({
         return <Empty />
     }
 
+    const label = (column: keyof T) => overrides?.[column]?.label ?? String(column)
+
+    const renderCell = (row: T, column: keyof T): ReactNode => {
+        const override = overrides?.[column]
+        const value = row[column]
+        if (override?.render) return override.render(value, row)
+        if (typeof value === "boolean") {
+            return <SwitchComponent checked={value} onChange={() => { }} aria-label={String(column)} />
+        }
+        return String(value ?? "")
+    }
+
+    const [titleColumn, ...detailColumns] = visibleColumns
+
     return (
         <div className="w-full">
-            <div className="overflow-x-auto w-full">
-                <div
-                    className="min-w-full"
-                    style={{ minWidth: `${visibleColumns.length * 140 + 64}px` }}
-                >
-                    {/* Header */}
-                    <div className="flex pb-2 mb-2 border-b border-text/10 items-center w-full">
+            {/* Mobile: one card per row */}
+            <div className="md:hidden flex flex-col gap-3">
+                <div className="flex items-center justify-between px-1">
+                    <label className="flex items-center gap-2 text-sm text-text/60">
+                        <CheckboxComponent
+                            checked={allSelected}
+                            indeterminate={someSelected}
+                            onChange={toggleAll}
+                            aria-label="Select all rows"
+                        />
+                        Select all
+                    </label>
+                    <span className="text-xs text-text/40">{rows.length} shown</span>
+                </div>
+
+                {rows.map((row, rowIndex) => (
+                    <div
+                        key={rowIndex}
+                        className={`rounded-xl p-4 flex flex-col gap-3 ${selected.has(rowIndex) ? "bg-primary/10" : "bg-pale"}`}
+                    >
+                        <div className="flex items-start gap-3">
+                            <div className="pt-0.5">
+                                <CheckboxComponent
+                                    checked={selected.has(rowIndex)}
+                                    onChange={() => toggleRow(rowIndex)}
+                                    aria-label={`Select row ${rowIndex + 1}`}
+                                />
+                            </div>
+                            <div className="flex-1 min-w-0 font-medium break-words">
+                                {titleColumn !== undefined && renderCell(row, titleColumn)}
+                            </div>
+                            {renderRowActions && <div className="shrink-0">{renderRowActions(row, rowIndex)}</div>}
+                        </div>
+
+                        {detailColumns.length > 0 && (
+                            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                                {detailColumns.map((column, i) => (
+                                    <div key={i} className="min-w-0">
+                                        <dt className="text-xs text-text/40 truncate">{label(column)}</dt>
+                                        <dd className="min-w-0 break-words">{renderCell(row, column)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
+                    </div>
+                ))}
+            </div>
+
+            {/* Desktop: table */}
+            <div className="hidden md:block overflow-x-auto w-full">
+                <div className="min-w-full" style={{ minWidth: `${visibleColumns.length * 140 + 64}px` }}>
+                    <div className="flex pb-2 mb-2 items-center w-full text-sm text-text/50">
                         <div className="w-8 shrink-0 flex items-center justify-center">
                             <CheckboxComponent
                                 checked={allSelected}
@@ -366,149 +424,39 @@ const Table = <T extends object>({
                                 aria-label="Select all rows"
                             />
                         </div>
-
-                        <List
-                            className="flex flex-1 items-center w-full"
-                            items={visibleColumns}
-                            render={(column, index) => (
-                                <div
-                                    className="flex-1 min-w-[120px]"
-                                    key={index}
-                                >
-                                    {overrides?.[column]?.label ??
-                                        String(column)}
-                                </div>
-                            )}
-                        />
-
-                        {renderRowActions && (
-                            <div className="w-8 shrink-0" />
-                        )}
+                        {visibleColumns.map((column, index) => (
+                            <div className="flex-1 min-w-[120px] px-2" key={index}>{label(column)}</div>
+                        ))}
+                        {renderRowActions && <div className="w-8 shrink-0" />}
                     </div>
 
-                    {/* Rows */}
-                    <List
-                        className="flex flex-col"
-                        items={rows}
-                        render={(row, rowIndex) => (
-                            <div
-                                className={`flex items-center w-full py-2 ${rowIndex <
-                                    rows.length - 1
-                                    ? "border-b border-text/10"
-                                    : ""
-                                    }`}
-                                key={rowIndex}
-                            >
-                                {/* Selection */}
-                                <div className="w-8 shrink-0 flex items-center justify-center">
-                                    <CheckboxComponent
-                                        checked={selected.has(
-                                            rowIndex
-                                        )}
-                                        onChange={() =>
-                                            toggleRow(
-                                                rowIndex
-                                            )
-                                        }
-                                        aria-label={`Select row ${rowIndex + 1
-                                            }`}
-                                    />
-                                </div>
-
-                                {/* Columns */}
-                                <List
-                                    className="flex flex-1 items-center w-full"
-                                    items={visibleColumns}
-                                    render={(
-                                        column,
-                                        columnIndex
-                                    ) => {
-                                        const override =
-                                            overrides?.[
-                                            column
-                                            ]
-
-                                        const value =
-                                            row[column]
-
-                                        if (
-                                            override?.render
-                                        ) {
-                                            return (
-                                                <div
-                                                    className="flex-1 min-w-[120px]"
-                                                    key={
-                                                        columnIndex
-                                                    }
-                                                >
-                                                    {override.render(
-                                                        value,
-                                                        row
-                                                    )}
-                                                </div>
-                                            )
-                                        }
-
-                                        if (
-                                            typeof value ===
-                                            "boolean"
-                                        ) {
-                                            return (
-                                                <div
-                                                    className="flex-1 min-w-[120px]"
-                                                    key={
-                                                        columnIndex
-                                                    }
-                                                >
-                                                    <SwitchComponent
-                                                        checked={
-                                                            value
-                                                        }
-                                                        onChange={() => { }}
-                                                        aria-label={String(
-                                                            column
-                                                        )}
-                                                    />
-                                                </div>
-                                            )
-                                        }
-
-                                        return (
-                                            <div
-                                                className="flex-1 min-w-[120px]"
-                                                key={
-                                                    columnIndex
-                                                }
-                                            >
-                                                {String(
-                                                    value
-                                                )}
-                                            </div>
-                                        )
-                                    }}
+                    {rows.map((row, rowIndex) => (
+                        <div
+                            key={rowIndex}
+                            className="flex items-center w-full py-2 min-h-12 rounded-lg transition-colors hover:bg-text/[0.04]"
+                        >
+                            <div className="w-8 shrink-0 flex items-center justify-center">
+                                <CheckboxComponent
+                                    checked={selected.has(rowIndex)}
+                                    onChange={() => toggleRow(rowIndex)}
+                                    aria-label={`Select row ${rowIndex + 1}`}
                                 />
-
-                                {/* Row Actions */}
-                                {renderRowActions && (
-                                    <div className="w-8 shrink-0 flex items-center justify-center">
-                                        {renderRowActions(
-                                            row,
-                                            rowIndex
-                                        )}
-                                    </div>
-                                )}
                             </div>
-                        )}
-                    />
+                            {visibleColumns.map((column, columnIndex) => (
+                                <div className="flex-1 min-w-[120px] px-2 flex items-center" key={columnIndex}>
+                                    {renderCell(row, column)}
+                                </div>
+                            ))}
+                            {renderRowActions && (
+                                <div className="w-8 shrink-0 flex items-center justify-center">{renderRowActions(row, rowIndex)}</div>
+                            )}
+                        </div>
+                    ))}
                 </div>
             </div>
 
-            {/* Pagination */}
             {pagination && pagination.totalPages > 1 && (
-                <PaginationControls
-                    {...pagination}
-                    pageSize={pagination.pageSize ?? 10}
-                />
+                <PaginationControls {...pagination} pageSize={pagination.pageSize ?? 10} />
             )}
         </div>
     )

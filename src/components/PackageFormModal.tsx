@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import Modal from "./Modal"
 import { Package } from "../pages/admin/packages"
 import Switch from "./Switch"
 import Checkbox from "./Checkbox"
+import Dropdown from "./Dropdown"
+import { CurrencyTag } from "./MoneyField"
 
 export interface PackageFormValues {
     name: string
@@ -30,76 +32,11 @@ const emptyForm: PackageFormValues = {
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
 
 /* ---------- Shared primitives ---------- */
 
-/**
- * Custom dropdown — replaces native <select> so the popover, chevron, and
- * option list match the app's own visual language instead of the OS default.
- */
-interface DropdownProps<T extends string> {
-    value: T
-    options: readonly T[]
-    onChange: (value: T) => void
-    className?: string
-}
-
-function Dropdown<T extends string>({ value, options, onChange, className = "" }: DropdownProps<T>) {
-    const [open, setOpen] = useState(false)
-    const rootRef = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        if (!open) return
-        const handleClick = (e: MouseEvent) => {
-            if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-                setOpen(false)
-            }
-        }
-        document.addEventListener("mousedown", handleClick)
-        return () => document.removeEventListener("mousedown", handleClick)
-    }, [open])
-
-    return (
-        <div ref={rootRef} className={`relative h-full shrink-0 ${className}`}>
-            <button
-                type="button"
-                onClick={() => setOpen(o => !o)}
-                className="flex items-center gap-1.5 h-full px-3 text-text/70 border-l border-text/10"
-            >
-                {value}
-                <svg
-                    width="10"
-                    height="6"
-                    viewBox="0 0 10 6"
-                    fill="none"
-                    className={`transition-transform ${open ? "rotate-180" : ""}`}
-                >
-                    <path d="M1 1L5 5L9 1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-            </button>
-            {open && (
-                <div className="absolute right-0 top-[calc(100%+4px)] z-10 bg-paper rounded shadow-lg border border-text/10 py-1 min-w-[64px] overflow-hidden">
-                    {options.map(opt => (
-                        <button
-                            key={opt}
-                            type="button"
-                            onClick={() => {
-                                onChange(opt)
-                                setOpen(false)
-                            }}
-                            className={`w-full text-left px-3 py-1.5 text-sm hover:bg-pale ${opt === value ? "text-primary font-medium" : "text-text/70"
-                                }`}
-                        >
-                            {opt}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    )
-}
 
 /** Formats digits with thousands separators, e.g. 12000 -> "12,000" */
 const formatThousands = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
@@ -156,7 +93,7 @@ const CurrencyField = ({ label, value, onChange, placeholder }: FieldProps) => (
     <div className="flex-1">
         <label className={labelClass}>{label}</label>
         <div className={fieldWrapClass}>
-            <span className="pl-4 pr-1 text-text/40 select-none">UGX</span>
+            <CurrencyTag />
             <NumberField className="pl-0" value={value} onChange={onChange} placeholder={placeholder} />
         </div>
     </div>
@@ -178,7 +115,7 @@ const DurationField = ({ label, value, onChange }: FieldProps) => {
             <label className={labelClass}>{label}</label>
             <div className={fieldWrapClass}>
                 <NumberField value={amount} onChange={setAmount} placeholder="8" />
-                <Dropdown value={unit} options={DURATION_UNITS} onChange={setUnit} />
+                <Dropdown variant="inline" value={unit} options={DURATION_UNITS} onChange={setUnit} />
             </div>
         </div>
     )
@@ -213,7 +150,7 @@ const DataLimitField = ({ label, value, onChange }: FieldProps) => {
             ) : (
                 <div className={fieldWrapClass}>
                     <NumberField value={amount} onChange={setAmount} placeholder="500" />
-                    <Dropdown value={unit} options={DATA_UNITS} onChange={setUnit} />
+                    <Dropdown variant="inline" value={unit} options={DATA_UNITS} onChange={setUnit} />
                 </div>
             )}
         </div>
@@ -247,7 +184,7 @@ interface ToggleFieldProps {
 }
 
 const ToggleField = ({ label, description, checked, onChange }: ToggleFieldProps) => (
-    <div className="flex items-center justify-between bg-pale rounded h-14 px-4">
+    <div className="flex items-center justify-between bg-pale rounded-lg h-14 px-4">
         <div>
             <p className="text-sm font-medium">{label}</p>
             {description && <p className="text-xs text-text/40">{description}</p>}
@@ -320,14 +257,14 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue }: PackageForm
                     <button
                         type="button"
                         onClick={onClose}
-                        className="h-11 px-5 rounded border border-text/10 text-text/70"
+                        className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]"
                     >
                         Cancel
                     </button>
                     <button
                         type="button"
                         onClick={handleSubmit}
-                        className="h-11 px-5 rounded bg-primary text-paper"
+                        className="h-11 px-5 rounded-lg bg-primary text-paper"
                     >
                         {copy.submitLabel}
                     </button>

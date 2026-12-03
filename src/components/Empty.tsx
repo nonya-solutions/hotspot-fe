@@ -7,7 +7,7 @@ export interface Props {
 const EmptyIllustration = () => (
     <svg
         viewBox="0 0 120 120"
-        className="h-28 w-28 shrink-0 text-primary"
+        className="h-16 w-16 shrink-0 text-primary"
         aria-hidden="true"
     >
         <defs>
@@ -61,12 +61,12 @@ const EmptyIllustration = () => (
     </svg>
 )
 
-const Empty = ({ title = "No data found", caption = "nothing is found, consider refreshing the page" }: Props) => {
+const Empty = ({ title = "Nothing here yet", caption = "When there is something to show, it will appear here." }: Props) => {
     return (
-        <div className="border border-text/10 rounded-xl flex items-center justify-center flex-col h-[30vh] w-full gap-1 px-6 py-8">
+        <div className="flex w-full flex-col items-center justify-center gap-1 px-6 py-10 text-center">
             <EmptyIllustration />
-            <h2 className="text-xl font-medium text-text mt-1">{title}</h2>
-            <p className="text-sm text-text/50 text-center max-w-md">{caption}</p>
+            <h2 className="mt-2 text-base font-medium text-text">{title}</h2>
+            <p className="max-w-sm text-sm text-text/55">{caption}</p>
         </div>
     )
 }

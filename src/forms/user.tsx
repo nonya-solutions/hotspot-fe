@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
 import { User } from "../pages/admin/users"
+import PhoneField from "../components/PhoneField"
 
 export interface UserFormValues {
     name: string
@@ -30,7 +31,7 @@ const emptyForm: UserFormValues = {
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
 
 interface ModeCopy {
@@ -98,10 +99,10 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded border border-text/10 text-text/70 disabled:opacity-50">
+                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded-lg text-text/70 disabled:opacity-50 bg-text/[0.04]">
                         Cancel
                     </button>
-                    <button type="button" onClick={handleSubmit} disabled={submitting} className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50">
+                    <button type="button" onClick={handleSubmit} disabled={submitting} className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50">
                         {submitting ? "Saving…" : copy.submitLabel}
                     </button>
                 </div>
@@ -115,7 +116,7 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
 
                 <TextField label="Full name" value={form.name} onChange={name => setForm(p => ({ ...p, name }))} placeholder="Jane Doe" />
                 <TextField label="Email" value={form.email} onChange={email => setForm(p => ({ ...p, email }))} placeholder="jane@example.com" />
-                <TextField label="Phone" value={form.phone} onChange={phone => setForm(p => ({ ...p, phone }))} placeholder="+256700000000" />
+                <PhoneField label="Phone" value={form.phone} onChange={phone => setForm(p => ({ ...p, phone }))} />
 
                 {/* <div>
                     <label className={labelClass}>Hotspot</label>

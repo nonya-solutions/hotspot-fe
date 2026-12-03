@@ -61,7 +61,7 @@ interface SupportOverview {
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const SupportHub = () => {
@@ -104,38 +104,38 @@ const SupportHub = () => {
             <div className="flex flex-wrap gap-3">
                 <StatCard
                     icon={<Clock size={16} weight="fill" />}
-                    label="Avg. Login Time"
+                    to="/admin/analytics" label="Avg. Login Time"
                     title={stats?.avgLoginTimeLabel ?? "--"}
                     caption="Avg time from purchase to first login (30 d)"
                 />
                 <StatCard
                     icon={<ChartLineUp size={16} weight="fill" />}
-                    label="Login Rate"
+                    to="/admin/analytics" label="Login Rate"
                     title={stats ? `${stats.loginRate}%` : "--"}
                     caption="Provisioned vouchers utilized in the last 30 days"
                 />
                 <StatCard
                     icon={<WarningCircle size={16} weight="fill" />}
-                    label="Never Logged In"
+                    to="/admin/vouchers" label="Never Logged In"
                     title={stats ? String(stats.neverLoggedIn) : "--"}
                     caption="System vouchers created last 7 days, never used"
                 />
                 <StatCard
                     icon={<WifiSlash size={16} weight="fill" />}
-                    label="Expired Today"
+                    to="/admin/vouchers" label="Expired Today"
                     title={stats ? String(stats.expiredToday) : "--"}
                     caption="Vouchers that expired or were cleaned up today"
                 />
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-text/10 p-5 flex flex-col gap-4">
+                <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">
                     <div>
                         <h3 className="text-lg font-semibold">Search</h3>
                         <p className="text-sm text-text/40">Find recent history first for faster resolution.</p>
                     </div>
 
-                    <div className="bg-pale rounded h-12 flex items-center px-4 gap-2">
+                    <div className="bg-field rounded-lg h-12 flex items-center px-4 gap-2 focus-within:ring-2 focus-within:ring-primary/30">
                         <MagnifyingGlass size={16} className="text-text/40" />
                         <input
                             className="bg-transparent outline-none w-full h-full text-sm"
@@ -155,12 +155,12 @@ const SupportHub = () => {
                             <button
                                 type="button"
                                 key={item.id}
-                                className="flex items-center justify-between py-3 text-left hover:bg-pale/50 -mx-1 px-1 rounded"
+                                className="flex items-center justify-between py-3 text-left hover:bg-pale/50 -mx-1 px-1 rounded-lg"
                             >
                                 <div className="flex flex-col gap-1">
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-medium">{item.code}</span>
-                                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-text/10 text-text/60">
+                                        <span className="text-[11px] px-2 py-0.5 rounded-lg bg-text/10 text-text/60">
                                             {item.paymentMethod}
                                         </span>
                                     </div>
@@ -180,17 +180,17 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="rounded-lg border border-danger/20 p-5 flex flex-col gap-4">
+                <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="text-danger">⚠</span>
                             <h3 className="text-lg font-semibold">Paid, Never Connected</h3>
                         </div>
                         <div className="flex items-center gap-2">
-                            <span className="text-xs px-2.5 py-1 rounded-full bg-text/10 text-text/60">
+                            <span className="text-xs px-2.5 py-1 rounded-lg bg-text/10 text-text/60">
                                 {alerts.length} total
                             </span>
-                            <span className="text-xs px-2.5 py-1 rounded-full bg-danger/10 text-danger">
+                            <span className="text-xs px-2.5 py-1 rounded-lg bg-danger/10 text-danger">
                                 {urgentAlerts}&gt;24h
                             </span>
                         </div>
@@ -217,7 +217,7 @@ const SupportHub = () => {
                                             <div className="flex items-center gap-2 text-xs text-text/50">
                                                 <span>{item.packageLabel}</span>
                                                 <span>·</span>
-                                                <span className="px-2 py-0.5 rounded-full bg-text/10">{item.paymentMethod}</span>
+                                                <span className="px-2 py-0.5 rounded-lg bg-text/10">{item.paymentMethod}</span>
                                             </div>
                                             <div className={`text-xs ${isUrgent ? "text-danger" : "text-amber-500"}`}>
                                                 {item.purchasedLabel}
@@ -235,7 +235,7 @@ const SupportHub = () => {
                 </div>
             </div>
 
-            <div className="rounded-lg border border-text/10 flex flex-col md:flex-row overflow-hidden">
+            <div className="rounded-lg flex flex-col md:flex-row overflow-hidden bg-text/[0.04]">
                 <div className="flex-1 p-5">
                     <div className="flex items-center gap-2 mb-1">
                         <Clock size={16} className="text-text/60" />
@@ -280,7 +280,7 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="md:w-48 bg-pale/50 border-t md:border-t-0 md:border-l border-text/10 p-5 flex flex-col justify-center gap-1">
+                <div className="md:w-48 bg-pale/50 md:border-t-0 md:border-l p-5 flex flex-col justify-center gap-1">
                     <span className="text-xs text-text/40">30-day average</span>
                     <span className="text-3xl font-semibold">{stats?.avgLoginTimeLabel ?? "--"}</span>
                 </div>

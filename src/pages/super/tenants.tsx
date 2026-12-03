@@ -1,0 +1,295 @@
+import { useEffect, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { MagnifyingGlassIcon } from "@phosphor-icons/react"
+import Modal from "../../components/Modal"
+import Skeleton from "../../components/Skeleton"
+import PolicyInput from "../../components/PolicyInput"
+import { formatUGX } from "../../components/core"
+import { formatPolicyValue, platformApi, platformKeys, type Tenant } from "../../api/platform"
+import { notifyError, notifySuccess } from "../../utils/notify"
+
+const useDebounced = (v: string, ms = 300) => {
+    const [d, setD] = useState(v)
+    useEffect(() => {
+        const t = setTimeout(() => setD(v), ms)
+        return () => clearTimeout(t)
+    }, [v, ms])
+    return d
+}
+
+const Pill = ({ suspended }: { suspended: boolean }) => (
+    <span
+        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-medium ${suspended ? "bg-danger/10 text-danger" : "bg-primary/10 text-primary"}`}
+    >
+        <span className={`h-1.5 w-1.5 rounded-full ${suspended ? "bg-danger" : "bg-primary"}`} />
+        {suspended ? "Suspended" : "Active"}
+    </span>
+)
+
+/* ---------- Tenant drawer ---------- */
+
+const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
+    const qc = useQueryClient()
+    const tenant = useQuery({ queryKey: platformKeys.tenant(id), queryFn: () => platformApi.tenant(id) })
+    const policy = useQuery({ queryKey: platformKeys.policy, queryFn: platformApi.policy })
+    const [draft, setDraft] = useState<Record<string, string | null>>({})
+    const [confirmSuspend, setConfirmSuspend] = useState(false)
+
+    useEffect(() => setDraft({}), [id])
+
+    const refresh = () => qc.invalidateQueries({ queryKey: ["platform"] })
+
+    const suspend = useMutation({
+        mutationFn: (s: boolean) => platformApi.setSuspended(id, s),
+        onSuccess: (_, s) => {
+            notifySuccess(s ? "Tenant suspended" : "Tenant reinstated")
+            setConfirmSuspend(false)
+            refresh()
+        },
+        onError: (e: Error) => notifyError(e.message),
+    })
+
+    const saveOverrides = useMutation({
+        mutationFn: () => platformApi.saveTenantPolicy(id, draft),
+        onSuccess: () => {
+            notifySuccess("Tenant policy saved")
+            setDraft({})
+            refresh()
+        },
+        onError: (e: Error) => notifyError(e.message),
+    })
+
+    const t = tenant.data
+    const overridable = (policy.data?.catalogue ?? []).filter(d => d.overridable)
+    const dirty = Object.keys(draft).length > 0
+
+    return (
+        <div className="flex flex-col gap-5 p-1">
+            {!t ? (
+                <Skeleton className="h-40" />
+            ) : (
+                <>
+                    <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <h3 className="text-lg font-semibold truncate">{t.name || t.email}</h3>
+                            <p className="text-sm text-text/50 truncate">{t.email}{t.phone && ` · ${t.phone}`}</p>
+                            <p className="text-xs text-text/40 mt-1">Joined {new Date(t.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <Pill suspended={t.suspended} />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                        {[
+                            ["Gross sales", formatUGX(t.grossSales)],
+                            [`Commission (${t.commissionPercent}%)`, formatUGX(t.commission)],
+                            ["Wallet balance", formatUGX(t.balance)],
+                            ["Routers", `${t.onlineRouters} / ${t.routers} online`],
+                        ].map(([k, v]) => (
+                            <div key={k} className="rounded-lg bg-pale px-3 py-2">
+                                <p className="text-xs text-text/50">{k}</p>
+                                <p className="font-medium">{v}</p>
+                            </div>
+                        ))}
+                    </div>
+
+                    <section className="rounded-lg bg-text/[0.04]">
+                        <div className="px-4 py-3 flex items-center justify-between gap-2">
+                            <div>
+                                <p className="font-medium text-sm">Policy for this tenant</p>
+                                <p className="text-xs text-text/40">Overrides replace the platform value for this tenant only</p>
+                            </div>
+                        </div>
+                        <div className="divide-y divide-text/5">
+                            {overridable.map(def => {
+                                const pending = def.key in draft
+                                const stored = t.overrides[def.key]
+                                const hasOverride = pending ? draft[def.key] !== null : stored !== undefined
+                                const value = pending ? draft[def.key] ?? "" : stored ?? ""
+                                return (
+                                    <div key={def.key} className="px-4 py-3 flex flex-col gap-2">
+                                        <div className="flex items-center justify-between gap-3">
+                                            <p className="text-sm">{def.label}</p>
+                                            <span className="text-xs text-text/40 whitespace-nowrap">
+                                                Platform: {formatPolicyValue(def, policy.data?.values[def.key])}
+                                            </span>
+                                        </div>
+                                        {hasOverride ? (
+                                            <div className="flex items-center gap-3">
+                                                <PolicyInput def={def} value={value} onChange={v => setDraft(d => ({ ...d, [def.key]: v }))} />
+                                                <button
+                                                    onClick={() => setDraft(d => ({ ...d, [def.key]: null }))}
+                                                    className="text-xs text-text/50 hover:text-danger"
+                                                >
+                                                    Use platform value
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <button
+                                                onClick={() => setDraft(d => ({ ...d, [def.key]: policy.data?.values[def.key] ?? def.default }))}
+                                                className="self-start text-xs text-primary hover:underline"
+                                            >
+                                                Set a custom value
+                                            </button>
+                                        )}
+                                    </div>
+                                )
+                            })}
+                        </div>
+                        <div className="flex justify-end gap-2 px-4 py-3">
+                            <button onClick={() => setDraft({})} disabled={!dirty} className="h-9 px-3 rounded-lg text-sm disabled:opacity-40 bg-text/[0.04]">
+                                Discard
+                            </button>
+                            <button
+                                onClick={() => saveOverrides.mutate()}
+                                disabled={!dirty || saveOverrides.isPending}
+                                className="h-9 px-3 rounded-lg bg-primary text-paper text-sm disabled:opacity-40"
+                            >
+                                {saveOverrides.isPending ? "Saving…" : "Save policy"}
+                            </button>
+                        </div>
+                    </section>
+
+                    <section className="rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-text/[0.04]">
+                        <div>
+                            <p className="text-sm font-medium">{t.suspended ? "Reinstate tenant" : "Suspend tenant"}</p>
+                            <p className="text-xs text-text/50">
+                                {t.suspended
+                                    ? "The owner and their team can sign in and use the dashboard again."
+                                    : "Blocks the owner and every team member from the API until reinstated. Their routers keep running."}
+                            </p>
+                        </div>
+                        <button
+                            onClick={() => (t.suspended ? suspend.mutate(false) : setConfirmSuspend(true))}
+                            disabled={suspend.isPending}
+                            className={`h-10 px-4 rounded-lg text-sm whitespace-nowrap disabled:opacity-50 ${t.suspended ? "bg-primary text-paper" : "bg-danger/10 text-danger"}`}
+                        >
+                            {t.suspended ? "Reinstate" : "Suspend"}
+                        </button>
+                    </section>
+                </>
+            )}
+
+            <div className="flex justify-end">
+                <button onClick={onClose} className="h-10 px-4 rounded-lg bg-pale text-sm">Close</button>
+            </div>
+
+            <Modal
+                open={confirmSuspend}
+                onClose={() => setConfirmSuspend(false)}
+                actions={
+                    <>
+                        <button onClick={() => setConfirmSuspend(false)} className="bg-pale px-4 h-10 rounded-lg">Cancel</button>
+                        <button onClick={() => suspend.mutate(true)} disabled={suspend.isPending} className="bg-danger text-paper px-4 h-10 rounded-lg disabled:opacity-60">
+                            {suspend.isPending ? "Suspending…" : "Suspend"}
+                        </button>
+                    </>
+                }
+            >
+                <h3 className="text-lg font-semibold mb-2">Suspend {t?.name || t?.email}?</h3>
+                <p className="text-sm text-text/60">They and their team are signed out of the API immediately.</p>
+            </Modal>
+        </div>
+    )
+}
+
+/* ---------- Page ---------- */
+
+const Tenants = () => {
+    const [search, setSearch] = useState("")
+    const q = useDebounced(search)
+    const { data, isLoading } = useQuery({ queryKey: platformKeys.tenants(q), queryFn: () => platformApi.tenants(q) })
+    const [openId, setOpenId] = useState<number | null>(null)
+
+    const rows: Tenant[] = data ?? []
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl font-semibold">Tenants</h3>
+                    <p className="text-sm text-text/40">Operators running hotspots on the platform</p>
+                </div>
+                <div className="bg-field rounded-lg h-10 flex items-center w-full sm:w-72 px-3 gap-2 focus-within:ring-2 focus-within:ring-primary/30">
+                    <MagnifyingGlassIcon size={16} className="text-text/40" />
+                    <input
+                        className="bg-transparent outline-none w-full text-sm"
+                        placeholder="Search name, email or phone"
+                        value={search}
+                        onChange={e => setSearch(e.target.value)}
+                    />
+                </div>
+            </div>
+
+
+            {/* Mobile: cards */}
+            <div className="md:hidden flex flex-col gap-3">
+                {isLoading && <Skeleton className="h-32" />}
+                {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">No tenants found</p>}
+                {rows.map(t => (
+                    <button key={t.id} onClick={() => setOpenId(t.id)} className="text-left rounded-lg p-4 flex flex-col gap-3 active:bg-pale bg-text/[0.04]">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="font-medium truncate">{t.name || "—"}</p>
+                                <p className="text-xs text-text/50 truncate">{t.email}</p>
+                            </div>
+                            <Pill suspended={t.suspended} />
+                        </div>
+                        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+                            <div><dt className="text-xs text-text/40">Gross sales</dt><dd>{formatUGX(t.grossSales)}</dd></div>
+                            <div><dt className="text-xs text-text/40">Commission · {t.commissionPercent}%</dt><dd>{formatUGX(t.commission)}</dd></div>
+                            <div><dt className="text-xs text-text/40">Wallet</dt><dd>{formatUGX(t.balance)}</dd></div>
+                            <div><dt className="text-xs text-text/40">Routers online</dt><dd>{t.onlineRouters} / {t.routers}</dd></div>
+                        </dl>
+                    </button>
+                ))}
+            </div>
+
+            <div className="hidden md:block rounded-lg overflow-x-auto bg-text/[0.04]">
+                <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-text/40">
+                        <tr>
+                            <th className="px-4 py-2 font-medium">Tenant</th>
+                            <th className="px-4 py-2 font-medium">Status</th>
+                            <th className="px-4 py-2 font-medium">Routers</th>
+                            <th className="px-4 py-2 font-medium">Gross sales</th>
+                            <th className="px-4 py-2 font-medium">Commission</th>
+                            <th className="px-4 py-2 font-medium">Wallet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {isLoading && (
+                            <tr><td colSpan={6} className="p-4"><Skeleton className="h-24" /></td></tr>
+                        )}
+                        {!isLoading && rows.length === 0 && (
+                            <tr><td colSpan={6} className="px-4 py-8 text-center text-text/40">No tenants found</td></tr>
+                        )}
+                        {rows.map(t => (
+                            <tr key={t.id} onClick={() => setOpenId(t.id)} className="cursor-pointer transition-colors hover:bg-text/[0.04]">
+                                <td className="px-4 py-3">
+                                    <p className="font-medium whitespace-nowrap">{t.name || "—"}</p>
+                                    <p className="text-xs text-text/50">{t.email}</p>
+                                </td>
+                                <td className="px-4 py-3"><Pill suspended={t.suspended} /></td>
+                                <td className="px-4 py-3 whitespace-nowrap">{t.onlineRouters} / {t.routers}</td>
+                                <td className="px-4 py-3 whitespace-nowrap">{formatUGX(t.grossSales)}</td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                    {formatUGX(t.commission)}
+                                    <span className={`ml-1 text-xs ${t.overrides["payments.commissionPercent"] !== undefined ? "text-primary" : "text-text/40"}`}>
+                                        {t.commissionPercent}%
+                                    </span>
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">{formatUGX(t.balance)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            <Modal open={openId !== null} onClose={() => setOpenId(null)} position="right">
+                {openId !== null && <TenantDrawer id={openId} onClose={() => setOpenId(null)} />}
+            </Modal>
+        </div>
+    )
+}
+
+export default Tenants

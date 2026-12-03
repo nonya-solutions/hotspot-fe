@@ -10,14 +10,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@headlessui/react": "^2.2.10",
     "@phosphor-icons/react": "^2.1.10",
     "@react-pdf/renderer": "^4.9.0",
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-query": "^5.102.8",
+    "card-validator": "^10.0.4",
     "framer-motion": "^13.1.1",
     "react": "^19.0.0",
-    "react-date-range": "^2.0.1",
+    "react-day-picker": "^10.0.2",
     "react-dom": "^19.0.0",
+    "react-phone-number-input": "^3.4.18",
     "react-router": "^8.3.0",
     "react-toastify": "^11.1.0",
     "recharts": "^3.10.1",
@@ -35,6 +38,7 @@
     "globals": "^15.15.0",
     "typescript": "~5.7.2",
     "typescript-eslint": "^8.24.1",
-    "vite": "^6.2.0"
+    "vite": "^6.2.0",
+    "vite-plugin-pwa": "^2.0.0"
   }
 }

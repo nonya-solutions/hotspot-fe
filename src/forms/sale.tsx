@@ -3,6 +3,7 @@ import { useRouterStore } from "../store/router"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
 import { Get } from "../api/index"
+import PhoneField from "../components/PhoneField"
 
 export interface SaleFormValues {
     voucherCode: string
@@ -31,7 +32,7 @@ interface RouterOption {
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4 text-sm"
 
 const CHANNEL_OPTIONS = ["voucher_gateway", "mobile_money", "agent", "manual"] as const
@@ -79,14 +80,14 @@ export default function SaleFormModal({ open, onClose, onSubmit, submitting = fa
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale disabled:opacity-50">
+                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale disabled:opacity-50 bg-text/[0.04]">
                         Cancel
                     </button>
                     <button
                         type="button"
                         onClick={handleSubmit}
                         disabled={submitting || (!form.voucherCode && !form.packageId)}
-                        className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50"
+                        className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                     >
                         {submitting ? "Recording…" : "Record Sale"}
                     </button>
@@ -130,17 +131,11 @@ export default function SaleFormModal({ open, onClose, onSubmit, submitting = fa
                     placeholder="Select channel"
                 />
 
-                <div>
-                    <label className={labelClass}>Payer phone (optional)</label>
-                    <div className={fieldWrapClass}>
-                        <input
-                            className={bareInputClass}
-                            value={form.payer}
-                            onChange={e => setForm(f => ({ ...f, payer: e.target.value }))}
-                            placeholder="+256..."
-                        />
-                    </div>
-                </div>
+                <PhoneField
+                    label="Payer phone (optional)"
+                    value={form.payer}
+                    onChange={payer => setForm(f => ({ ...f, payer }))}
+                />
 
                 <div>
                     <label className={labelClass}>Payer name (optional)</label>

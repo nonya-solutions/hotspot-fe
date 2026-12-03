@@ -1,4 +1,5 @@
-import { Route, Routes } from "react-router"
+import { Navigate, Route, Routes } from "react-router"
+import { SUPER_ADMIN } from "../components/SuperLayout"
 import dashboard from "../pages/admin/dashboard"
 import router from "../pages/admin/router"
 import analytics from "../pages/admin/analytics"
@@ -31,12 +32,12 @@ import { routerApi, unwrap } from "../api/routers"
  * router is added or connects), instead of every 5 seconds.
  */
 const Admin = () => {
-    const { token, logout } = useAuthStore()
+    const { token, user, logout } = useAuthStore()
 
     const gate = useQuery({
         queryKey: ["routers", "gate"],
         queryFn: () => unwrap(routerApi.check()),
-        enabled: Boolean(token),
+        enabled: Boolean(token) && user?.role !== SUPER_ADMIN,
         retry: false,
         staleTime: Infinity,
     })
@@ -44,6 +45,9 @@ const Admin = () => {
     const status = gate.data
     const locked = Boolean(status) && !status!.anyConnected
     const start = status && status.routerCount > 0 ? "connect" : "create"
+
+    // Super admins have no tenant workspace; send them to the console.
+    if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
 
     return (
         <>

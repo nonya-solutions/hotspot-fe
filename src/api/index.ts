@@ -2,6 +2,7 @@
 
 import { useAuthStore } from "../store/auth";
 import { useRouterStore } from "../store/router";
+import { notifyError } from "../utils/notify";
 
 // When VITE_API_URL is unset, talk to the API on the same host the UI was
 // opened from (port 3000). The browser runs on the dev machine or on the
@@ -24,7 +25,28 @@ export interface RequestOptions {
   timeoutMs?: number;
   /** Pass through an external AbortSignal if the caller wants to cancel manually too. */
   signal?: AbortSignal;
+  /** Don't toast errors for this request (the caller handles them). */
+  silent?: boolean;
 }
+
+/**
+ * Every failed server response is reported as an error toast here, so
+ * pages and modals never need in-page error banners. Network failures
+ * and timeouts are reported the same way.
+ */
+const report = <T>(res: APIResponse<T>, options?: RequestOptions): APIResponse<T> => {
+  if (res.status >= 400 && !options?.silent) {
+    notifyError(res.msg || `Request failed (${res.status})`);
+  }
+  return res;
+};
+
+const reportThrow = (error: unknown, options?: RequestOptions): never => {
+  if (!options?.silent) {
+    notifyError(error instanceof Error ? error.message : "Network error. Check your connection.");
+  }
+  throw error;
+};
 
 const safeJson = async (res: Response): Promise<any> => {
   try {
@@ -95,12 +117,9 @@ export const Get = async <T>(
       options
     );
     const responseData = await safeJson(res);
-    return {
-      ...responseData,
-      status: res.status,
-    } as APIResponse<T>;
+    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
   } catch (error) {
-    throw error;
+    return reportThrow(error, options);
   }
 };
 
@@ -120,12 +139,9 @@ export const Post = async <T, U>(
       options
     );
     const responseData = await safeJson(res);
-    return {
-      ...responseData,
-      status: res.status,
-    } as APIResponse<T>;
+    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
   } catch (error) {
-    throw error;
+    return reportThrow(error, options);
   }
 };
 
@@ -145,12 +161,9 @@ export const Put = async <T, U>(
       options
     );
     const responseData = await safeJson(res);
-    return {
-      ...responseData,
-      status: res.status,
-    } as APIResponse<T>;
+    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
   } catch (error) {
-    throw error;
+    return reportThrow(error, options);
   }
 };
 
@@ -165,11 +178,30 @@ export const DeleteReq = async <T>(
       options
     );
     const responseData = await safeJson(res);
-    return {
-      ...responseData,
-      status: res.status,
-    } as APIResponse<T>;
+    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
   } catch (error) {
-    throw error;
+    return reportThrow(error, options);
+  }
+};
+
+export const Patch = async <T, U>(
+  path: string,
+  data: U,
+  options?: RequestOptions
+): Promise<APIResponse<T>> => {
+  try {
+    const res = await fetchWithTimeout(
+      `${API_BASE_URL}/${path}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...authHeaders() },
+        body: JSON.stringify(data),
+      },
+      options
+    );
+    const responseData = await safeJson(res);
+    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
+  } catch (error) {
+    return reportThrow(error, options);
   }
 };

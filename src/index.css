@@ -2,11 +2,13 @@
 
 :root {
   --color-dark: #0b0e12;
-  --color-text: #0b0e12ea;
+  --color-text: #2b313a; /* soft charcoal instead of black */
   --color-paper: #ffffff;
   --color-pale: #f8f8f8;
   /* floating surfaces: modals, dropdowns, popovers, toasts */
   --color-overlay: #ffffff;
+  /* input fields: clearly distinct from page, panels and modals */
+  --color-field: #eef1f4;
   /* dimmed backdrop behind modals */
   --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
@@ -27,6 +29,7 @@
   --color-paper: var(--color-paper);
   --color-pale: var(--color-pale);
   --color-overlay: var(--color-overlay);
+  --color-field: var(--color-field);
   --color-scrim: var(--color-scrim);
   --color-primary: var(--color-primary);
   --base-font: var(--base-font);
@@ -38,10 +41,11 @@
     /* TikTok-style near-black with a slight cool/blue tint (never warm):
        each elevation is one step lighter. */
     --color-dark: #07080b;
-    --color-text: #e4e9f1;
+    --color-text: #cfd6e0; /* soft blue-grey: easy on the eyes in dark mode */
     --color-paper: #111318;
     --color-pale: #1a1d24;
     --color-overlay: #22262e;
+    --color-field: #2b3039;
     --color-scrim: rgb(0 0 0 / 0.55);
     --color-primary: #1e8c78;
     --color-danger: #f87168;
@@ -51,10 +55,11 @@
 
 :root[data-theme="light"] {
   --color-dark: #0b0e12;
-  --color-text: #0b0e12ea;
+  --color-text: #2b313a; /* soft charcoal instead of black */
   --color-pale: #edf1f374;
   --color-paper: #ffffff;
   --color-overlay: #ffffff;
+  --color-field: #eef1f4;
   --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
   --color-danger: #d30000;
@@ -65,51 +70,195 @@
     /* TikTok-style near-black with a slight cool/blue tint (never warm):
        each elevation is one step lighter. */
     --color-dark: #07080b;
-    --color-text: #e4e9f1;
+    --color-text: #cfd6e0; /* soft blue-grey: easy on the eyes in dark mode */
     --color-paper: #111318;
     --color-pale: #1a1d24;
     --color-overlay: #22262e;
+    --color-field: #2b3039;
     --color-scrim: rgb(0 0 0 / 0.55);
     --color-primary: #1e8c78;
     --color-danger: #f87168;
     color-scheme: dark;
 }
 
-/* Toasts: themed surface, primary progress bar instead of the rainbow
-   gradient, and primary icons for info/success. Errors stay danger.
-   react-toastify v11 injects its own stylesheet (white toasts, rainbow
-   progress) at runtime AFTER this file, so plain :root would lose;
-   html:root is more specific and always wins. */
-html:root {
-  --toastify-color-light: var(--color-overlay);
-  --toastify-color-dark: var(--color-overlay);
-  --toastify-text-color-light: var(--color-text);
-  --toastify-text-color-dark: var(--color-text);
-  --toastify-color-info: var(--color-primary);
-  --toastify-color-success: var(--color-primary);
-  --toastify-color-error: var(--color-danger);
-  --toastify-color-progress-light: var(--color-primary);
-  --toastify-color-progress-dark: var(--color-primary);
-  --toastify-color-progress-info: var(--color-primary);
-  --toastify-color-progress-success: var(--color-primary);
-  --toastify-color-progress-error: var(--color-danger);
-  --toastify-color-progress-bgo: 0.15;
+/* ---------- Chart palette ----------
+   Eight hues around the teal primary: cool neighbours (emerald, cyan,
+   indigo, violet) and warm accents (orange, pink, amber) for contrast.
+   Dark mode gets slightly lighter, more luminous versions so series stay
+   readable on the near-black surfaces. --chart-track is for "the rest". */
+:root {
+  --chart-1: var(--color-primary);
+  --chart-2: #0ea5c6;
+  --chart-3: #8b5cf6;
+  --chart-4: #f08a3c;
+  --chart-5: #e0559a;
+  --chart-6: #10b981;
+  --chart-7: #e0a526;
+  --chart-8: #5b6ee8;
+  --chart-track: color-mix(in srgb, var(--color-text) 14%, transparent);
 }
 
-html .Toastify__toast {
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --chart-2: #22b8d8;
+    --chart-3: #a78bfa;
+    --chart-4: #f59e5b;
+    --chart-5: #ec6fae;
+    --chart-6: #34d399;
+    --chart-7: #f2be4a;
+    --chart-8: #7c8cf5;
+  }
+}
+
+:root[data-theme="dark"] {
+  --chart-2: #22b8d8;
+  --chart-3: #a78bfa;
+  --chart-4: #f59e5b;
+  --chart-5: #ec6fae;
+  --chart-6: #34d399;
+  --chart-7: #f2be4a;
+  --chart-8: #7c8cf5;
+}
+
+/* ---------- Autofill ----------
+   Keep browser-autofilled inputs on our field colours instead of the
+   browser's own blue/yellow fill. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text);
+  caret-color: var(--color-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-pale) inset;
+  box-shadow: 0 0 0 1000px var(--color-pale) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+/* ---------- Toasts ----------
+   The container uses a custom theme name ("app"), so react-toastify's
+   built-in light/dark/colored rules (white surface, rainbow progress
+   gradient) never match. Everything below is ours. */
+.Toastify__toast-theme--app {
   background: var(--color-overlay);
   color: var(--color-text);
   border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
   border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
 }
 
-html .Toastify__progress-bar {
+.Toastify__progress-bar-theme--app {
   background: var(--color-primary);
 }
 
-html .Toastify__toast--error .Toastify__progress-bar {
+.Toastify__progress-bar-theme--app.Toastify__progress-bar--error {
   background: var(--color-danger);
+}
+
+.Toastify__progress-bar-theme--app.Toastify__progress-bar--bg {
+  opacity: 0.15;
+}
+
+.Toastify__toast-theme--app .Toastify__toast-icon svg {
+  fill: var(--color-primary);
+}
+
+.Toastify__toast-theme--app.Toastify__toast--error .Toastify__toast-icon svg {
+  fill: var(--color-danger);
+}
+
+/* ---------- Calendar (react-day-picker) ----------
+   Prefixed with `html` so these win over the library stylesheet, which
+   is imported later (by DatePicker) with the same specificity. */
+html .rdp-root {
+  --rdp-accent-color: var(--color-primary);
+  --rdp-accent-background-color: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  --rdp-range_middle-background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+  --rdp-range_middle-color: var(--color-text);
+  --rdp-range_start-color: #fff;
+  --rdp-range_end-color: #fff;
+  --rdp-range_start-date-background-color: var(--color-primary);
+  --rdp-range_end-date-background-color: var(--color-primary);
+  --rdp-today-color: var(--color-primary);
+  --rdp-selected-border: 0;
+  --rdp-day-height: 32px;
+  --rdp-day-width: 32px;
+  --rdp-day_button-height: 30px;
+  --rdp-day_button-width: 30px;
+  --rdp-day_button-border-radius: 9999px;
+  --rdp-nav-height: 32px;
+  --rdp-nav_button-height: 28px;
+  --rdp-nav_button-width: 28px;
+  --rdp-months-gap: 1.5rem;
+  color: var(--color-text);
+  font-size: 0.8125rem;
+}
+
+html .rdp-root .rdp-caption_label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+html .rdp-root .rdp-chevron {
+  fill: var(--color-text);
+  opacity: 0.6;
+  width: 14px;
+  height: 14px;
+}
+
+html .rdp-root .rdp-button_previous,
+html .rdp-root .rdp-button_next {
+  border-radius: 9999px;
+}
+
+html .rdp-root .rdp-button_previous:hover,
+html .rdp-root .rdp-button_next:hover,
+html .rdp-root .rdp-day_button:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+
+html .rdp-root .rdp-range_start .rdp-day_button,
+html .rdp-root .rdp-range_end .rdp-day_button,
+html .rdp-root .rdp-range_start .rdp-day_button:hover,
+html .rdp-root .rdp-range_end .rdp-day_button:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+html .rdp-root .rdp-selected {
+  font-size: inherit;
+  font-weight: 600;
+}
+
+html .rdp-root .rdp-weekday {
+  color: color-mix(in srgb, var(--color-text) 45%, transparent);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+/* ---------- Phone input (react-phone-number-input) ---------- */
+.PhoneInput {
+  --PhoneInputCountryFlag-height: 1em;
+  --PhoneInputCountrySelectArrow-color: var(--color-text);
+  --PhoneInputCountrySelectArrow-opacity: 0.5;
+  --PhoneInput-color--focus: var(--color-primary);
+  --PhoneInputCountryFlag-borderColor: transparent;
+  --PhoneInputCountryFlag-borderColor--focus: var(--color-primary);
+  width: 100%;
+  height: 100%;
+}
+
+.PhoneInputInput {
+  background: transparent;
+  outline: none;
+  height: 100%;
+  min-width: 0;
+  color: var(--color-text);
+}
+
+.PhoneInputCountrySelect {
+  background: var(--color-overlay);
+  color: var(--color-text);
 }
 
 @media (max-width: 768px) {
@@ -141,6 +290,132 @@ html {
   }
 }
 
+/* ---------- Scrolling ----------
+   Thin, quiet scrollbars that follow the theme (instead of hiding them,
+   which made it unclear what scrolls), smooth anchor scrolling, and inner
+   scroll areas that don't drag the page along when they reach the end. */
+html {
+  scroll-behavior: smooth;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text) 18%, transparent) transparent;
+}
+
 ::-webkit-scrollbar {
-  display: none;
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  background-color: color-mix(in srgb, var(--color-text) 16%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--color-text) 30%, transparent);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+main,
+aside,
+[class*="overflow-y-auto"],
+[class*="overflow-auto"] {
+  overscroll-behavior: contain;
+}
+
+/* Fade the bottom edge of a scroll list that has more below */
+.fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* ---------- Marketing site helpers ---------- */
+
+/* Outlined display text */
+.text-stroke {
+  -webkit-text-stroke: 1.5px currentColor;
+  color: transparent;
+}
+
+/* Fine film grain over large dark areas */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Endless marquee: the track holds two copies of the content */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 38s linear infinite;
+}
+
+/* Signal rings radiating from a point */
+@keyframes ring {
+  0% { transform: scale(0.55); opacity: 0.55; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.animate-ring {
+  animation: ring 4.5s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+
+/* Photo seen through the WiFi arcs */
+.mask-wifi {
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'><g fill='none' stroke='black' stroke-linecap='round'><path d='M5.5 17.5a26 26 0 0 1 37 0' stroke-width='7.5'/><path d='M13 25a15.5 15.5 0 0 1 22 0' stroke-width='7.5'/></g><circle cx='24' cy='33.5' r='5' fill='black'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 40'><g fill='none' stroke='black' stroke-linecap='round'><path d='M5.5 17.5a26 26 0 0 1 37 0' stroke-width='7.5'/><path d='M13 25a15.5 15.5 0 0 1 22 0' stroke-width='7.5'/></g><circle cx='24' cy='33.5' r='5' fill='black'/></svg>") center / contain no-repeat;
+}
+
+/* Soft fade at the bottom of oversized type */
+.mask-fade-b {
+  -webkit-mask-image: linear-gradient(to bottom, black 35%, transparent);
+  mask-image: linear-gradient(to bottom, black 35%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-ring {
+    animation: none;
+  }
+}
+
+
+/* Settings → Interface → Animations off: no CSS motion anywhere */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+
+/* Placeholder text readable in both themes */
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--color-text) 45%, transparent);
 }

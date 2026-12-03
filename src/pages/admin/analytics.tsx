@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
 import { ArrowsClockwiseIcon, CloudArrowDownIcon, CloudArrowUpIcon, PulseIcon, TicketIcon, UsersIcon } from "@phosphor-icons/react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import StatCard from "../../components/StatCard"
 import Skeleton from "../../components/Skeleton"
 import { routerApi, unwrap } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatBytes } from "../../utils/format"
+import { notifyError } from "../../utils/notify"
 
 const RANGES = [
     { hours: 6, label: "6h" },
@@ -16,7 +17,7 @@ const RANGES = [
 
 const tooltip = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 }
 
 /**
@@ -27,7 +28,6 @@ const tooltip = {
 export default function UsageAnalytics() {
     const routerId = useRouterStore(s => s.activeRouterId)
     const [hours, setHours] = useState<number>(24)
-
     const q = useQuery({
         queryKey: ["router", "analytics", routerId, hours],
         queryFn: () => unwrap(routerApi.analytics(hours)),
@@ -36,6 +36,11 @@ export default function UsageAnalytics() {
         refetchInterval: query => (query.state.data?.online ? 60_000 : false),
     })
     const a = q.data
+    // Session read failures are reported as a toast, not inline.
+    useEffect(() => {
+        if (a?.sessionsError) notifyError(`Couldn't read live sessions: ${a.sessionsError}`)
+    }, [a?.sessionsError])
+
     const series = (a?.series ?? []).map(b => ({ ...b, label: b.time.slice(-5) }))
     const hasSamples = series.some(b => b.sampleCount > 0)
 
@@ -54,24 +59,21 @@ export default function UsageAnalytics() {
                             <button
                                 key={r.hours}
                                 onClick={() => setHours(r.hours)}
-                                className={`px-3 py-1.5 rounded text-sm ${hours === r.hours ? "bg-paper shadow-sm" : "text-text/60"}`}
+                                className={`px-3 py-1.5 rounded-lg text-sm ${hours === r.hours ? "bg-paper shadow-sm" : "text-text/60"}`}
                             >
                                 {r.label}
                             </button>
                         ))}
                     </div>
-                    <button onClick={() => q.refetch()} aria-label="Refresh" className="h-9 w-9 flex items-center justify-center rounded border border-text/10">
+                    <button onClick={() => q.refetch()} aria-label="Refresh" className="h-9 w-9 flex items-center justify-center rounded-lg bg-text/[0.04]">
                         <ArrowsClockwiseIcon size={16} className={q.isFetching ? "animate-spin" : ""} />
                     </button>
                 </div>
             </div>
 
-            {q.isError && (
-                <div className="rounded-lg border border-danger/20 bg-danger/5 p-4 text-sm text-danger">{(q.error as Error).message}</div>
-            )}
 
             {a && !a.online && (
-                <div className="rounded-lg border border-text/10 bg-pale/50 p-4 text-sm text-text/70">
+                <div className="rounded-lg bg-pale/50 p-4 text-sm text-text/70">
                     {a.connected
                         ? "The backend can't reach this router right now, so live sessions are unavailable."
                         : "This router isn't connected yet, so there are no live sessions."}{" "}
@@ -83,16 +85,16 @@ export default function UsageAnalytics() {
                 <div className="flex flex-wrap gap-3">{[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[160px]" />)}</div>
             ) : (
                 <div className="flex flex-wrap gap-3">
-                    <StatCard icon={<CloudArrowDownIcon size={18} weight="fill" />} label="Downloaded" title={formatBytes(a?.totalDownload ?? 0)} caption={`By hotspot users, last ${hours}h`} />
-                    <StatCard icon={<CloudArrowUpIcon size={18} weight="fill" />} label="Uploaded" title={formatBytes(a?.totalUpload ?? 0)} caption={`By hotspot users, last ${hours}h`} />
-                    <StatCard icon={<UsersIcon size={18} weight="fill" />} label="Peak users" title={String(a?.peakUsers ?? 0)} caption="Most online at once" />
-                    <StatCard icon={<TicketIcon size={18} weight="fill" />} label="New logins" title={String(a?.firstLogins ?? 0)} caption="Vouchers used for the first time" />
-                    <StatCard icon={<PulseIcon size={18} weight="fill" />} label="Avg CPU" title={`${Math.round(a?.avgCpu ?? 0)}%`} caption="Router load" />
+                    <StatCard icon={<CloudArrowDownIcon size={18} weight="fill" />} to="/admin/router" label="Downloaded" title={formatBytes(a?.totalDownload ?? 0)} caption={`By hotspot users, last ${hours}h`} />
+                    <StatCard icon={<CloudArrowUpIcon size={18} weight="fill" />} to="/admin/router" label="Uploaded" title={formatBytes(a?.totalUpload ?? 0)} caption={`By hotspot users, last ${hours}h`} />
+                    <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/router" label="Peak users" title={String(a?.peakUsers ?? 0)} caption="Most online at once" />
+                    <StatCard icon={<TicketIcon size={18} weight="fill" />} to="/admin/support" label="New logins" title={String(a?.firstLogins ?? 0)} caption="Vouchers used for the first time" />
+                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/router" label="Avg CPU" title={`${Math.round(a?.avgCpu ?? 0)}%`} caption="Router load" />
                 </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-lg border border-text/10 p-4">
+                <div className="rounded-lg p-4 bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Data per hour</p>
                     {hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
@@ -100,8 +102,8 @@ export default function UsageAnalytics() {
                                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={16} />
                                 <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} tickFormatter={v => formatBytes(v)} width={72} />
                                 <Tooltip cursor={false} {...tooltip} labelFormatter={(_, p) => p?.[0]?.payload?.time ?? ""} formatter={(v, n) => [formatBytes(Number(v)), String(n)]} />
-                                <Bar dataKey="download" stackId="t" fill="#F97316" name="Download" />
-                                <Bar dataKey="upload" stackId="t" fill="#A855F7" name="Upload" radius={[3, 3, 0, 0]} />
+                                <Bar dataKey="download" stackId="t" fill="var(--chart-4)" maxBarSize={40} name="Download" />
+                                <Bar dataKey="upload" stackId="t" fill="var(--chart-3)" maxBarSize={40} name="Upload" radius={[3, 3, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     ) : (
@@ -110,26 +112,26 @@ export default function UsageAnalytics() {
                         </p>
                     )}
                     <div className="flex justify-center gap-6 pt-2 text-xs text-text/70">
-                        <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[#F97316]" />Download</span>
-                        <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[#A855F7]" />Upload</span>
+                        <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-4)]" />Download</span>
+                        <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-3)]" />Upload</span>
                     </div>
                 </div>
 
-                <div className="rounded-lg border border-text/10 p-4">
+                <div className="rounded-lg p-4 bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Peak users per hour</p>
                     {hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
                             <AreaChart data={series}>
                                 <defs>
                                     <linearGradient id="peakUsers" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#EC4899" stopOpacity={0.3} />
-                                        <stop offset="95%" stopColor="#EC4899" stopOpacity={0.02} />
+                                        <stop offset="5%" stopColor="var(--chart-5)" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.02} />
                                     </linearGradient>
                                 </defs>
                                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={16} />
                                 <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
                                 <Tooltip cursor={false} {...tooltip} labelFormatter={(_, p) => p?.[0]?.payload?.time ?? ""} formatter={v => [Number(v), "Peak users"]} />
-                                <Area type="monotone" dataKey="peakUsers" stroke="#EC4899" strokeWidth={2} fill="url(#peakUsers)" />
+                                <Area type="monotone" dataKey="peakUsers" stroke="var(--chart-5)" strokeWidth={2} fill="url(#peakUsers)" />
                             </AreaChart>
                         </ResponsiveContainer>
                     ) : (
@@ -139,7 +141,7 @@ export default function UsageAnalytics() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="rounded-lg border border-text/10 p-4">
+                <div className="rounded-lg p-4 bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">New logins by package</p>
                     {a?.packages.length ? (
                         <ul className="flex flex-col gap-3">
@@ -151,8 +153,8 @@ export default function UsageAnalytics() {
                                             <span className="truncate">{p.package}</span>
                                             <span className="text-text/60">{p.logins}</span>
                                         </div>
-                                        <div className="h-2 rounded bg-pale overflow-hidden">
-                                            <div className="h-full bg-primary rounded" style={{ width: `${pct}%` }} />
+                                        <div className="h-2 rounded-lg bg-pale overflow-hidden">
+                                            <div className="h-full bg-primary rounded-lg" style={{ width: `${pct}%` }} />
                                         </div>
                                     </li>
                                 )
@@ -163,14 +165,28 @@ export default function UsageAnalytics() {
                     )}
                 </div>
 
-                <div className="rounded-lg border border-text/10 lg:col-span-2">
-                    <div className="flex items-center justify-between px-4 py-3 border-b border-text/10">
+                <div className="rounded-lg lg:col-span-2 bg-text/[0.04]">
+                    <div className="flex items-center justify-between px-4 py-3">
                         <p className="text-sm font-medium">Live sessions · top data users</p>
                         <span className="text-xs text-text/40">{a?.online ? `${a.sessions.length} online` : "unavailable"}</span>
                     </div>
-                    {a?.sessionsError && <p className="px-4 py-3 text-sm text-danger">Couldn't read sessions: {a.sessionsError}</p>}
-                    {a?.sessions.length ? (
-                        <div className="overflow-x-auto">
+                    {a?.sessions.length ? (<>
+                        <ul className="md:hidden divide-y divide-text/5">
+                            {a.sessions.map(s => (
+                                <li key={`${s.user}-${s.macAddress}`} className="px-4 py-3 flex flex-col gap-1">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="font-mono font-medium truncate">{s.user}</span>
+                                        <span className="text-xs text-text/50 whitespace-nowrap">{s.uptime}</span>
+                                    </div>
+                                    <p className="text-xs text-text/50 truncate">{s.package || "—"} · {s.address}</p>
+                                    <p className="text-xs">
+                                        <span className="text-[var(--chart-4)]">↓ {formatBytes(s.download)}</span>
+                                        <span className="ml-3 text-[var(--chart-3)]">↑ {formatBytes(s.upload)}</span>
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-sm">
                                 <thead className="text-left text-xs text-text/40">
                                     <tr>
@@ -184,7 +200,7 @@ export default function UsageAnalytics() {
                                 </thead>
                                 <tbody>
                                     {a.sessions.map(s => (
-                                        <tr key={`${s.user}-${s.macAddress}`} className="border-t border-text/5">
+                                        <tr key={`${s.user}-${s.macAddress}`} className="transition-colors hover:bg-text/[0.04]">
                                             <td className="px-4 py-2.5 font-mono">{s.user}</td>
                                             <td className="px-4 py-2.5">{s.package || "—"}</td>
                                             <td className="px-4 py-2.5 text-text/60 whitespace-nowrap">{s.address} · {s.macAddress}</td>
@@ -196,7 +212,7 @@ export default function UsageAnalytics() {
                                 </tbody>
                             </table>
                         </div>
-                    ) : (
+                    </>) : (
                         !a?.sessionsError && a?.online && <p className="py-10 text-center text-sm text-text/40">Nobody is logged into the hotspot right now.</p>
                     )}
                 </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
+import Dropdown from "../components/Dropdown"
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -20,7 +21,7 @@ export interface RouterFormModalProps {
 const BRANDS = ["MikroTik", "Ubiquiti", "Cisco", "TP-Link", "Other"] as const
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const inputClass = "bg-transparent outline-none w-full h-full px-4"
 
 const TextField = ({ label, value, onChange, placeholder }: {
@@ -62,14 +63,14 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70">
+                    <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]">
                         Cancel
                     </button>
                     <button
                         type="button"
                         disabled={saving || form.name.trim().length < 3}
                         onClick={() => onSubmit({ ...form, name: form.name.trim() })}
-                        className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-60"
+                        className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-60"
                     >
                         {saving ? "Saving…" : "Save changes"}
                     </button>
@@ -86,16 +87,7 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
 
                 <div className="flex flex-col sm:flex-row gap-3">
                     <div className="flex-1 min-w-0">
-                        <label className={labelClass}>Brand</label>
-                        <div className={fieldWrapClass}>
-                            <select
-                                className={inputClass + " cursor-pointer"}
-                                value={form.brand}
-                                onChange={e => update("brand", e.target.value)}
-                            >
-                                {BRANDS.map(b => <option key={b} value={b}>{b}</option>)}
-                            </select>
-                        </div>
+                        <Dropdown label="Brand" value={form.brand} options={BRANDS} onChange={v => update("brand", v)} />
                     </div>
                     <TextField label="Model" value={form.model} onChange={v => update("model", v)} placeholder="e.g. hAP ax²" />
                 </div>
@@ -105,14 +97,14 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 <div>
                     <label className={labelClass}>Notes</label>
                     <textarea
-                        className="bg-pale rounded w-full min-h-24 p-4 outline-none focus:ring-2 focus:ring-primary/30"
+                        className="bg-field rounded-lg w-full min-h-24 p-4 outline-none focus:ring-2 focus:ring-primary/30"
                         value={form.notes}
                         onChange={e => update("notes", e.target.value)}
                         placeholder="Anything the team should know about this site"
                     />
                 </div>
 
-                <div className="flex items-center justify-between bg-pale rounded h-14 px-4">
+                <div className="flex items-center justify-between bg-pale rounded-lg h-14 px-4">
                     <div>
                         <p className="text-sm font-medium">Active</p>
                         <p className="text-xs text-text/40">Inactive routers keep their history but stop taking new vouchers</p>

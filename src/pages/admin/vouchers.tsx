@@ -21,6 +21,7 @@ import VoucherPreviewModal from "../../components/VoucherPreviewModal"
 import { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
 import Modal from "../../components/Modal"
 import Dropdown from "../../components/Dropdown"
+import { notifyError, notifySuccess, pretty } from "../../utils/notify"
 
 // --- Entity Type ---
 export interface Voucher extends Base {
@@ -115,16 +116,15 @@ const tabToFilters = (tab: Tab): FilterColumn[] => {
 }
 
 // --- Shared Chart Constants ---
-const CHART_INK = "#1e8c78"
-const PIE_COLORS_OPACITY = [0.8, 0.4, 0.2]
+const PIE_COLORS = ["var(--chart-1)", "var(--chart-7)", "var(--chart-5)"]
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const StatusPill = ({ status }: { status: string }) => (
-    <span className="inline-flex items-center px-3 py-1 rounded-full bg-paper text-text text-xs font-medium border border-text/10">
+    <span className="inline-flex items-center px-3 py-1 rounded-lg bg-text/[0.06] text-text text-xs font-medium">
         {status}
     </span>
 )
@@ -133,7 +133,7 @@ const StatusPill = ({ status }: { status: string }) => (
 // value in a monospace font — used for the voucher code/username, which is
 // the one field where character-for-character legibility matters.
 const DetailRow = ({ label, value, mono = false }: { label: string; value: React.ReactNode; mono?: boolean }) => (
-    <div className="flex items-start justify-between gap-2 py-3 border-b border-text/5 last:border-b-0">
+    <div className="flex items-start justify-between gap-2 py-3 last:border-b-0">
         <span className="text-sm text-text/50 shrink-0">{label}</span>
         <span className={`text-sm text-right break-words min-w-0 ${mono ? "font-mono" : ""}`}>{value}</span>
     </div>
@@ -143,7 +143,6 @@ export default function Vouchers() {
     const [vouchers, setVouchers] = useState<Voucher[]>([])
     const [totalVouchers, setTotalVouchers] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
     const [submitting, setSubmitting] = useState(false)
 
     const [search, setSearch] = useState("")
@@ -182,7 +181,6 @@ export default function Vouchers() {
     const [selectedNote, setSelectedNote] = useState("")
     const [batches, setBatches] = useState<VoucherBatch[]>([])
     const [batchesLoading, setBatchesLoading] = useState(false)
-    const [batchesError, setBatchesError] = useState<string | null>(null)
     const [loadingBatch, setLoadingBatch] = useState(false)
 
     const metaFromVouchers = (vouchers: Voucher[]): VoucherPdfMeta => {
@@ -200,16 +198,14 @@ export default function Vouchers() {
 
     const loadBatches = async () => {
         setBatchesLoading(true)
-        setBatchesError(null)
         try {
             const res = await Get<VoucherBatchesResponse>("vouchers/batches")
             if (res.status >= 400) {
-                setBatchesError(res.msg)
             } else {
                 setBatches(res.data.batches ?? [])
             }
-        } catch (err) {
-            setBatchesError(err instanceof Error ? err.message : "failed to load batches")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setBatchesLoading(false)
         }
@@ -217,7 +213,6 @@ export default function Vouchers() {
 
     const openNoteModal = () => {
         setSelectedNote("")
-        setBatchesError(null)
         setNoteModalOpen(true)
         loadBatches()
     }
@@ -230,22 +225,20 @@ export default function Vouchers() {
         if (!selectedNote) return
 
         setLoadingBatch(true)
-        setBatchesError(null)
         try {
             const res = await Get<VoucherListResponse>(`vouchers/batches/${encodeURIComponent(selectedNote)}`)
             if (res.status >= 400) {
-                setBatchesError(res.msg)
                 return
             }
             const batchVouchers = res.data.vouchers ?? []
             if (batchVouchers.length === 0) {
-                setBatchesError("no vouchers found for this note")
+                notifyError("No vouchers found for this note")
                 return
             }
             setPreviewBatch({ vouchers: batchVouchers, meta: metaFromVouchers(batchVouchers) })
             setNoteModalOpen(false)
-        } catch (err) {
-            setBatchesError(err instanceof Error ? err.message : "failed to load batch")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoadingBatch(false)
         }
@@ -265,7 +258,6 @@ export default function Vouchers() {
 
     const loadVouchers = async () => {
         setLoading(true)
-        setError(null)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -279,14 +271,12 @@ export default function Vouchers() {
             }
 
             const res = await Post<VoucherListResponse, APIRequest>("vouchers/list", body)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
                 setVouchers(res.data.vouchers ?? [])
                 setTotalVouchers(res.pagination?.total ?? 0)
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to load vouchers")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoading(false)
         }
@@ -322,13 +312,13 @@ export default function Vouchers() {
 
     const handleSubmit = async (values: VoucherFormValues) => {
         setSubmitting(true)
-        setError(null)
         try {
             if (editingVoucher) {
                 const res = await Put<Voucher, VoucherFormValues>(`vouchers/${editingVoucher.ID}`, values)
                 if (res.status >= 400) {
-                    setError(res.msg)
                     return
+                } else {
+                    notifySuccess(pretty(res.msg))
                 }
                 setVouchers(prev => prev.map(v => (v.ID === editingVoucher.ID ? res.data : v)))
                 setModalOpen(false)
@@ -338,8 +328,9 @@ export default function Vouchers() {
                 // the preview modal always has an array to render.
                 const res = await Post<Voucher | VoucherListResponse, VoucherFormValues>("vouchers", values)
                 if (res.status >= 400) {
-                    setError(res.msg)
                     return
+                } else {
+                    notifySuccess(pretty(res.msg))
                 }
                 const created: Voucher[] = "vouchers" in res.data ? res.data.vouchers : [res.data]
                 setModalOpen(false)
@@ -352,8 +343,8 @@ export default function Vouchers() {
                 await loadVouchers()
                 await loadStats()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to save voucher")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setSubmitting(false)
         }
@@ -365,13 +356,12 @@ export default function Vouchers() {
         try {
             const res = await DeleteReq<null>(`vouchers/${voucher.ID}`)
             if (res.status >= 400) {
-                setError(res.msg)
                 setVouchers(prevVouchers)
             } else {
+                notifySuccess(pretty(res.msg))
                 await loadVouchers()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to delete voucher")
+        } catch {
             setVouchers(prevVouchers)
         }
     }
@@ -383,13 +373,12 @@ export default function Vouchers() {
         try {
             const res = await Post<null, { ids: number[] }>("vouchers/bulk-delete", { ids: ids as number[] })
             if (res.status >= 400) {
-                setError(res.msg)
                 setVouchers(prevVouchers)
             } else {
+                notifySuccess(pretty(res.msg))
                 await loadVouchers()
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to delete vouchers")
+        } catch {
             setVouchers(prevVouchers)
         } finally {
             setSelectedVouchers([])
@@ -440,41 +429,33 @@ export default function Vouchers() {
 
     return (
         <div className="flex flex-col gap-6 w-full pb-10">
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60">
-                        dismiss
-                    </button>
-                </div>
-            )}
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<Ticket size={18} weight="fill" />} label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
-                <StatCard icon={<CheckCircle size={18} weight="fill" />} label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
-                <StatCard icon={<XCircle size={18} weight="fill" />} label="Expired" title={String(stats.expired)} caption="Past expiry date" />
+                <StatCard icon={<Ticket size={18} weight="fill" />} to="/admin/sales" label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
+                <StatCard icon={<CheckCircle size={18} weight="fill" />} to="/admin/router" label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
+                <StatCard icon={<XCircle size={18} weight="fill" />} to="/admin/support" label="Expired" title={String(stats.expired)} caption="Past expiry date" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4  text-text">
-                <div className="flex-1 rounded-lg border border-text/10 p-4">
+                <div className="flex-1 rounded-lg p-4 bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Vouchers Generated (7d)</h3>
                     <ResponsiveContainer width={"100%"} height={200}>
                         <BarChart data={barData}>
                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                             <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                             <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Bar dataKey="created" fill={CHART_INK} fillOpacity={0.7} radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="created" fill="var(--chart-2)" maxBarSize={48} radius={[6, 6, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="w-full lg:w-1/3 rounded-lg border border-text/10 p-4">
+                <div className="w-full lg:w-1/3 rounded-lg p-4 bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Status Breakdown</h3>
                     <ResponsiveContainer width="100%" height={200}>
                         <PieChart>
                             <Tooltip cursor={false} {...chartTooltipStyle} />
                             <Pie data={pieData} innerRadius={60} outerRadius={80} paddingAngle={2} dataKey="value" stroke="none">
                                 {pieData.map((_, index) => (
-                                    <Cell key={`cell-${index}`} fill={CHART_INK} fillOpacity={PIE_COLORS_OPACITY[index % PIE_COLORS_OPACITY.length]} />
+                                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                                 ))}
                             </Pie>
                         </PieChart>
@@ -482,29 +463,29 @@ export default function Vouchers() {
                 </div>
             </div>
 
-            <div className="flex gap-6 border-b border-text/10 text-sm">
+            <div className="flex gap-6 text-sm">
                 {TABS.map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`pb-3 border-b-2 ${activeTab === tab ? "border-text font-medium" : "border-transparent text-text/60 hover:text-text"}`}
+                        className={`pb-3 border-b-2 ${activeTab === tab ? "font-medium" : "text-text/60 hover:text-text"}`}
                     >
                         {tab}
                     </button>
                 ))}
             </div>
 
-            <div className="py-4 border-b flex gap-3 border-text/10">
+            <div className="py-4 flex gap-3">
                 {selectedVouchers.length > 0 ? (
                     <div className="flex items-center justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">
                             {selectedVouchers.length} voucher{selectedVouchers.length > 1 ? "s" : ""} selected
                         </span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedVouchers([])} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-text/5">
+                            <button type="button" onClick={() => setSelectedVouchers([])} className="h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
                                 Cancel
                             </button>
-                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper">
+                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" />
                                 Delete selected
                             </button>
@@ -512,9 +493,9 @@ export default function Vouchers() {
                     </div>
                 ) : (
                     <div className="flex items-center justify-between w-full gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 flex-1 min-w-[300px]">
+                        <div className="flex items-center gap-3 flex-1 w-full sm:w-auto sm:min-w-[300px]">
                             <input
-                                className="bg-pale rounded h-12 p-4  outline-none flex-1 max-w-sm"
+                                className="bg-field rounded-lg h-12 p-4 outline-none flex-1 w-full sm:max-w-sm"
                                 placeholder="Search by username, note, ..."
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
@@ -522,15 +503,15 @@ export default function Vouchers() {
 
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                             <DatePicker start={startDate} setStart={setStartDate} end={endDate} setEnd={setEndDate} />
-                            <button type="button" onClick={() => { setEditingVoucher(null); setModalOpen(true) }} className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded  ">
+                            <button type="button" onClick={() => { setEditingVoucher(null); setModalOpen(true) }} className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg  ">
                                 <PlusIcon /> Generate
                             </button>
                             <button
                                 type="button"
                                 onClick={openNoteModal}
-                                className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded hover:bg-pale"
+                                className="flex items-center gap-2 px-5 h-12 rounded-lg hover:bg-pale bg-text/[0.04]"
                             >
                                 <DownloadSimple /> Download by Note
                             </button>
@@ -578,7 +559,7 @@ export default function Vouchers() {
                 actions={
                     detailsVoucher ? (
                         <div className="flex gap-3 justify-end w-full">
-                            <button type="button" onClick={() => setDetailsVoucher(null)} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                            <button type="button" onClick={() => setDetailsVoucher(null)} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                                 Close
                             </button>
                             <button
@@ -589,7 +570,7 @@ export default function Vouchers() {
                                     setEditingVoucher(voucher)
                                     setModalOpen(true)
                                 }}
-                                className="h-11 px-5 rounded bg-primary text-paper"
+                                className="h-11 px-5 rounded-lg bg-primary text-paper"
                             >
                                 Edit
                             </button>
@@ -599,7 +580,7 @@ export default function Vouchers() {
             >
                 {detailsVoucher && (
                     <div className="flex flex-col gap-1 p-1">
-                        <div className="flex items-center justify-between pb-4 mb-2 border-b border-text/10">
+                        <div className="flex items-center justify-between pb-4 mb-2">
                             <div>
                                 <h3 className="text-base font-medium font-mono">{detailsVoucher.username}</h3>
                                 <p className="text-xs text-text/40 mt-1">Voucher details</p>
@@ -629,14 +610,14 @@ export default function Vouchers() {
                 className="w-full max-w-md"
                 actions={
                     <div className="flex gap-3 justify-end w-full">
-                        <button type="button" onClick={() => setNoteModalOpen(false)} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                        <button type="button" onClick={() => setNoteModalOpen(false)} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                             Cancel
                         </button>
                         <button
                             type="button"
                             onClick={confirmNoteSelection}
                             disabled={!selectedNote || loadingBatch}
-                            className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50"
+                            className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                         >
                             {loadingBatch ? "Loading…" : "View & Download"}
                         </button>
@@ -650,7 +631,7 @@ export default function Vouchers() {
                         <p className="text-sm text-text/40">Loading notes…</p>
                     )}
 
-                    {!batchesLoading && batches.length === 0 && !batchesError && (
+                    {!batchesLoading && batches.length === 0 && (
                         <p className="text-sm text-text/40">No notes found.</p>
                     )}
 
@@ -675,9 +656,6 @@ export default function Vouchers() {
                         </>
                     )}
 
-                    {batchesError && (
-                        <p className="text-sm text-danger">{batchesError}</p>
-                    )}
                 </div>
             </Modal>
 

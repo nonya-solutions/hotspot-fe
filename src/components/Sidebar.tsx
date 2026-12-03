@@ -68,7 +68,7 @@ const Link = (l: LinkProps) => {
         <>
             <div
                 onClick={handlePress}
-                className={`justify-between flex cursor-pointer items-center gap-3 hover:bg-pale h-12 px-4 rounded-lg ${isActive ? "bg-primary/5 text-primary" : ""}`}
+                className={`justify-between flex cursor-pointer items-center gap-3 h-11 px-3.5 rounded-lg transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-text/75 hover:bg-text/[0.05] hover:text-text"}`}
             >
                 <div className="flex items-center gap-3">
                     {l.icon}
@@ -104,7 +104,7 @@ interface SidebarProps {
 
 const Sidebar = ({ onNavigate }: SidebarProps) => {
     return (
-        <div className="p-4 w-full">
+        <div className="p-3 w-full">
             <List
                 className="flex flex-col gap-1"
                 items={links}

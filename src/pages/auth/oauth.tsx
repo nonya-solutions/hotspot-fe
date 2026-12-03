@@ -56,7 +56,7 @@ const GoogleCallback = () => {
 
                 // useAuthStore.getState().setToken(res.data.token)
                 setAuth(res.data.token, res.data?.user)
-                navigate("/")
+                navigate("/app")
             })
             .catch(() => {
                 setError("Something went wrong. Please try again.")

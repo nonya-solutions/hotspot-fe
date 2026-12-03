@@ -16,7 +16,7 @@ export interface Role extends Base {
 
 // const chartTooltipStyle = {
 //     contentStyle: { background: "transparent", border: "none", padding: 0 },
-//     wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg",
+//     wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 // }
 
 const Roles = () => {
@@ -85,14 +85,14 @@ const Roles = () => {
             </div>
 
             {/* <div className="flex flex-wrap gap-3">
-                <StatCard icon={<UsersIcon size={16} weight="fill" />} label="Total roles" title={String(stats.total)} />
+                <StatCard icon={<UsersIcon size={16} weight="fill" />} to="/admin/users" label="Total roles" title={String(stats.total)} />
                 <StatCard icon={<ShieldCheckIcon size={16} weight="fill" />} label="System roles" title={String(stats.system)} caption="Built-in, non-deletable" />
-                <StatCard icon={<KeyIcon size={16} weight="fill" />} label="Custom roles" title={String(stats.custom)} />
+                <StatCard icon={<KeyIcon size={16} weight="fill" />} to="/admin/users" label="Custom roles" title={String(stats.custom)} />
                 <StatCard icon={<KeyIcon size={16} weight="fill" />} label="Avg. permissions" title={String(stats.avgPermissions)} caption="Per role" />
             </div> */}
 
             {/* <div className="flex flex-col lg:flex-row gap-4"> */}
-            {/* <div className="rounded-lg border border-text/10 p-4 flex-1 text-text">
+            {/* <div className="rounded-lg p-4 flex-1 text-text bg-text/[0.04]">
                     <p className="text-sm text-text/60 mb-2">Permissions granted by resource</p>
                     <ResponsiveContainer width="100%" height={200}>
                         <BarChart data={permissionsByResource}>
@@ -104,7 +104,7 @@ const Roles = () => {
                     </ResponsiveContainer>
                 </div> */}
 
-            {/* <div className="rounded-lg border border-text/10 p-4 w-full lg:w-64 text-text">
+            {/* <div className="rounded-lg p-4 w-full lg:w-64 text-text bg-text/[0.04]">
                     <p className="text-sm text-text/60 mb-2">System vs custom</p>
                     <ResponsiveContainer width="100%" height={200}>
                         <PieChart>
@@ -119,9 +119,9 @@ const Roles = () => {
                 </div> */}
             {/* </div> */}
 
-            <div className="py-4 border-b flex gap-3 border-text/10">
+            <div className="py-4 flex gap-3">
                 <input
-                    className="bg-pale flex-1 rounded h-12 p-4 outline-none"
+                    className="bg-field flex-1 min-w-0 rounded-lg h-12 p-4 outline-none"
                     placeholder="Filter roles..."
                     value={search}
                     onChange={e => setSearch(e.target.value)}

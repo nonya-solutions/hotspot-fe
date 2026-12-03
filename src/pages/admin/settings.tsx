@@ -12,7 +12,10 @@ import {
     NetworkIcon,
 } from "@phosphor-icons/react"
 import Switch from "../../components/Switch"
+import { useUiPrefs } from "../../store/ui"
+import { bandRange, parseBands } from "../../utils/fees"
 import { Get, Put } from "../../api/index"
+import { notifySuccess, pretty } from "../../utils/notify"
 
 type TabKey = "general" | "routers" | "sms" | "advanced"
 
@@ -30,11 +33,11 @@ const TABS: TabDef[] = [
 ]
 
 const SectionCard = ({ children }: { children: React.ReactNode }) => (
-    <div className="rounded-lg border border-text/10 p-5 flex flex-col gap-4">{children}</div>
+    <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">{children}</div>
 )
 
 const Pill = ({ label, icon }: { label: string; icon?: React.ReactNode }) => (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pale text-sm font-medium">
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-pale text-sm font-medium">
         {icon}{label}
     </span>
 )
@@ -51,6 +54,7 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
     }, [settings])
 
     return (
+        <div className="flex flex-col gap-4">
         <SectionCard>
             <div>
                 <h3 className="font-semibold">Business details</h3>
@@ -58,7 +62,7 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
             </div>
             <div className="flex flex-col gap-1">
                 <label className="text-sm text-text/60">Business name</label>
-                <div className="bg-pale rounded h-12 flex items-center px-4">
+                <div className="bg-field rounded-lg h-12 flex items-center px-4 focus-within:ring-2 focus-within:ring-primary/30">
                     <input
                         className="bg-transparent outline-none w-full h-full text-sm"
                         value={businessName}
@@ -69,7 +73,7 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
             </div>
             <div className="flex flex-col gap-1">
                 <label className="text-sm text-text/60">Timezone</label>
-                <div className="bg-pale rounded h-12 flex items-center px-4 text-sm text-text/70">
+                <div className="bg-pale rounded-lg h-12 flex items-center px-4 text-sm text-text/70">
                     {settings["general.timezone"] ?? "Africa/Kampala"}
                 </div>
             </div>
@@ -77,11 +81,33 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
                 <button
                     type="button"
                     onClick={() => { save("general.businessName", businessName); setDirty(false) }}
-                    className="self-end h-10 px-5 rounded bg-primary text-paper text-sm"
+                    className="self-end h-10 px-5 rounded-lg bg-primary text-paper text-sm"
                 >
                     Save
                 </button>
             )}
+        </SectionCard>
+        <InterfaceCard />
+        </div>
+    )
+}
+
+// Per-device interface preferences.
+const InterfaceCard = () => {
+    const { animations, setAnimations } = useUiPrefs()
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Interface</h3>
+                <p className="text-sm text-text/50">How the app looks and moves on this device.</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-lg bg-text/[0.04] px-4 py-3">
+                <div>
+                    <p className="text-sm font-medium">Animations</p>
+                    <p className="text-xs text-text/50">Page transitions, soft reveals and hover motion. Turn off for a calmer, instant interface.</p>
+                </div>
+                <Switch checked={animations} onChange={setAnimations} aria-label="Animations" />
+            </div>
         </SectionCard>
     )
 }
@@ -133,7 +159,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                     <h3 className="font-semibold">Event Notifications</h3>
                     <p className="text-sm text-text/40">Configure which events trigger an SMS to your clients.</p>
                 </div>
-                <div className="flex items-center justify-between border-t border-text/10 pt-4">
+                <div className="flex items-center justify-between pt-4">
                     <div className="flex items-start gap-3">
                         <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
                         <div>
@@ -146,7 +172,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         onChange={v => save("sms.agentSales", String(v))}
                     />
                 </div>
-                <div className="flex items-center justify-between border-t border-text/10 pt-4">
+                <div className="flex items-center justify-between pt-4">
                     <div className="flex items-start gap-3">
                         <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
                         <div>
@@ -159,7 +185,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         onChange={v => save("sms.realtimePurchases", String(v))}
                     />
                 </div>
-                <div className="flex items-center justify-between border-t border-text/10 pt-4 gap-4">
+                <div className="flex items-center justify-between pt-4 gap-4">
                     <div className="flex items-start gap-3">
                         <span className="text-text/50 mt-0.5">🕐</span>
                         <div>
@@ -168,7 +194,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                        <div className="bg-pale rounded h-11 flex items-center px-3 gap-2 text-sm">
+                        <div className="bg-field rounded-lg h-11 flex items-center px-3 gap-2 text-sm focus-within:ring-2 focus-within:ring-primary/30">
                             <span className="text-text/40">In</span>
                             <input
                                 type="text"
@@ -181,7 +207,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         <button
                             type="button"
                             onClick={() => save("sms.loginReminderMinutes", reminderMinutes)}
-                            className="h-11 px-5 rounded bg-primary text-paper text-sm"
+                            className="h-11 px-5 rounded-lg bg-primary text-paper text-sm"
                         >
                             Save
                         </button>
@@ -249,10 +275,10 @@ const InstallCommandCard = () => {
                         <code className="break-all">{revealed ? cmd : masked}</code>
                     </div>
                     <div className="flex gap-3">
-                        <button type="button" onClick={handleCopy} className="flex items-center gap-2 h-10 px-4 rounded border border-text/10 text-sm">
+                        <button type="button" onClick={handleCopy} className="flex items-center gap-2 h-10 px-4 rounded-lg text-sm bg-text/[0.04]">
                             <CopyIcon size={14} />{copied ? "Copied" : "Copy"}
                         </button>
-                        <button type="button" onClick={() => setRevealed(r => !r)} className="flex items-center gap-2 h-10 px-4 rounded border border-text/10 text-sm">
+                        <button type="button" onClick={() => setRevealed(r => !r)} className="flex items-center gap-2 h-10 px-4 rounded-lg text-sm bg-text/[0.04]">
                             <EyeIcon size={14} />{revealed ? "Hide" : "Show"}
                         </button>
                     </div>
@@ -276,7 +302,7 @@ const WinboxCommandCard = () => {
                 </p>
             </div>
             <div>
-                <button type="button" onClick={() => navigate("/admin/remote")} className="h-10 px-4 rounded border border-text/10 text-sm">
+                <button type="button" onClick={() => navigate("/admin/remote")} className="h-10 px-4 rounded-lg text-sm bg-text/[0.04]">
                     Open Remote Access
                 </button>
             </div>
@@ -284,34 +310,47 @@ const WinboxCommandCard = () => {
     )
 }
 
-const CommissionCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
-    const [value, setValue] = useState(settings["payments.commissionPercent"] ?? "10")
-    useEffect(() => setValue(settings["payments.commissionPercent"] ?? "10"), [settings])
-    const commit = () => {
-        const n = Math.min(100, Math.max(0, Math.round(Number(value) || 0)))
-        setValue(String(n))
-        if (String(n) !== (settings["payments.commissionPercent"] ?? "10")) save("payments.commissionPercent", String(n))
-    }
+// Commission and fees are platform policy, set by the super admin. The
+// tenant sees what applies to them but cannot change it.
+const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) => {
+    const ugx = (v?: string) => `UGX ${Number(v || 0).toLocaleString()}`
+    const mmFee = settings["disbursements.mobileMoneyFeePercent"]
+    const rows: [string, string][] = [
+        ["Platform commission", `${settings["payments.commissionPercent"] ?? "10"}% of each sale`],
+        ["SMS rate", `${ugx(settings["sms.ratePerMessage"] ?? "35")} per message`],
+        ["Mobile Money payout fee", mmFee ? `${mmFee}% of the amount` : `${bandRange(settings["disbursements.mobileMoneyFeeBands"]) || "By amount"}, by amount (MTN tariff)`],
+        ["Bank transfer payout fee", ugx(settings["disbursements.bankTransferFee"] ?? "5000")],
+        ["Minimum payout", ugx(settings["disbursements.minimumAmount"] ?? "1000")],
+        ["Maximum payout", ugx(settings["disbursements.maximumAmount"] ?? "10000000")],
+    ]
+    const bands = mmFee ? [] : parseBands(settings["disbursements.mobileMoneyFeeBands"])
     return (
         <SectionCard>
             <div>
-                <h3 className="font-semibold">Platform commission</h3>
-                <p className="text-sm text-text/40">Share of each sale kept as commission. The dashboard shows the rest as net proceeds.</p>
+                <h3 className="font-semibold">Platform fees</h3>
+                <p className="text-sm text-text/40">Set by the platform administrator. Your dashboard shows sales net of commission.</p>
             </div>
-            <div className="flex items-center gap-2">
-                <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={value}
-                    onChange={e => setValue(e.target.value)}
-                    onBlur={commit}
-                    onKeyDown={e => e.key === "Enter" && commit()}
-                    className="h-10 w-24 px-3 rounded border border-text/10 bg-transparent"
-                    aria-label="Commission percent"
-                />
-                <span className="text-sm text-text/60">%</span>
+            <div className="divide-y divide-text/5 -my-2">
+                {rows.map(([k, v]) => (
+                    <div key={k} className="flex items-center justify-between gap-4 py-2 text-sm">
+                        <span className="text-text/60">{k}</span>
+                        <span className="font-medium text-right">{v}</span>
+                    </div>
+                ))}
             </div>
+            {bands.length > 0 && (
+                <details className="rounded-lg bg-text/[0.04] px-4 py-3 text-sm">
+                    <summary className="cursor-pointer select-none text-text/70">Mobile Money fee by amount</summary>
+                    <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 tabular-nums">
+                        {bands.map(b => (
+                            <div key={b.min} className="contents">
+                                <span className="text-text/60">{b.min.toLocaleString()} – {b.max.toLocaleString()}</span>
+                                <span className="text-right font-medium">UGX {b.fee.toLocaleString()}</span>
+                            </div>
+                        ))}
+                    </div>
+                </details>
+            )}
         </SectionCard>
     )
 }
@@ -328,7 +367,7 @@ const AdvancedTab = ({ settings, save }: { settings: Record<string, string>; sav
                 onChange={v => save("advanced.autoProvision", String(v))}
             />
         </SectionCard>
-        <CommissionCard settings={settings} save={save} />
+        <PlatformFeesCard settings={settings} />
         <InstallCommandCard />
         <WinboxCommandCard />
     </div>
@@ -340,16 +379,16 @@ const Settings = () => {
     const [activeTab, setActiveTab] = useState<TabKey>("general")
     const [settings, setSettings] = useState<Record<string, string>>({})
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
         setLoading(true)
-        Get<{ settings: Record<string, string> }>("settings")
+        Get<{ settings: Record<string, string>; platform?: Record<string, string> }>("settings")
             .then(res => {
-                if (res.status < 400) setSettings(res.data.settings ?? {})
-                else setError(res.msg)
+                // Platform values (commission, SMS rate, payout fees) are
+                // read-only and use their own keys, so merging is safe.
+                if (res.status < 400) setSettings({ ...(res.data.settings ?? {}), ...(res.data.platform ?? {}) })
             })
-            .catch(err => setError(err instanceof Error ? err.message : "Failed to load settings"))
+            .catch(() => { /* already shown as a toast by the API client */ })
             .finally(() => setLoading(false))
     }, [])
 
@@ -357,9 +396,9 @@ const Settings = () => {
         setSettings(prev => ({ ...prev, [key]: value }))
         try {
             const res = await Put<null, { key: string; value: string }>("settings", { key, value })
-            if (res.status >= 400) setError(res.msg)
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to save setting")
+            if (res.status < 400) notifySuccess(pretty(res.msg, "Setting saved"))
+        } catch {
+            // already shown as a toast by the API client
         }
     }, [])
 
@@ -379,20 +418,14 @@ const Settings = () => {
                 <p className="text-sm text-text/40">Manage your platform configuration</p>
             </div>
 
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60">dismiss</button>
-                </div>
-            )}
 
-            <div className="flex gap-1 border-b border-text/10 overflow-x-auto">
+            <div className="flex gap-1 overflow-x-auto">
                 {TABS.map(tab => (
                     <button
                         key={tab.key}
                         type="button"
                         onClick={() => setActiveTab(tab.key)}
-                        className={`flex items-center gap-2 px-4 py-3 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${activeTab === tab.key ? "border-primary text-text" : "border-transparent text-text/40 hover:text-text/70"}`}
+                        className={`flex items-center gap-2 px-4 py-3 text-sm whitespace-nowrap border-b-2 -mb-px transition-colors ${activeTab === tab.key ? "text-text" : "text-text/40 hover:text-text/70"}`}
                     >
                         {tab.icon}{tab.label}
                     </button>

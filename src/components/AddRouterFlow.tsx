@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircleIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
-import { toast } from "react-toastify"
 import { routerApi, routerKeys, unwrap, useSwitchRouter } from "../api/routers"
+import { notifyError, notifySuccess } from "../utils/notify"
 
 const DEVICE_MODE_CMD = "/system device-mode update mode=advanced"
 
 const copy = async (text: string) => {
     try {
         await navigator.clipboard.writeText(text)
-        toast("Copied to clipboard")
+        notifySuccess("Copied to clipboard")
     } catch {
-        toast("Couldn't copy automatically — please copy it manually")
+        notifyError("Couldn't copy automatically — please copy it manually")
     }
 }
 
@@ -23,14 +23,14 @@ const CommandField = ({ label, value }: { label: string; value: string }) => (
                 readOnly
                 value={value}
                 placeholder={value ? undefined : "Not available yet"}
-                className="outline-0 px-4 h-12 border border-text/10 w-full rounded font-mono text-sm bg-transparent"
+                className="outline-0 px-4 h-12 w-full rounded-lg font-mono text-sm bg-field"
                 type="text"
             />
             <button
                 onClick={() => copy(value)}
                 disabled={!value}
                 type="button"
-                className="h-12 px-4 rounded bg-pale whitespace-nowrap disabled:opacity-50"
+                className="h-12 px-4 rounded-lg bg-pale whitespace-nowrap disabled:opacity-50"
             >
                 Copy
             </button>
@@ -83,7 +83,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
     useEffect(() => {
         if (step !== "connect" || !connected) return
         queryClient.invalidateQueries({ queryKey: ["routers"] })
-        toast(`${status.data?.routerName ?? "Router"} is connected`)
+        notifySuccess(`${status.data?.routerName ?? "Router"} is connected`)
         onConnected?.()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [connected, step])
@@ -102,15 +102,15 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
             ])
             switchRouter(data.id)
             queryClient.removeQueries({ queryKey: ["routers", "connect-status"] })
-            toast("Router created — now run the command on it")
+            notifySuccess("Router created — now run the command on it")
             setStep("connect")
         },
-        onError: (e: Error) => toast(e.message || "Couldn't create the router. Please try again."),
+        onError: (e: Error) => notifyError(e.message || "Couldn't create the router. Please try again."),
     })
 
     const submit = () => {
         if (name.trim().length < 3) {
-            toast("Please enter a router name with at least 3 characters")
+            notifyError("Please enter a router name with at least 3 characters")
             return
         }
         create.mutate()
@@ -131,7 +131,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         value={name}
                         onChange={(e) => setName(e.currentTarget.value)}
                         onKeyDown={(e) => e.key === "Enter" && submit()}
-                        className="outline-0 px-4 h-12 border border-text/10 w-full rounded bg-transparent"
+                        className="outline-0 px-4 h-12 w-full rounded-lg bg-field focus:ring-2 focus:ring-primary/30"
                         type="text"
                         placeholder="e.g. Kansanga Branch"
                     />
@@ -149,7 +149,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         </p>
                     </div>
 
-                    <div className="p-4 bg-pale/60 border border-text/10 rounded flex flex-col gap-2">
+                    <div className="p-4 bg-pale/60 rounded-lg flex flex-col gap-2">
                         <p className="text-sm text-text/60">
                             1. Enable advanced device mode (the router asks you to confirm by pressing its reset
                             button or power-cycling it).
@@ -157,7 +157,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         <CommandField label="Device mode" value={DEVICE_MODE_CMD} />
                     </div>
 
-                    <div className="p-4 bg-pale/60 border border-text/10 rounded flex flex-col gap-2">
+                    <div className="p-4 bg-pale/60 rounded-lg flex flex-col gap-2">
                         <p className="text-sm text-text/60">
                             2. Download and apply the configuration. It sets up the VPN, hotspot and firewall and
                             reports back here.
@@ -175,7 +175,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                                 type="button"
                                 onClick={() => status.refetch()}
                                 disabled={status.isFetching}
-                                className="h-10 px-4 rounded border border-text/10 disabled:opacity-60"
+                                className="h-10 px-4 rounded-lg disabled:opacity-60 bg-text/[0.04]"
                             >
                                 {status.isFetching ? "Checking…" : "I've run it — check now"}
                             </button>
@@ -187,9 +187,6 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                                 </span>
                                 Waiting for the router to connect… (checking every 5s)
                             </span>
-                        )}
-                        {status.isError && (
-                            <span className="text-danger">{(status.error as Error).message}</span>
                         )}
                     </div>
                 </div>

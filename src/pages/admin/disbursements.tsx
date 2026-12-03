@@ -19,6 +19,10 @@ import { useAuthStore } from "../../store/auth"
 import { exportToCSV } from "../../utils/export"
 import Skeleton from "../../components/Skeleton"
 import PaymentModal from "../../components/PaymentModal"
+import MoneyField from "../../components/MoneyField"
+import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
+import { formatPhoneNumber } from "react-phone-number-input"
+import { notifySuccess, pretty } from "../../utils/notify"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
 } from "recharts"
@@ -89,19 +93,19 @@ const tabToFilters = (tab: Tab): FilterColumn[] => {
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !border !border-text/10 !rounded-lg !text-xs !px-3 !py-2 !shadow-lg !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const StatusPill = ({ status }: { status: string }) => {
     if (status === "success") {
         return (
-            <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-500 text-paper text-xs font-medium">
+            <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-emerald-500 text-paper text-xs font-medium">
                 {status}
             </span>
         )
     }
     return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded bg-paper text-text text-xs font-medium border border-text/10">
+        <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-text/[0.06] text-text text-xs font-medium">
             {status}
         </span>
     )
@@ -114,7 +118,6 @@ export default function Disbursements() {
     const [disbursements, setDisbursements] = useState<Disbursement[]>([])
     const [totalDisbursements, setTotalDisbursements] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
     const [
         // submitting
         , setSubmitting] = useState(false)
@@ -159,7 +162,6 @@ export default function Disbursements() {
 
     const loadDisbursements = async () => {
         setLoading(true)
-        setError(null)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -173,14 +175,12 @@ export default function Disbursements() {
             }
 
             const res = await Post<DisbursementListResponse, APIRequest>("disbursements/list", body)
-            if (res.status >= 400) {
-                setError(res.msg)
-            } else {
+            if (res.status < 400) {
                 setDisbursements(res.data.disbursements ?? [])
                 setTotalDisbursements(res.pagination?.total ?? 0)
             }
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to load disbursements")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setLoading(false)
         }
@@ -210,7 +210,6 @@ export default function Disbursements() {
 
     const handleSubmit = async (values: DisbursementFormValues) => {
         setSubmitting(true)
-        setError(null)
         try {
             // Edit is not wired to a backend endpoint yet — CreateDisbursement
             // is the only route the backend exposes for writes (disbursements
@@ -218,20 +217,20 @@ export default function Disbursements() {
             // is no defined semantics yet for what "editing" a disbursement
             // that already moved money and posted a charge would mean).
             if (editingItem) {
-                setError("Editing disbursements is not yet supported")
                 return
             }
 
             const res = await Post<Disbursement, DisbursementFormValues>("disbursements", values)
             if (res.status >= 400) {
-                setError(res.msg)
                 return
-            }
+            } else {
+                    notifySuccess(pretty(res.msg))
+                }
             setModalOpen(false)
             await loadDisbursements()
             await loadStats()
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "failed to create disbursement")
+        } catch {
+            // already shown as a toast by the API client
         } finally {
             setSubmitting(false)
         }
@@ -263,11 +262,18 @@ export default function Disbursements() {
         phoneAccount: {
             label: "Destination",
             render: (_v, row) => (
-                <div className="flex flex-col justify-center">
-                    <span className="text-sm font-medium">{row.phoneAccount}</span>
-                    <span className="text-xs text-text/50">
-                        {row.destinationType === "Bank Transfer" ? row.bankName : "Mobile Money"}
-                    </span>
+                <div className="flex items-center gap-2.5 min-w-0">
+                    {row.destinationType === "Bank Transfer"
+                        ? <BankLogo name={row.bankName} size={28} />
+                        : <BankLogo institution={networkForPhone(row.phoneAccount) ?? NETWORKS[0]} size={28} />}
+                    <div className="flex flex-col justify-center min-w-0">
+                        <span className="text-sm font-medium truncate">
+                            {row.destinationType === "Bank Transfer" ? `•••• ${row.phoneAccount.slice(-4)}` : formatPhoneNumber(row.phoneAccount) || row.phoneAccount}
+                        </span>
+                        <span className="text-xs text-text/50 truncate">
+                            {row.destinationType === "Bank Transfer" ? row.bankName : networkForPhone(row.phoneAccount)?.name ?? "Mobile Money"}
+                        </span>
+                    </div>
                 </div>
             )
         },
@@ -290,57 +296,49 @@ export default function Disbursements() {
 
     return (
         <div className="flex flex-col gap-6 w-full pb-10">
-            {error && (
-                <div className="rounded bg-danger/10 text-danger text-sm px-4 py-3 flex items-center justify-between">
-                    <span>{error}</span>
-                    <button type="button" onClick={() => setError(null)} className="text-danger/60">
-                        dismiss
-                    </button>
-                </div>
-            )}
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<Money size={18} weight="fill" />} label="Total Volume" title={formatUGX(stats.totalVolume)} caption="This page" />
-                <StatCard icon={<CheckCircle size={18} weight="fill" />} label="Successful" title={String(stats.success)} caption="Completed (this page)" />
+                <StatCard icon={<Money size={18} weight="fill" />} to="/admin/transactions" label="Total Volume" title={formatUGX(stats.totalVolume)} caption="This page" />
+                <StatCard icon={<CheckCircle size={18} weight="fill" />} to="/admin/transactions" label="Successful" title={String(stats.success)} caption="Completed (this page)" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4 text-text">
-                <div className="flex-1 rounded-lg border border-text/10 p-4 min-h-[240px]">
+                <div className="flex-1 rounded-lg p-4 min-h-[240px] bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Volume (7d)</h3>
                     <ResponsiveContainer width="100%" height={240}>
                         <BarChart data={barData}>
                             <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                             <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
                             <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Bar dataKey="vol" fill="#10b981" fillOpacity={0.85} radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="vol" fill="var(--chart-8)" maxBarSize={40} radius={[6, 6, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
             </div>
 
-            <div className="flex gap-6 border-b border-text/10 text-sm">
+            <div className="flex gap-6 text-sm">
                 {TABS.map(tab => (
                     <button
                         key={tab}
                         onClick={() => setActiveTab(tab)}
-                        className={`pb-3 border-b-2 ${activeTab === tab ? "border-text font-medium" : "border-transparent text-text/60 hover:text-text"}`}
+                        className={`pb-3 border-b-2 ${activeTab === tab ? "font-medium" : "text-text/60 hover:text-text"}`}
                     >
                         {tab}
                     </button>
                 ))}
             </div>
 
-            <div className="py-4 flex gap-3 border-b border-text/10">
+            <div className="py-4 flex gap-3">
                 {selectedItems.length > 0 ? (
                     <div className="flex items-center justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">
                             {selectedItems.length} row(s) selected
                         </span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-text/5">
+                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
                                 Cancel
                             </button>
-                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded bg-danger text-paper">
+                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" />
                                 Delete selected
                             </button>
@@ -348,27 +346,27 @@ export default function Disbursements() {
                     </div>
                 ) : (
                     <div className="flex items-center justify-between w-full gap-3 flex-wrap">
-                        <div className="flex items-center gap-3 flex-1 min-w-[300px]">
+                        <div className="flex items-center gap-3 flex-1 w-full sm:w-auto sm:min-w-[300px]">
                             <input
-                                className="bg-pale rounded h-12 p-4 text-sm outline-none flex-1 max-w-sm"
+                                className="bg-field rounded-lg h-12 p-4 text-sm outline-none flex-1 w-full sm:max-w-sm"
                                 placeholder="Search by reason, memo, request ID..."
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                             />
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                             <DatePicker start={startDate} setStart={setStartDate} end={endDate} setEnd={setEndDate} />
-                            <button type="button" onClick={() => { setEditingItem(null); setModalOpen(true) }} className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale">
+                            <button type="button" onClick={() => { setEditingItem(null); setModalOpen(true) }} className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <PaperPlaneRight /> Disburse
                             </button>
-                            <button type="button" onClick={() => setTopupModalOpen(true)} className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale">
+                            <button type="button" onClick={() => setTopupModalOpen(true)} className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <Money /> Top up
                             </button>
-                            <button className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale">
+                            <button className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <Users /> Recipients
                             </button>
-                            <button type="button" onClick={() => exportToCSV(disbursements, "disbursements.csv")} className="flex items-center gap-2 px-5 h-12 border border-text/10 rounded text-sm hover:bg-pale">
+                            <button type="button" onClick={() => exportToCSV(disbursements, "disbursements.csv")} className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <DownloadSimple /> Export
                             </button>
                         </div>
@@ -403,7 +401,7 @@ export default function Disbursements() {
                 onClose={() => setTopupModalOpen(false)}
                 actions={
                     <div className="flex gap-3 justify-end w-full">
-                        <button type="button" onClick={() => setTopupModalOpen(false)} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                        <button type="button" onClick={() => setTopupModalOpen(false)} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                             Cancel
                         </button>
                         <button
@@ -416,7 +414,7 @@ export default function Disbursements() {
                                 }
                             }}
                             disabled={Number(topupAmountInput) <= 0}
-                            className="h-11 px-5 rounded bg-primary text-paper disabled:opacity-50"
+                            className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                         >
                             Continue to payment
                         </button>
@@ -425,16 +423,7 @@ export default function Disbursements() {
             >
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Top up wallet</h3>
-                    <label className="flex flex-col gap-1 text-sm">
-                        Amount (UGX)
-                        <input
-                            type="text"
-                            inputMode="numeric"
-                            value={topupAmountInput.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
-                            onChange={e => setTopupAmountInput(e.target.value.replace(/\D/g, ''))}
-                            className="h-11 px-3 rounded outline-0 border border-text/10 bg-paper"
-                        />
-                    </label>
+                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} />
                 </div>
             </Modal>
 

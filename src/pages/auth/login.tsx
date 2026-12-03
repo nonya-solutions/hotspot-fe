@@ -1,13 +1,14 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router"
-import GoogleIcon from "../../assets/google.svg"
 import { Post } from "../../api/index"
-import { redirectToGoogleAuth } from "../../hooks/oauth"
 import Loader from "../../components/Loader"
 import { useAuthStore } from "../../store/auth"
 import { User } from "../admin/users"
-import Logo from "../../components/Logo"
-// import { useAuthStore } from "@/store/auth"
+import { notifyError } from "../../utils/notify"
+import GoogleSignIn from "../../components/GoogleSignIn"
+import ForgotPasswordModal from "../../components/ForgotPasswordModal"
+import { AuthField, AuthLayout, OrDivider } from "../../components/AuthLayout"
+import { EnvelopeSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react"
 
 interface LoginRequest {
     email: string
@@ -25,15 +26,14 @@ const Login = () => {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
+    const [forgotOpen, setForgotOpen] = useState(false)
     const { setAuth } = useAuthStore()
-    const [error, setError] = useState("")
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
-        setError("")
 
         if (!email || !password) {
-            setError("Please enter your email and password.")
+            notifyError("Please enter your email and password.")
             return
         }
 
@@ -45,91 +45,66 @@ const Login = () => {
             })
 
             if (res.status >= 400) {
-                setError(res.msg || "Invalid email or password")
+                notifyError(res.msg || "Invalid email or password")
                 return
             }
 
             setAuth(res.data.token, res.data.user)
-            navigate("/")
+            navigate("/app")
         } catch {
-            setError("Something went wrong. Please try again.")
+            /* network errors are already shown as a toast by the API client */
         } finally {
             setLoading(false)
         }
     }
 
     return (
-        <div className="flex items-center justify-center min-h-screen px-4 py-8">
+        <AuthLayout image="/auth/login.jpg" title="Welcome back" subtitle="Sign in to manage your hotspots.">
+            <GoogleSignIn />
 
-            <form onSubmit={handleSubmit} className="w-full max-w-md mx-auto flex flex-col items-center justify-center gap-4 bg-pale p-6 sm:p-10 rounded-lg">
+            <OrDivider label="or with email" />
 
-                <div className="flex flex-col gap-1 items-center ">
-                    {/* <h3 className="text-xl font-semibold"><span className="text-primary">Hotspot</span> manager</h3> */}
-                    <Logo />
-                    <p className="text-text/50">Login to continues</p>
-                </div>
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                <AuthField
+                    label="Email"
+                    type="email"
+                    icon={<EnvelopeSimpleIcon size={18} />}
+                    value={email}
+                    onChange={setEmail}
+                    placeholder="you@business.com"
+                    autoComplete="email"
+                />
+                <AuthField
+                    label="Password"
+                    type="password"
+                    icon={<LockSimpleIcon size={18} />}
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="Your password"
+                    autoComplete="current-password"
+                    trailing={
+                        <button type="button" onClick={e => { e.preventDefault(); setForgotOpen(true) }} className="text-xs font-normal text-primary hover:underline">
+                            Forgot password?
+                        </button>
+                    }
+                />
 
-                {error && (
-                    <p className="text-danger text-sm w-full text-center">{error}</p>
-                )}
-
-                {/* email  */}
-                <div className="w-full flex flex-col gap-1">
-                    <p>Email</p>
-                    <input
-                        autoComplete="off"
-                        type="text"
-                        placeholder="isaac@gmail.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="outline-0 p-4 h-10 rounded-lg bg-transparent border border-text/10 w-full"
-                    />
-                </div>
-
-                {/* password  */}
-                <div className="w-full flex flex-col gap-1">
-                    <p>Password</p>
-                    <input
-                        type="password"
-                        autoComplete="off"
-                        autoFocus={false}
-                        placeholder="********"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="outline-0 h-10 p-4 rounded-lg bg-transparent border border-text/10 w-full"
-                    />
-                </div>
-
-                <Link to={"/"}>Forgot your password?</Link>
-
-                <button type="submit" disabled={loading} className="btn h-10 rounded-lg text-paper font-medium bg-text w-full disabled:opacity-50">
-                    <Loader loading={loading} >
-                        login
-                    </Loader>
-                </button>
-
-                <p>Don't have an account, <Link className="underline" to={"/auth/signup"}>signup?</Link></p>
-
-                <div className="flex w-full items-center gap-2">
-                    <div className="border-b border-text/10 flex-1" />
-                    <p className="text-text/40">or</p>
-                    <div className="border-b border-text/10 flex-1" />
-                </div>
-
-                {/* google auth trigger — plain redirect, no SDK/FedCM involved */}
                 <button
-                    type="button"
-                    onClick={redirectToGoogleAuth}
-                    className="btn h-11 flex p-4 items-center justify-between rounded-lg  font-medium bg-paper w-full"
+                    type="submit"
+                    disabled={loading}
+                    className="mt-2 h-12 w-full rounded-lg bg-primary font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
                 >
-                    <img src={GoogleIcon} className="h-5 w-5" alt="" />
-                    <p>continue with google</p>
-                    <div></div>
+                    <Loader loading={loading}>Sign in</Loader>
                 </button>
-
             </form>
 
-        </div>
+            <p className="text-center text-sm text-text/55">
+                New to NonyFi?{" "}
+                <Link className="font-medium text-primary hover:underline" to="/auth/signup">Create an account</Link>
+            </p>
+
+            <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} email={email} />
+        </AuthLayout>
     )
 }
 

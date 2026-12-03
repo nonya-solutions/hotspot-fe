@@ -1,4 +1,7 @@
 import { QueryClientProvider } from "@tanstack/react-query"
+import { MotionConfig } from "framer-motion"
+import { useEffect } from "react"
+import { useUiPrefs } from "./store/ui"
 import AppRouter from "./routes/index"
 import { ToastContainer } from "react-toastify"
 import { queryClient } from "./api/queryClient"
@@ -6,6 +9,11 @@ import { queryClient } from "./api/queryClient"
 // import { Post } from "./api"
 
 const App = () => {
+  const animations = useUiPrefs(s => s.animations)
+  // Lets CSS switch off its own transitions too (see index.css).
+  useEffect(() => {
+    document.documentElement.setAttribute("data-motion", animations ? "on" : "off")
+  }, [animations])
 
   // const [cmd, setCmd] = useState("")
 
@@ -21,9 +29,13 @@ const App = () => {
 
     // </textarea>
     <QueryClientProvider client={queryClient}>
+      <MotionConfig reducedMotion={animations ? "user" : "always"}>
       <AppRouter />
-      {/* Colors come from the --toastify-* variables in index.css. */}
-      <ToastContainer closeButton={false} />
+      {/* A custom theme name means none of react-toastify's built-in
+          light/dark rules apply; the "app" theme is styled in index.css
+          with our surface colours and a primary progress bar. */}
+      <ToastContainer theme="app" closeButton={false} />
+      </MotionConfig>
     </QueryClientProvider>
 
   )

@@ -2,12 +2,12 @@ import { useState, useEffect } from "react"
 import Modal from "./Modal"
 import {
     CircleNotch,
-    CheckCircle,
-    XCircle,
-    Phone,
     CreditCard,
 } from "@phosphor-icons/react"
 import { useAuthStore } from "../store/auth"
+import PhoneField, { isValidPhone } from "./PhoneField"
+import { notifyError, notifySuccess } from "../utils/notify"
+import { formatPhoneNumber } from "react-phone-number-input"
 import {
     flutterwaveProvider,
     pollVerify,
@@ -37,29 +37,21 @@ export interface PaymentModalProps {
     initialName?: string
 }
 
-type Step = "form" | "pending" | "success" | "failed"
+type Step = "form" | "pending"
 
 const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-pale rounded h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
+const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4 text-sm"
 
-/* ============================================================================
- * Phone helpers (Uganda)
- * ==========================================================================*/
-
+/** Normalise a stored/session phone (E.164 or local "07..") to E.164. */
 const toE164 = (input: string): string => {
-    let d = input.replace(/\D/g, "")
+    const trimmed = input.trim()
+    if (!trimmed) return ""
+    if (trimmed.startsWith("+")) return trimmed.replace(/[^\d+]/g, "")
+    let d = trimmed.replace(/\D/g, "")
     if (d.startsWith("256")) d = d.slice(3)
     else if (d.startsWith("0")) d = d.slice(1)
-    return d ? `+256${d.slice(0, 9)}` : ""
-}
-
-const toDisplay = (e164: string): string => {
-    const d = e164.replace(/\D/g, "").replace(/^256/, "")
-    if (!d) return ""
-    return `0${d}`.replace(/(\d{4})(\d{0,3})(\d{0,3})/, (_, a, b, c) =>
-        [a, b, c].filter(Boolean).join(" ")
-    )
+    return d ? `+256${d}` : ""
 }
 
 /* ============================================================================
@@ -83,10 +75,7 @@ export default function PaymentModal({
     const [step, setStep] = useState<Step>("form")
     const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("mobile_money")
     const [phone, setPhone] = useState("")
-    const [displayPhone, setDisplayPhone] = useState("")
     const [name, setName] = useState("")
-    const [statusMessage, setStatusMessage] = useState("")
-    const [result, setResult] = useState<PaymentResult | null>(null)
     const [accountDetails, setAccountDetails] = useState<{ accountNumber?: string; bankName?: string; note?: string; expiry?: string } | null>(null)
     const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
     const bankTransferSupported = BANK_TRANSFER_CURRENCIES.has(currency.toUpperCase())
@@ -96,12 +85,8 @@ export default function PaymentModal({
             setStep("form")
             setPaymentMethod("mobile_money")
             const prefillPhone = initialPhone ?? sessionUser?.phone ?? ""
-            const e164 = prefillPhone ? toE164(prefillPhone) : ""
-            setPhone(e164)
-            setDisplayPhone(e164 ? toDisplay(e164) : "")
+            setPhone(prefillPhone ? toE164(prefillPhone) : "")
             setName(initialName ?? sessionUser?.name ?? "")
-            setStatusMessage("")
-            setResult(null)
             setAccountDetails(null)
             setCheckoutUrl(null)
         }
@@ -113,16 +98,9 @@ export default function PaymentModal({
         }
     }, [bankTransferSupported, paymentMethod])
 
-    const handlePhoneChange = (raw: string) => {
-        const e164 = toE164(raw)
-        setPhone(e164)
-        setDisplayPhone(toDisplay(e164))
-    }
-
     const handlePay = async () => {
-        if (paymentMethod === "mobile_money" && (!phone || phone.length < 10)) return
+        if (paymentMethod === "mobile_money" && !isValidPhone(phone)) return
         setStep("pending")
-        setStatusMessage("Initiating payment…")
         setAccountDetails(null)
 
         const txRef = generateTxRef(txRefPrefix)
@@ -144,27 +122,27 @@ export default function PaymentModal({
                 // Embed the Flutterwave checkout in an iframe inside this
                 // modal instead of opening a new tab or redirecting.
                 setCheckoutUrl(redirect)
-                setStatusMessage("Complete the payment in the window below…")
             }
             if (account) setAccountDetails(account)
-            setStatusMessage(message)
+            if (message) notifySuccess(message)
 
             const res = await pollVerify(txRef)
-            setResult(res)
+            setCheckoutUrl(null)
 
             if (res.status === "successful") {
-                setCheckoutUrl(null)
-                setStep("success")
-                setStatusMessage("Payment confirmed!")
+                // Report and move on: no in-modal success screen.
+                notifySuccess(res.transactionId ? `Payment confirmed · Ref ${res.transactionId}` : "Payment confirmed")
+                onSuccess(res)
+                onClose()
             } else {
-                setCheckoutUrl(null)
-                setStep("failed")
-                setStatusMessage(res.message ?? "Payment failed. Please try again.")
+                // Report and return to the form so the payer can retry.
+                notifyError(res.message ?? "Payment failed. Please try again.")
+                setStep("form")
             }
         } catch (err) {
             setCheckoutUrl(null)
-            setStep("failed")
-            setStatusMessage(err instanceof Error ? err.message : "Payment failed")
+            notifyError(err instanceof Error ? err.message : "Payment failed. Please try again.")
+            setStep("form")
         }
     }
 
@@ -173,38 +151,17 @@ export default function PaymentModal({
     const actions = (() => {
         if (step === "form") return (
             <div className="flex gap-3 justify-end w-full">
-                <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
+                <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                     Cancel
                 </button>
                 <button
                     type="button"
                     onClick={handlePay}
-                    disabled={paymentMethod === "mobile_money" && (!phone || phone.length < 10)}
-                    className="h-11 px-6 rounded bg-primary text-paper disabled:opacity-40 flex items-center gap-2"
+                    disabled={paymentMethod === "mobile_money" && !isValidPhone(phone)}
+                    className="h-11 px-6 rounded-lg bg-primary text-paper disabled:opacity-40 flex items-center gap-2"
                 >
                     <CreditCard size={16} />
                     Pay {formattedAmount}
-                </button>
-            </div>
-        )
-        if (step === "success") return (
-            <div className="flex gap-3 justify-end w-full">
-                <button
-                    type="button"
-                    onClick={() => { onSuccess(result!); onClose() }}
-                    className="h-11 px-6 rounded bg-primary text-paper"
-                >
-                    Continue
-                </button>
-            </div>
-        )
-        if (step === "failed") return (
-            <div className="flex gap-3 justify-end w-full">
-                <button type="button" onClick={onClose} className="h-11 px-5 rounded border border-text/10 text-text/70 hover:bg-pale">
-                    Cancel
-                </button>
-                <button type="button" onClick={() => setStep("form")} className="h-11 px-5 rounded bg-primary text-paper">
-                    Try again
                 </button>
             </div>
         )
@@ -240,10 +197,10 @@ export default function PaymentModal({
                                         key={opt.value}
                                         type="button"
                                         onClick={() => setPaymentMethod(opt.value)}
-                                        className={`h-11 rounded border text-sm font-medium transition ${
+                                        className={`h-11 rounded-lg text-sm font-medium transition ${
                                             paymentMethod === opt.value
-                                                ? "border-primary bg-primary/10 text-primary"
-                                                : "border-text/10 text-text/70 hover:bg-pale"
+                                                ? "bg-primary/10 text-primary"
+                                                : "text-text/70 hover:bg-pale bg-text/[0.04]"
                                         }`}
                                     >
                                         {opt.label}
@@ -255,20 +212,13 @@ export default function PaymentModal({
                             )}
                         </div>
                         {paymentMethod === "mobile_money" && (
-                            <div>
-                                <label className={labelClass}>Mobile Money Phone</label>
-                                <div className={fieldWrapClass}>
-                                    <span className="pl-4 text-text/40 shrink-0"><Phone size={16} /></span>
-                                    <input
-                                        className={bareInputClass}
-                                        type="tel"
-                                        placeholder="0775 000 222"
-                                        value={displayPhone}
-                                        onChange={e => handlePhoneChange(e.target.value)}
-                                    />
-                                </div>
-                                <p className="text-xs text-text/40 mt-1">MTN or Airtel Uganda number</p>
-                            </div>
+                            <PhoneField
+                                label="Mobile Money phone"
+                                value={phone}
+                                onChange={setPhone}
+                                countries={["UG"]}
+                                hint="MTN or Airtel Uganda number"
+                            />
                         )}
                         <div>
                             <label className={labelClass}>Name (optional)</label>
@@ -288,7 +238,7 @@ export default function PaymentModal({
                 {step === "pending" && (
                     <div className="flex flex-col gap-4 py-2">
                         {checkoutUrl && (
-                            <div className="w-full rounded-lg overflow-hidden border border-text/10 bg-pale">
+                            <div className="w-full rounded-lg overflow-hidden bg-pale">
                                 <iframe
                                     src={checkoutUrl}
                                     title="Flutterwave checkout"
@@ -301,10 +251,12 @@ export default function PaymentModal({
                         )}
                         <div className="flex flex-col items-center gap-4 py-4">
                             <CircleNotch size={40} className="animate-spin text-primary" />
-                            <p className="text-sm text-text/60 text-center">{statusMessage}</p>
+                            <p className="text-sm text-text/60 text-center">
+                                {checkoutUrl ? "Complete the payment in the window above…" : "Waiting for the payment to be confirmed…"}
+                            </p>
                         {paymentMethod === "mobile_money" && (
                             <p className="text-xs text-text/40 text-center">
-                                A prompt has been sent to <span className="font-mono">{displayPhone}</span>.<br />
+                                A prompt has been sent to <span className="font-mono">{phone ? formatPhoneNumber(phone) : ""}</span>.<br />
                                 Approve it on your phone to complete payment.
                             </p>
                         )}
@@ -329,24 +281,6 @@ export default function PaymentModal({
                     </div>
                 )}
 
-                {/* Step: success */}
-                {step === "success" && (
-                    <div className="flex flex-col items-center gap-4 py-6">
-                        <CheckCircle size={40} weight="fill" className="text-primary" />
-                        <p className="text-sm font-medium">{statusMessage}</p>
-                        {result?.transactionId && (
-                            <p className="text-xs text-text/40 font-mono">Ref: {result.transactionId}</p>
-                        )}
-                    </div>
-                )}
-
-                {/* Step: failed */}
-                {step === "failed" && (
-                    <div className="flex flex-col items-center gap-4 py-6">
-                        <XCircle size={40} weight="fill" className="text-danger" />
-                        <p className="text-sm text-text/60 text-center">{statusMessage}</p>
-                    </div>
-                )}
             </div>
         </Modal>
     )
