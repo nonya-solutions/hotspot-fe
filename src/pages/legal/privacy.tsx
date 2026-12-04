@@ -24,7 +24,7 @@ const buildSections = ({ company, product, country, email }: Legal): LegalSectio
                     <li>Name, email and phone number.</li>
                     <li>Your password, stored only as a secure hash. If you use Google, we receive your name, email and Google account ID. We never see your Google password.</li>
                     <li>Business settings, packages, prices and your team's roles.</li>
-                    <li>Payout destinations (Mobile Money number, bank and card number, holder name) and your wallet history.</li>
+                    <li>Payout destinations (Mobile Money number, bank, account number and account name) and your wallet history.</li>
                 </ul>
                 <p><strong>About your routers</strong></p>
                 <ul>

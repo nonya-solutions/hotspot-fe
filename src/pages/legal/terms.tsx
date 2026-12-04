@@ -63,7 +63,7 @@ const buildSections = ({ company, product, country }: Legal): LegalSection[] => 
                 <ul>
                     <li><strong>Platform commission.</strong> {company} keeps a percentage of each sale. The current rate is shown in your dashboard under Settings → Advanced → Platform fees.</li>
                     <li><strong>SMS.</strong> Messages sent on your behalf are charged at the rate shown there.</li>
-                    <li><strong>Payouts.</strong> You can withdraw your balance to Mobile Money or a bank card. Each payout has a fee and a minimum amount, both shown before you confirm. Payouts may be reviewed before they are sent; a rejected payout is refunded to your wallet, fee included.</li>
+                    <li><strong>Payouts.</strong> You can withdraw your balance to Mobile Money or a bank account. Each payout has a fee and a minimum amount, both shown before you confirm. Payouts may be reviewed before they are sent; a rejected payout is refunded to your wallet, fee included.</li>
                     <li>We may change fees with notice in the dashboard. Changes apply to sales and payouts made after the change.</li>
                     <li>You are responsible for your own taxes and for refunds you agree to give your customers.</li>
                 </ul>

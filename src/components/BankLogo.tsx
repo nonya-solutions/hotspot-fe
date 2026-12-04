@@ -34,15 +34,34 @@ export const NETWORKS: Institution[] = [
     { name: "Airtel Money", short: "A", color: "#E40000", logo: "airtel.png" },
 ]
 
-const ALL = [...BANKS, ...NETWORKS]
+/** Kenyan networks, used while payments run in KE (e.g. IntaSend testing). */
+export const KE_NETWORKS: Institution[] = [
+    { name: "M-Pesa", short: "M", color: "#4CAF50" },
+    { name: "Airtel Money", short: "A", color: "#E40000", logo: "airtel.png" },
+]
+
+/** Mobile money networks for a payment country (ISO-2). */
+export const networksFor = (country?: string): Institution[] =>
+    country === "KE" ? KE_NETWORKS : NETWORKS
+
+const ALL = [...BANKS, ...NETWORKS, KE_NETWORKS[0]]
 
 export const findInstitution = (name?: string) => ALL.find(i => i.name === name)
 
-/** MTN / Airtel Uganda by prefix, from an E.164 number (+256...). */
+/** Network by prefix, from an E.164 number: MTN / Airtel Uganda (+256),
+ *  M-Pesa / Airtel Kenya (+254). */
 export const networkForPhone = (e164?: string): Institution | undefined => {
-    const n = (e164 ?? "").replace(/\D/g, "").replace(/^256/, "")
-    if (/^(77|78|76|39)/.test(n)) return NETWORKS[0]
-    if (/^(70|75|74|20)/.test(n)) return NETWORKS[1]
+    const d = (e164 ?? "").replace(/\D/g, "")
+    if (d.startsWith("256")) {
+        const n = d.slice(3)
+        if (/^(77|78|76|39)/.test(n)) return NETWORKS[0]
+        if (/^(70|75|74|20)/.test(n)) return NETWORKS[1]
+    }
+    if (d.startsWith("254")) {
+        const n = d.slice(3)
+        if (/^(73|75|78|10)/.test(n)) return KE_NETWORKS[1]
+        if (/^(7|11)/.test(n)) return KE_NETWORKS[0]
+    }
     return undefined
 }
 

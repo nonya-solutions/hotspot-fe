@@ -1,15 +1,31 @@
+import type { ComponentType, SVGProps } from "react"
 import UG from "country-flag-icons/react/3x2/UG"
+import KE from "country-flag-icons/react/3x2/KE"
+import TZ from "country-flag-icons/react/3x2/TZ"
+import RW from "country-flag-icons/react/3x2/RW"
 
-/** "🇺🇬 UGX" prefix for money inputs. */
-export const CurrencyTag = ({ className = "" }: { className?: string }) => (
-    <span className={`flex items-center gap-1.5 pl-4 pr-2 select-none shrink-0 ${className}`}>
-        <UG title="Uganda" className="h-3.5 w-auto rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" />
-        <span className="text-sm font-medium text-text/60">UGX</span>
-    </span>
-)
+type Flag = ComponentType<SVGProps<SVGSVGElement> & { title?: string }>
+const FLAGS: Record<string, { flag: Flag; name: string }> = {
+    UG: { flag: UG, name: "Uganda" },
+    KE: { flag: KE, name: "Kenya" },
+    TZ: { flag: TZ, name: "Tanzania" },
+    RW: { flag: RW, name: "Rwanda" },
+}
+const CURRENCY_COUNTRY: Record<string, string> = { UGX: "UG", KES: "KE", TZS: "TZ", RWF: "RW" }
+
+/** Flag + currency prefix for money inputs (default "🇺🇬 UGX"). */
+export const CurrencyTag = ({ className = "", currency = "UGX", country }: { className?: string; currency?: string; country?: string }) => {
+    const f = FLAGS[country || CURRENCY_COUNTRY[currency] || ""]
+    return (
+        <span className={`flex items-center gap-1.5 pl-4 pr-2 select-none shrink-0 ${className}`}>
+            {f && <f.flag title={f.name} className="h-3.5 w-auto rounded-[2px] shadow-[0_0_0_1px_rgb(0_0_0/0.08)]" />}
+            <span className="text-sm font-medium text-text/60">{currency}</span>
+        </span>
+    )
+}
 
 /**
- * Amount input in Uganda shillings: flag + currency prefix, digits only,
+ * Amount input: flag + currency prefix (UGX unless given), digits only,
  * thousands separators while typing. `value` is the digits ("150000").
  */
 const MoneyField = ({
@@ -18,17 +34,21 @@ const MoneyField = ({
     onChange,
     placeholder = "0",
     hint,
+    currency,
+    country,
 }: {
     label?: string
     value: string
     onChange: (digits: string) => void
     placeholder?: string
     hint?: string
+    currency?: string
+    country?: string
 }) => (
     <div className="w-full">
         {label && <label className="text-sm text-text/60 mb-1 block">{label}</label>}
         <div className="bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30">
-            <CurrencyTag />
+            <CurrencyTag currency={currency} country={country} />
             <span className="h-5 w-px bg-text/10" />
             <input
                 className="bg-transparent outline-none w-full h-full px-3 tabular-nums font-medium"
