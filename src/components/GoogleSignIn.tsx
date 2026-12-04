@@ -70,6 +70,7 @@ const loadGsi = () => {
 
 interface LoginResponse {
     token: string
+    expiresAt?: number
     user: User
 }
 
@@ -100,7 +101,7 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: keyof typeof LABELS }
                             // Errors are shown as toasts by the API client.
                             const res = await Post<LoginResponse, { accessToken: string }>("auth/google", { accessToken: access_token })
                             if (res.status < 400) {
-                                setAuth(res.data.token, res.data.user)
+                                setAuth(res.data.token, res.data.user, res.data.expiresAt)
                                 navigate("/app")
                             }
                         } catch {

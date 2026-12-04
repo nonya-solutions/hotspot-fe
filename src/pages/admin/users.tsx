@@ -1,16 +1,29 @@
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
+import { KeyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import UserFormModal, { UserFormValues } from "../../forms/user"
 import { Base } from "../../components/core"
 import { Get, Post, Put, DeleteReq } from "../../api/index"
 import { notifySuccess, pretty } from "../../utils/notify"
+import CredentialsModal, { Credentials } from "../../components/CredentialsModal"
+import Modal from "../../components/Modal"
+import Switch from "../../components/Switch"
 
 export interface User extends Base {
   name: string
   email: string
   phone: string
   role: string
+  /** invited (hasn't signed in yet) | active | external (own account). */
+  status?: string
+  canResetPassword?: boolean
+  mustChangePassword?: boolean
+}
+
+interface MemberCreatedResponse {
+  member: User
+  credentials?: Credentials | null
+  email: string
 }
 
 interface UserListResponse {
@@ -26,6 +39,28 @@ const Users = () => {
   const [modalOpen, setModalOpen] = useState(false)
   const [editingUser, setEditingUser] = useState<User | null>(null)
   const [selectedUsers, setSelectedUsers] = useState<User[]>([])
+
+  // Sign-in details to share once (after create or reset).
+  const [shared, setShared] = useState<{ user: User; credentials: Credentials; email: string; reset: boolean } | null>(null)
+  const [resetting, setResetting] = useState<User | null>(null)
+  const [resetEmail, setResetEmail] = useState(true)
+  const [resetBusy, setResetBusy] = useState(false)
+
+  const resetCredentials = async () => {
+    if (!resetting) return
+    setResetBusy(true)
+    try {
+      const res = await Post<MemberCreatedResponse, { sendEmail: boolean }>(`users/${resetting.ID}/credentials`, { sendEmail: resetEmail })
+      if (res.status >= 400) return
+      setUsers(prev => prev.map(u => (u.ID === resetting.ID ? res.data.member : u)))
+      if (res.data.credentials) setShared({ user: res.data.member, credentials: res.data.credentials, email: res.data.email, reset: true })
+      setResetting(null)
+    } catch {
+      // already shown as a toast by the API client
+    } finally {
+      setResetBusy(false)
+    }
+  }
 
   const loadUsers = async () => {
     setLoading(true)
@@ -59,13 +94,15 @@ const Users = () => {
                 }
         setUsers(prev => prev.map(u => (u.ID === editingUser.ID ? res.data : u)))
       } else {
-        const res = await Post<User, UserFormValues>("users", values)
+        const res = await Post<MemberCreatedResponse, UserFormValues>("users", values)
         if (res.status >= 400) {
           return
         } else {
                     notifySuccess(pretty(res.msg))
                 }
-        setUsers(prev => [...prev, res.data])
+        const { member, credentials, email } = res.data
+        setUsers(prev => [...prev.filter(u => u.ID !== member.ID), member])
+        if (credentials) setShared({ user: member, credentials, email, reset: false })
       }
       setModalOpen(false)
     } catch {
@@ -120,6 +157,18 @@ const Users = () => {
       ),
     },
     phone: { label: "Phone" },
+    canResetPassword: { hidden: true },
+    mustChangePassword: { hidden: true },
+    status: {
+      label: "Status",
+      render: (_v, row) => {
+        const s = row.status ?? "active"
+        const tone =
+          s === "invited" ? "bg-orange-400/15 text-orange-500" : s === "external" ? "bg-text/[0.06] text-text/60" : "bg-primary/15 text-primary"
+        const label = s === "invited" ? "Invited" : s === "external" ? "Own account" : "Active"
+        return <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium ${tone}`}>{label}</span>
+      },
+    },
     role: {
       label: "Role",
       render: (_v, row) => (
@@ -133,8 +182,8 @@ const Users = () => {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="text-xl font-semibold">Users</h3>
-        <p className="text-sm text-text/40">manage platform users and their roles</p>
+        <h3 className="text-xl font-semibold">Team</h3>
+        <p className="text-sm text-text/40">Invite agents to sell vouchers from their own portal, and share their sign-in details.</p>
       </div>
 
 
@@ -171,7 +220,7 @@ const Users = () => {
               className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 h-12 bg-primary rounded-lg text-paper whitespace-nowrap shrink-0"
             >
               <PlusIcon />
-              <span>Add user</span>
+              <span>Add member</span>
             </button>
           </>
         )}
@@ -189,6 +238,11 @@ const Users = () => {
               setEditingUser(user)
               setModalOpen(true)
             }}
+            actions={
+              user.canResetPassword
+                ? [{ label: "New sign-in details", icon: <KeyIcon size={16} />, onClick: () => { setResetEmail(true); setResetting(user) } }]
+                : []
+            }
             onDelete={() => deleteUser(user)}
           />
         )}
@@ -201,6 +255,42 @@ const Users = () => {
         initialValue={editingUser}
         submitting={submitting}
       />
+
+      <CredentialsModal
+        open={Boolean(shared)}
+        onClose={() => setShared(null)}
+        credentials={shared?.credentials ?? null}
+        name={shared?.user.name}
+        phone={shared?.user.phone}
+        emailState={shared?.email}
+        reset={shared?.reset}
+      />
+
+      <Modal
+        open={Boolean(resetting)}
+        onClose={() => setResetting(null)}
+        actions={
+          <div className="flex gap-3 justify-end w-full">
+            <button type="button" onClick={() => setResetting(null)} className="h-11 px-5 rounded-lg bg-text/[0.04]">Cancel</button>
+            <button type="button" disabled={resetBusy} onClick={resetCredentials} className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-60">
+              {resetBusy ? "Generating…" : "Generate"}
+            </button>
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-4 p-1 max-w-md">
+          <div>
+            <h3 className="text-lg font-semibold">New sign-in details</h3>
+            <p className="text-sm text-text/50">
+              {resetting?.name} gets a new temporary password; the old one stops working. They'll choose their own when they next sign in.
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-4 rounded-lg bg-text/[0.03] px-4 py-3">
+            <p className="text-sm">Also email them to {resetting?.email}</p>
+            <Switch checked={resetEmail} onChange={setResetEmail} aria-label="Email the new details" />
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

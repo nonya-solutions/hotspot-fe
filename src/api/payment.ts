@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Post, Get } from "./index"
+import { isLive, waitForPaymentEvent } from "../live/stream"
 import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/payments"
 
 /* ============================================================================
@@ -147,10 +148,25 @@ export const pollVerify = async (
         maxAttempts = Math.ceil(POLL_TIMEOUT_MS / POLL_INTERVAL_MS),
     } = {}
 ): Promise<PaymentResult> => {
-    for (let i = 0; i < maxAttempts; i++) {
-        await new Promise(r => setTimeout(r, intervalMs))
-        const result = await paymentsApi.verify(reference)
-        if (result.status !== "pending") return result
+    // The live stream announces the outcome the moment the provider
+    // confirms it; polling stays as the fallback (and slows down while
+    // the stream is connected).
+    const live = waitForPaymentEvent(reference)
+    // After the event fires once, later rounds fall back to the timer.
+    let signal: Promise<boolean> = live.promise.then(() => true)
+    try {
+        for (let i = 0; i < maxAttempts; i++) {
+            const wait = isLive() ? Math.max(intervalMs, 10_000) : intervalMs
+            const settled = await Promise.race([
+                new Promise<boolean>(r => setTimeout(() => r(false), wait)),
+                signal,
+            ])
+            if (settled) signal = new Promise<boolean>(() => {})
+            const result = await paymentsApi.verify(reference)
+            if (result.status !== "pending") return result
+        }
+    } finally {
+        live.cancel()
     }
     return {
         status: "failed",

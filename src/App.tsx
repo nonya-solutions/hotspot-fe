@@ -5,11 +5,16 @@ import { useUiPrefs } from "./store/ui"
 import AppRouter from "./routes/index"
 import { ToastContainer } from "react-toastify"
 import { queryClient } from "./api/queryClient"
+import { useLiveConnection } from "./live/stream"
+import OfflineScreen from "./components/OfflineScreen"
+import InstallModal from "./components/InstallModal"
 // import { useState } from "react"
 // import { Post } from "./api"
 
 const App = () => {
   const animations = useUiPrefs(s => s.animations)
+  // One live-updates stream per tab while signed in (see live/stream.ts).
+  useLiveConnection()
   // Lets CSS switch off its own transitions too (see index.css).
   useEffect(() => {
     document.documentElement.setAttribute("data-motion", animations ? "on" : "off")
@@ -35,6 +40,8 @@ const App = () => {
           light/dark rules apply; the "app" theme is styled in index.css
           with our surface colours and a primary progress bar. */}
       <ToastContainer theme="app" closeButton={false} />
+      <OfflineScreen />
+      <InstallModal />
       </MotionConfig>
     </QueryClientProvider>
 

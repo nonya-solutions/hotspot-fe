@@ -17,6 +17,8 @@ interface LoginRequest {
 
 interface LoginResponse {
     token: string
+    /** Access token expiry, unix seconds. */
+    expiresAt?: number
     user: User
 }
 
@@ -49,7 +51,7 @@ const Login = () => {
                 return
             }
 
-            setAuth(res.data.token, res.data.user)
+            setAuth(res.data.token, res.data.user, res.data.expiresAt)
             navigate("/app")
         } catch {
             /* network errors are already shown as a toast by the API client */

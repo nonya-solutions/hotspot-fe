@@ -33,6 +33,12 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
+        // The share-preview image is for crawlers, not the offline app.
+        globIgnores: ["og.png", "shots/**"],
+        // New versions take over open tabs straight away.
+        clientsClaim: true,
+        skipWaiting: true,
+        cleanupOutdatedCaches: true,
         // The voucher PDF renderer makes the main bundle large.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         navigateFallback: "/index.html",

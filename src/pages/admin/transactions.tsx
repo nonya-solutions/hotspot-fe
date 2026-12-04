@@ -1,3 +1,4 @@
+import { useLive } from "../../live/stream"
 import {
   DownloadSimple,
   Receipt,
@@ -123,8 +124,9 @@ export default function Transactions() {
     setPage(1)
   }, [activeTab, debouncedSearch, startDate, endDate])
 
-  const loadTransactions = async () => {
-    setLoading(true)
+  // quiet: live refreshes reload in place, without the loading state.
+  const loadTransactions = async (quiet = false) => {
+    if (!quiet) setLoading(true)
     try {
       const body: APIRequest = {
         pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -148,6 +150,11 @@ export default function Transactions() {
       setLoading(false)
     }
   }
+
+  useLive(["transaction", "wallet"], () => {
+    loadTransactions(true)
+    loadStats()
+  })
 
   const loadStats = async () => {
     try {

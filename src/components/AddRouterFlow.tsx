@@ -1,3 +1,4 @@
+import { isLive } from "../live/stream"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircleIcon, CheckIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
@@ -154,7 +155,8 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         // waiting for the command to be run, not at all once connected.
         refetchInterval: q => {
             const d = q.state.data
-            if (d?.setup && !d.setup.done) return 3000
+            // Setup stages arrive on the live stream; poll slowly as a fallback.
+            if (d?.setup && !d.setup.done) return isLive() ? 15_000 : 3000
             if (!poll || d?.connected) return false
             return 5000
         },

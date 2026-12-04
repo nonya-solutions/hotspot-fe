@@ -1,3 +1,4 @@
+import { useLive } from "../../live/stream"
 import {
     TrashIcon,
     DownloadSimple,
@@ -163,8 +164,9 @@ export default function Disbursements() {
         setPage(1)
     }, [activeTab, debouncedSearch, startDate, endDate])
 
-    const loadDisbursements = async () => {
-        setLoading(true)
+    // quiet: live refreshes reload in place, without the loading state.
+    const loadDisbursements = async (quiet = false) => {
+        if (!quiet) setLoading(true)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -188,6 +190,13 @@ export default function Disbursements() {
             setLoading(false)
         }
     }
+
+    // Live: a payout changing state, a top-up landing or a sale crediting
+    // the wallet reloads this page's rows and the balance in place.
+    useLive(["payout", "wallet"], () => {
+        loadDisbursements(true)
+        loadStats()
+    })
 
     const loadStats = async () => {
         try {

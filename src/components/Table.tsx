@@ -70,16 +70,25 @@ const HIDDEN_COLUMNS = new Set([
     "DeletedAt",
 ])
 
+export interface RowAction {
+    label: string
+    icon?: ReactNode
+    onClick: () => void
+}
+
 export interface RowActionsMenuProps {
     onEdit?: () => void
     onDelete?: () => void
     onDetails?: () => void
+    /** Extra entries shown between Edit and Delete. */
+    actions?: RowAction[]
 }
 
 export const RowActionsMenu = ({
     onEdit,
     onDelete,
     onDetails,
+    actions = [],
 }: RowActionsMenuProps) => {
     const [open, setOpen] = useState(false)
 
@@ -128,6 +137,21 @@ export const RowActionsMenu = ({
                             Edit
                         </button>
                     }
+
+                    {actions.map(a => (
+                        <button
+                            key={a.label}
+                            type="button"
+                            onClick={() => {
+                                a.onClick()
+                                setOpen(false)
+                            }}
+                            className="h-14 flex items-center p-4 gap-4 rounded-lg hover:bg-pale w-full bg-text/[0.04]"
+                        >
+                            {a.icon}
+                            {a.label}
+                        </button>
+                    ))}
 
                     {onDelete && (
                         <button

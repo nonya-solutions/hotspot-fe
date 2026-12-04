@@ -7,8 +7,10 @@ import Index from "../pages/Index"
 import Landing from "../pages/Landing"
 import PaymentCallback from "../pages/payment/callback"
 import Super from "./super"
+import Agent from "./agent"
 import Terms from "../pages/legal/terms"
 import Privacy from "../pages/legal/privacy"
+import Remote from "../pages/remote"
 
 
 const index = () => {
@@ -27,6 +29,8 @@ const index = () => {
                 <Route path="/auth/*" Component={auth} />
                 <Route path="/admin/*" Component={admin} />
                 <Route path="/super/*" Component={Super} />
+                <Route path="/agent/*" Component={Agent} />
+                <Route path="/remote" Component={Remote} />
                 <Route path="/*" Component={NotFound} />
             </Routes>
         </Layout>

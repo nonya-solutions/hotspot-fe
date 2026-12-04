@@ -51,7 +51,7 @@ const Signup = () => {
                 return
             }
 
-            setAuth(res?.data?.token, res?.data?.user as User)
+            setAuth(res?.data?.token, res?.data?.user as User, (res?.data as { expiresAt?: number })?.expiresAt)
             navigate("/app")
         } catch {
             /* network errors are already shown as a toast by the API client */

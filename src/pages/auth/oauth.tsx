@@ -55,7 +55,7 @@ const GoogleCallback = () => {
                 }
 
                 // useAuthStore.getState().setToken(res.data.token)
-                setAuth(res.data.token, res.data?.user)
+                setAuth(res.data.token, res.data?.user, (res.data as { expiresAt?: number })?.expiresAt)
                 navigate("/app")
             })
             .catch(() => {

@@ -3,12 +3,15 @@ import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
 import { User } from "../pages/admin/users"
 import PhoneField from "../components/PhoneField"
+import Switch from "../components/Switch"
 
 export interface UserFormValues {
     name: string
     email: string
     phone: string
     role: string
+    /** Email the generated sign-in details (create only). */
+    sendInvite?: boolean
 }
 
 export interface UserFormModalProps {
@@ -27,7 +30,8 @@ const emptyForm: UserFormValues = {
     name: "",
     email: "",
     phone: "",
-    role: "",
+    role: "Agent",
+    sendInvite: true,
 }
 
 const labelClass = "text-sm text-text/60 mb-1 block"
@@ -41,7 +45,7 @@ interface ModeCopy {
 }
 
 const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
-    create: { heading: "New user", description: "Add a new user to the platform", submitLabel: "Add user" },
+    create: { heading: "Add a team member", description: "They get their own sign-in. Agents sell vouchers from the agent portal.", submitLabel: "Add member" },
     edit: { heading: "Edit user", description: "Update this user's details", submitLabel: "Save changes" },
 }
 
@@ -138,6 +142,16 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
                         placeholder="Select role"
                     />
                 </div>
+
+                {mode === "create" && (
+                    <div className="flex items-center justify-between gap-4 rounded-lg bg-text/[0.03] px-4 py-3">
+                        <div>
+                            <p className="text-sm font-medium">Email an invitation</p>
+                            <p className="text-xs text-text/45">Sends the sign-in link and a temporary password. You can also share them on WhatsApp next.</p>
+                        </div>
+                        <Switch checked={form.sendInvite !== false} onChange={v => setForm(p => ({ ...p, sendInvite: v }))} aria-label="Email an invitation" />
+                    </div>
+                )}
             </div>
         </Modal>
     )

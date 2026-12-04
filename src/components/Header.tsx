@@ -6,6 +6,7 @@ import Modal from "./Modal"
 import { useAuthStore } from "../store/auth"
 import { useNavigate } from "react-router"
 import Logo from "./Logo"
+import NotificationBell from "./NotificationBell"
 
 interface HeaderProps {
     onMenuClick?: () => void
@@ -37,6 +38,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 <RouterSwitcher />
 
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <NotificationBell />
                     <button onClick={() => navigate("/admin/profile")} aria-label="Profile" className="rounded-full transition hover:opacity-80">
                         <Avatar />
                     </button>

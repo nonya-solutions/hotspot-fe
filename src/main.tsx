@@ -1,3 +1,5 @@
+// First: catch the install prompt before anything else runs.
+import './pwa/install'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

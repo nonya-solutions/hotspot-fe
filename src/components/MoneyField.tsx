@@ -1,10 +1,9 @@
-import type { ComponentType, SVGProps } from "react"
 import UG from "country-flag-icons/react/3x2/UG"
 import KE from "country-flag-icons/react/3x2/KE"
 import TZ from "country-flag-icons/react/3x2/TZ"
 import RW from "country-flag-icons/react/3x2/RW"
 
-type Flag = ComponentType<SVGProps<SVGSVGElement> & { title?: string }>
+type Flag = typeof UG
 const FLAGS: Record<string, { flag: Flag; name: string }> = {
     UG: { flag: UG, name: "Uganda" },
     KE: { flag: KE, name: "Kenya" },

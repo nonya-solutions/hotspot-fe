@@ -9,9 +9,9 @@ import {
     EyeIcon,
     CheckCircleIcon,
     WifiHighIcon,
-    NetworkIcon,
-} from "@phosphor-icons/react"
+    NetworkIcon, ChatTextIcon } from "@phosphor-icons/react"
 import Switch from "../../components/Switch"
+import Dropdown from "../../components/Dropdown"
 import { useUiPrefs } from "../../store/ui"
 import { bandRange, parseBands } from "../../utils/fees"
 import { Get, Put } from "../../api/index"
@@ -184,6 +184,42 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         checked={settings["payments.portalPurchases"] !== "false"}
                         onChange={v => save("payments.portalPurchases", String(v))}
                     />
+                </div>
+                <div className="flex items-center justify-between pt-4 gap-4">
+                    <div className="flex items-start gap-3">
+                        <span className="text-text/50 mt-0.5"><ChatTextIcon size={18} /></span>
+                        <div>
+                            <p className="text-sm font-medium">Text the Voucher Code</p>
+                            <p className="text-xs text-text/40 max-w-md">SMS the code to the buyer's phone after every purchase - on the portal, from the dashboard or by an agent.</p>
+                        </div>
+                    </div>
+                    <Switch
+                        checked={settings["notifications.smsVoucher"] !== "false"}
+                        onChange={v => save("notifications.smsVoucher", String(v))}
+                    />
+                </div>
+                <div className="flex items-center justify-between pt-4 gap-4">
+                    <div className="flex items-start gap-3">
+                        <span className="text-text/50 mt-0.5"><WifiHighIcon size={18} /></span>
+                        <div>
+                            <p className="text-sm font-medium">Free Trial</p>
+                            <p className="text-xs text-text/40 max-w-md">Show "Try free" on the hotspot login page. Each device (by MAC address) gets this many minutes once a day, without a code.</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                        {settings["portal.trialEnabled"] !== "false" && (
+                            <Dropdown
+                                variant="compact"
+                                value={settings["portal.trialMinutes"] ?? "5"}
+                                onChange={v => save("portal.trialMinutes", v)}
+                                options={["5", "10", "15", "30"].map(m => ({ value: m, label: `${m} min` }))}
+                            />
+                        )}
+                        <Switch
+                            checked={settings["portal.trialEnabled"] !== "false"}
+                            onChange={v => save("portal.trialEnabled", String(v))}
+                        />
+                    </div>
                 </div>
                 <div className="flex items-center justify-between pt-4">
                     <div className="flex items-start gap-3">

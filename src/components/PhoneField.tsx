@@ -1,5 +1,8 @@
 import PhoneInput, { isValidPhoneNumber, type Country } from "react-phone-number-input"
 import "react-phone-number-input/style.css"
+// Bundled flags: the default loads them from a CDN, which shows a broken
+// image when that host is slow or blocked (e.g. behind the hotspot).
+import flags from "react-phone-number-input/flags"
 
 /**
  * Phone number input (react-phone-number-input / libphonenumber):
@@ -54,6 +57,7 @@ export default function PhoneField({
                 }
             >
                 <PhoneInput
+                    flags={flags}
                     // Show local format (0775 000222); other countries are
                     // picked from the flag menu.
                     international={false}

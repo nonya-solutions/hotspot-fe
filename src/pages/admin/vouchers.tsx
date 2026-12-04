@@ -1,10 +1,13 @@
+import { useLive } from "../../live/stream"
 import {
     PlusIcon,
     TrashIcon,
     DownloadSimple,
     Ticket,
     CheckCircle,
-    XCircle
+    XCircle,
+    ProhibitIcon,
+    ArrowCounterClockwiseIcon,
 } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
@@ -41,6 +44,8 @@ export interface Voucher extends Base {
     agentName?: string
     /** Scan-to-connect link printed as the voucher's QR code. */
     connectUrl?: string
+    /** Deactivated: the code does not work and its user was logged out. */
+    disabled?: boolean
 }
 
 // --- Shared request/response envelope (from `base` package) ---
@@ -125,10 +130,16 @@ const chartTooltipStyle = {
     wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
-const StatusPill = ({ status }: { status: string }) => (
-    <span className="inline-flex items-center px-3 py-1 rounded-lg bg-text/[0.06] text-text text-xs font-medium">
-        {status}
-    </span>
+const StatusPill = ({ status, disabled }: { status: string; disabled?: boolean }) => (
+    disabled ? (
+        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-danger/10 text-danger text-xs font-medium">
+            DEACTIVATED
+        </span>
+    ) : (
+        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-text/[0.06] text-text text-xs font-medium">
+            {status}
+        </span>
+    )
 )
 
 // One label/value row inside the voucher details modal. `mono` renders the
@@ -258,8 +269,9 @@ export default function Vouchers() {
         setPage(1)
     }, [activeTab, debouncedSearch, startDate, endDate])
 
-    const loadVouchers = async () => {
-        setLoading(true)
+    // quiet: live refreshes reload in place, without the loading state.
+    const loadVouchers = async (quiet = false) => {
+        if (!quiet) setLoading(true)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -283,6 +295,21 @@ export default function Vouchers() {
             setLoading(false)
         }
     }
+
+    // Live: patches apply in place; anything bigger reloads only the page
+    // on screen (and the counters).
+    useLive(["voucher"], ev => {
+        const ids: number[] = ev.data?.ids ?? []
+        if (ev.action === "updated" && ids.length && ev.data?.patch) {
+            setVouchers(prev => prev.map(v => (ids.includes(v.ID) ? { ...v, ...ev.data.patch } : v)))
+            return
+        }
+        if (ev.action === "deleted" && ids.length) {
+            setVouchers(prev => prev.filter(v => !ids.includes(v.ID)))
+        }
+        loadVouchers(true)
+        loadStats()
+    })
 
     const loadStats = async () => {
         try {
@@ -368,6 +395,27 @@ export default function Vouchers() {
         }
     }
 
+    // Deactivate logs the voucher's user out at once and blocks the code;
+    // reactivate makes it work again with whatever time/data is left.
+    const setActive = async (ids: number[], active: boolean) => {
+        const prevVouchers = vouchers
+        setVouchers(prev => prev.map(v => ids.includes(v.ID) ? { ...v, disabled: !active } : v))
+        try {
+            const verb = active ? "reactivate" : "deactivate"
+            const res = ids.length === 1
+                ? await Post<null, Record<string, never>>(`vouchers/${ids[0]}/${verb}`, {})
+                : await Post<null, { ids: number[] }>(`vouchers/bulk-${verb}`, { ids })
+            if (res.status >= 400) {
+                setVouchers(prevVouchers)
+                notifyError(pretty(res.msg))
+            } else {
+                notifySuccess(pretty(res.msg))
+            }
+        } catch {
+            setVouchers(prevVouchers)
+        }
+    }
+
     const deleteSelected = async () => {
         const ids = selectedVouchers.map(v => v.ID)
         const prevVouchers = vouchers
@@ -418,7 +466,7 @@ export default function Vouchers() {
         package: { label: "Package" },
         status: {
             label: "Status",
-            render: (v) => <StatusPill status={String(v)} />
+            render: (v, row) => <StatusPill status={String(v)} disabled={row.disabled} />
         },
         firstLogin: { label: "First Login" },
         expiresOn: {
@@ -487,6 +535,22 @@ export default function Vouchers() {
                             <button type="button" onClick={() => setSelectedVouchers([])} className="h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
                                 Cancel
                             </button>
+                            <button
+                                type="button"
+                                onClick={() => { setActive(selectedVouchers.map(v => v.ID), false); setSelectedVouchers([]) }}
+                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
+                            >
+                                <ProhibitIcon size={16} />
+                                Deactivate
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => { setActive(selectedVouchers.map(v => v.ID), true); setSelectedVouchers([]) }}
+                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
+                            >
+                                <ArrowCounterClockwiseIcon size={16} />
+                                Reactivate
+                            </button>
                             <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" />
                                 Delete selected
@@ -535,12 +599,15 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
-                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "connectUrl"]}
+                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "connectUrl", "disabled"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}
                         // onEdit={() => { setEditingVoucher(voucher); setModalOpen(true) }}
                         onDelete={() => deleteVoucher(voucher)}
+                        actions={[voucher.disabled
+                            ? { label: "Reactivate", icon: <ArrowCounterClockwiseIcon size={16} />, onClick: () => setActive([voucher.ID], true) }
+                            : { label: "Deactivate", icon: <ProhibitIcon size={16} />, onClick: () => setActive([voucher.ID], false) }]}
                     />
                 )}
             />
@@ -587,7 +654,7 @@ export default function Vouchers() {
                                 <h3 className="text-base font-medium font-mono">{detailsVoucher.username}</h3>
                                 <p className="text-xs text-text/40 mt-1">Voucher details</p>
                             </div>
-                            <StatusPill status={detailsVoucher.status} />
+                            <StatusPill status={detailsVoucher.status} disabled={detailsVoucher.disabled} />
                         </div>
 
                         <DetailRow label="Package" value={detailsVoucher.package} />

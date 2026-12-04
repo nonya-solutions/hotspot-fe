@@ -1,17 +1,32 @@
-// import { useAuthStore } from '@/store/auth';
-
-import { useAuthStore } from "../store/auth";
+import { dropSession, useAuthStore } from "../store/auth";
 import { useRouterStore } from "../store/router";
 import { notifyError } from "../utils/notify";
+import { track } from "../net/inflight";
+import { isOnline, reportNetworkFailure } from "../net/connectivity";
+import { API_BASE_URL } from "./base";
 
-// When VITE_API_URL is unset, talk to the API on the same host the UI was
-// opened from (port 3000). The browser runs on the dev machine or on the
-// same LAN, so this keeps working when the dev machine's IP changes - only
-// routers need the LAN IP, and the API tracks that itself (devhost.go).
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL ||
-  `${window.location.protocol}//${window.location.hostname}:3000/api/v1`;
-const DEFAULT_TIMEOUT_MS = 10000;
+export { API_BASE_URL };
+
+/**
+ * The one HTTP client for the API.
+ *
+ *  - Every request has a hard timeout (AbortController), can be cancelled
+ *    by the caller's signal, and is cancelled on sign-out (net/inflight).
+ *  - Reads (GET) are retried on network errors, timeouts and 408/429/5xx
+ *    with exponential backoff + jitter; writes only on 429 (the server
+ *    didn't process them), so a payment is never sent twice.
+ *    Retry-After is honoured.
+ *  - Access tokens are short-lived: they're renewed just before they
+ *    lapse, and a 401 triggers one silent refresh + retry. Concurrent
+ *    callers share a single refresh.
+ *  - While offline, requests fail fast and quietly; the offline screen
+ *    (components/OfflineScreen) tells the user instead of a toast storm.
+ */
+
+const DEFAULT_TIMEOUT_MS = 15_000;
+const READ_RETRIES = 2;
+const WRITE_RETRIES = 1;
+const RETRYABLE_READ = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 export interface APIResponse<T> {
   msg: string;
@@ -21,31 +36,42 @@ export interface APIResponse<T> {
 }
 
 export interface RequestOptions {
-  /** Milliseconds before the request is aborted. Defaults to DEFAULT_TIMEOUT_MS. */
+  /** Milliseconds before an attempt is aborted. Defaults to 15s. */
   timeoutMs?: number;
-  /** Pass through an external AbortSignal if the caller wants to cancel manually too. */
+  /** The caller's own cancel signal (e.g. react-query, unmount). */
   signal?: AbortSignal;
   /** Don't toast errors for this request (the caller handles them). */
   silent?: boolean;
+  /** Override how many times to retry. */
+  retries?: number;
 }
 
-/**
- * Every failed server response is reported as an error toast here, so
- * pages and modals never need in-page error banners. Network failures
- * and timeouts are reported the same way.
- */
-const report = <T>(res: APIResponse<T>, options?: RequestOptions): APIResponse<T> => {
-  if (res.status >= 400 && !options?.silent) {
-    notifyError(res.msg || `Request failed (${res.status})`);
+export class OfflineError extends Error {
+  constructor() {
+    super("You're offline. Check your connection.");
+    this.name = "OfflineError";
   }
-  return res;
-};
+}
 
-const reportThrow = (error: unknown, options?: RequestOptions): never => {
-  if (!options?.silent) {
-    notifyError(error instanceof Error ? error.message : "Network error. Check your connection.");
+export class TimeoutError extends Error {
+  constructor() {
+    super("The server took too long to answer. Please try again.");
+    this.name = "TimeoutError";
   }
-  throw error;
+}
+
+const isAbort = (e: unknown) => e instanceof DOMException && e.name === "AbortError";
+
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("Aborted", "AbortError")); }, { once: true });
+  });
+
+const backoff = (attempt: number, retryAfter?: string | null) => {
+  const ra = retryAfter ? Number(retryAfter) : NaN;
+  if (Number.isFinite(ra) && ra >= 0) return Math.min(ra * 1000, 10_000);
+  return Math.min(500 * 2 ** attempt, 5_000) * (0.75 + Math.random() * 0.5);
 };
 
 const safeJson = async (res: Response): Promise<any> => {
@@ -56,152 +82,162 @@ const safeJson = async (res: Response): Promise<any> => {
   }
 };
 
-const authHeaders = (): HeadersInit => {
-  const token = useAuthStore.getState().token;
+// ---- Session refresh -----------------------------------------------------------
+
+let refreshing: Promise<string | null> | null = null;
+
+/**
+ * Exchange the refresh cookie for a new access token. Shared by every
+ * caller that needs one at the same moment. Resolves null when the
+ * session is over (the user is signed out) or the network failed.
+ */
+export const refreshSession = (): Promise<string | null> => {
+  if (!refreshing) {
+    refreshing = (async () => {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), DEFAULT_TIMEOUT_MS);
+        const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+          signal: ctrl.signal,
+        });
+        clearTimeout(t);
+        if (res.status === 401 || res.status === 403) {
+          // The sign-in is over (expired, revoked, used elsewhere).
+          const body = await safeJson(res);
+          if (useAuthStore.getState().token) notifyError(body?.msg || "Your session has ended. Please sign in again.");
+          dropSession();
+          return null;
+        }
+        if (!res.ok) return null;
+        const body = await safeJson(res);
+        const { token, expiresAt, user } = body?.data ?? {};
+        if (!token) return null;
+        useAuthStore.getState().setSession(token, expiresAt, user);
+        return token as string;
+      } catch {
+        reportNetworkFailure();
+        return null;
+      } finally {
+        // Let everyone awaiting this promise see it before the next one.
+        setTimeout(() => { refreshing = null; }, 0);
+      }
+    })();
+  }
+  return refreshing;
+};
+
+/** A token valid for at least the next minute (renewing it if needed). */
+export const freshToken = async (): Promise<string | null> => {
+  const { token, expiresAt } = useAuthStore.getState();
+  if (!token) return null;
+  if (expiresAt && expiresAt - Date.now() < 60_000) {
+    return (await refreshSession()) ?? useAuthStore.getState().token;
+  }
+  return token;
+};
+
+const headersFor = (token: string | null, json: boolean): HeadersInit => {
   const routerId = useRouterStore.getState().activeRouterId;
   return {
+    ...(json ? { "Content-Type": "application/json" } : {}),
     // Scopes every request to the router selected in the header switcher.
     ...(routerId ? { "X-Router-ID": String(routerId) } : {}),
-    // Bypasses ngrok's free-tier browser interstitial page, which has no
-    // CORS headers and otherwise gets blocked by the browser, showing up
-    // as a CORS error even though the real backend response is fine.
-    "ngrok-skip-browser-warning": "true",
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 };
 
-/**
- * Wraps fetch with a hard timeout so a hung/unreachable server can never
- * leave a caller's `loading` state stuck forever. If the caller passes their
- * own `signal`, aborting either one aborts the request.
- */
-const fetchWithTimeout = async (
-  url: string,
-  init: RequestInit,
-  options?: RequestOptions
-): Promise<Response> => {
-  const controller = new AbortController();
-  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+// Auth endpoints answer 401 for wrong credentials: never "refresh" those.
+const isAuthPath = (path: string) => /^auth\/(login|signup|google|refresh|logout)/.test(path);
 
-  // If the caller also passed a signal, forward its abort to our controller.
-  const externalSignal = options?.signal;
-  const onExternalAbort = () => controller.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) controller.abort();
-    else externalSignal.addEventListener("abort", onExternalAbort);
+/** One attempt with its own timeout, linked to the caller's signal. */
+const attempt = async (url: string, init: RequestInit, timeoutMs: number, signal?: AbortSignal): Promise<Response> => {
+  const ctrl = new AbortController();
+  const untrack = track(ctrl);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener("abort", onAbort, { once: true });
   }
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal, credentials: "include" });
+  } catch (e) {
+    if (timedOut) throw new TimeoutError();
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+    untrack();
+  }
+};
+
+async function request<T>(method: string, path: string, body: unknown, options?: RequestOptions): Promise<APIResponse<T>> {
+  const url = `${API_BASE_URL}/${path}`;
+  const read = method === "GET";
+  const maxRetries = options?.retries ?? (read ? READ_RETRIES : WRITE_RETRIES);
+  const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const json = body !== undefined;
+  let refreshed = false;
 
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } catch (error: any) {
-    if (error?.name === "AbortError") {
-      throw new Error(`Request timed out after ${timeoutMs}ms: ${url}`);
+    if (!isOnline() && !navigator.onLine) throw new OfflineError();
+
+    for (let n = 0; ; n++) {
+      const token = isAuthPath(path) ? useAuthStore.getState().token : await freshToken();
+      let res: Response;
+      try {
+        res = await attempt(url, { method, headers: headersFor(token, json), body: json ? JSON.stringify(body) : undefined }, timeoutMs, options?.signal);
+      } catch (e) {
+        if (isAbort(e)) throw e;
+        // Network failure or timeout: a read may be retried; a write may
+        // already have reached the server, so it is not.
+        if (read && n < maxRetries) {
+          await sleep(backoff(n), options?.signal);
+          continue;
+        }
+        reportNetworkFailure();
+        throw e instanceof TypeError ? new Error("Can't reach NonyFi right now. Check your connection.") : e;
+      }
+
+      // Expired/revoked access token: renew once and try again.
+      if (res.status === 401 && token && !refreshed && !isAuthPath(path)) {
+        refreshed = true;
+        const next = await refreshSession();
+        if (next) { n--; continue; }
+      }
+
+      const retryable = read ? RETRYABLE_READ.has(res.status) : res.status === 429;
+      if (retryable && n < maxRetries) {
+        await sleep(backoff(n, res.headers.get("Retry-After")), options?.signal);
+        continue;
+      }
+
+      const out = { ...(await safeJson(res)), status: res.status } as APIResponse<T>;
+      if (res.status >= 400 && !options?.silent) {
+        notifyError(out.msg || `Request failed (${res.status})`);
+      }
+      return out;
+    }
+  } catch (error) {
+    // Cancelled by the caller or by sign-out: nothing to tell anyone.
+    if (!isAbort(error) && !(error instanceof OfflineError) && !options?.silent) {
+      notifyError(error instanceof Error ? error.message : "Network error. Check your connection.");
     }
     throw error;
-  } finally {
-    clearTimeout(timeout);
-    if (externalSignal)
-      externalSignal.removeEventListener("abort", onExternalAbort);
   }
-};
+}
 
-export const Get = async <T>(
-  path: string,
-  options?: RequestOptions
-): Promise<APIResponse<T>> => {
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/${path}`,
-      { headers: { ...authHeaders() } },
-      options
-    );
-    const responseData = await safeJson(res);
-    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
-  } catch (error) {
-    return reportThrow(error, options);
-  }
-};
+export const Get = <T>(path: string, options?: RequestOptions) => request<T>("GET", path, undefined, options);
 
-export const Post = async <T, U>(
-  path: string,
-  data: U,
-  options?: RequestOptions
-): Promise<APIResponse<T>> => {
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/${path}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(data),
-      },
-      options
-    );
-    const responseData = await safeJson(res);
-    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
-  } catch (error) {
-    return reportThrow(error, options);
-  }
-};
+export const Post = <T, U>(path: string, data: U, options?: RequestOptions) => request<T>("POST", path, data, options);
 
-export const Put = async <T, U>(
-  path: string,
-  data: U,
-  options?: RequestOptions
-): Promise<APIResponse<T>> => {
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/${path}`,
-      {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(data),
-      },
-      options
-    );
-    const responseData = await safeJson(res);
-    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
-  } catch (error) {
-    return reportThrow(error, options);
-  }
-};
+export const Put = <T, U>(path: string, data: U, options?: RequestOptions) => request<T>("PUT", path, data, options);
 
-export const DeleteReq = async <T>(
-  path: string,
-  options?: RequestOptions
-): Promise<APIResponse<T>> => {
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/${path}`,
-      { method: "DELETE", headers: { ...authHeaders() } },
-      options
-    );
-    const responseData = await safeJson(res);
-    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
-  } catch (error) {
-    return reportThrow(error, options);
-  }
-};
+export const Patch = <T, U>(path: string, data: U, options?: RequestOptions) => request<T>("PATCH", path, data, options);
 
-export const Patch = async <T, U>(
-  path: string,
-  data: U,
-  options?: RequestOptions
-): Promise<APIResponse<T>> => {
-  try {
-    const res = await fetchWithTimeout(
-      `${API_BASE_URL}/${path}`,
-      {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify(data),
-      },
-      options
-    );
-    const responseData = await safeJson(res);
-    return report({ ...responseData, status: res.status } as APIResponse<T>, options);
-  } catch (error) {
-    return reportThrow(error, options);
-  }
-};
+export const DeleteReq = <T>(path: string, options?: RequestOptions) => request<T>("DELETE", path, undefined, options);

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router"
+import { AGENT_ROLE } from "../api/agent"
 import { SUPER_ADMIN } from "../components/SuperLayout"
 import dashboard from "../pages/admin/dashboard"
 import router from "../pages/admin/router"
@@ -37,7 +38,7 @@ const Admin = () => {
     const gate = useQuery({
         queryKey: ["routers", "gate"],
         queryFn: () => unwrap(routerApi.check()),
-        enabled: Boolean(token) && user?.role !== SUPER_ADMIN,
+        enabled: Boolean(token) && user?.role !== SUPER_ADMIN && user?.role !== AGENT_ROLE,
         retry: false,
         staleTime: Infinity,
     })
@@ -48,6 +49,8 @@ const Admin = () => {
 
     // Super admins have no tenant workspace; send them to the console.
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
+    // Agents sell from their own portal; the owner's dashboard isn't theirs.
+    if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
 
     return (
         <>

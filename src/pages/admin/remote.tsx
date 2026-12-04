@@ -4,6 +4,7 @@ import { useState } from "react"
 import { RemoteAccessState, routerApi, unwrap, useRouters } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatUptime } from "../../utils/format"
+import RemoteManage from "../../components/RemoteManage"
 import { notifyError, notifySuccess } from "../../utils/notify"
 
 type Tab = "status" | "install" | "connect"
@@ -84,7 +85,7 @@ export default function RemoteAccessPage() {
         <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0">
-                    <h1 className="text-xl font-semibold">Remote Winbox access</h1>
+                    <h1 className="text-xl font-semibold">Remote management</h1>
                     <p className="text-sm text-text/50 truncate">{router?.name ?? "Select a router in the header"}</p>
                 </div>
                 <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium ${open
@@ -92,6 +93,13 @@ export default function RemoteAccessPage() {
                     : "bg-primary/10 text-primary"}`}>
                     {open ? "Ports open" : "Ports closed"}
                 </span>
+            </div>
+
+            {routerId && <RemoteManage routerId={routerId} online={connected} />}
+
+            <div>
+                <h2 className="font-semibold">Direct WinBox on the router's internet address</h2>
+                <p className="text-sm text-text/50">Older method: opens WinBox on the router's own WAN. Prefer the options above - they need no open ports.</p>
             </div>
 
             {/* While ports are open this stays on every tab, with the way to close them. */}

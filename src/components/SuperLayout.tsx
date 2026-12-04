@@ -1,4 +1,5 @@
 import { ReactNode, useState } from "react"
+import NotificationBell from "./NotificationBell"
 import { Navigate, NavLink, useNavigate } from "react-router"
 import {
     BuildingsIcon, ChartLineUpIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
@@ -88,6 +89,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                         </span>
                         <div className="flex items-center gap-3 min-w-0">
                             <span className="hidden sm:block text-sm text-text/60 truncate">{user?.email}</span>
+                            <NotificationBell />
                             <button onClick={() => setConfirmLogout(true)} aria-label="Log out" className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text">
                                 <PowerIcon size={18} />
                             </button>

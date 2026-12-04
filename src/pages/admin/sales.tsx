@@ -1,3 +1,4 @@
+import { useLive } from "../../live/stream"
 import {
     CalendarIcon,
     DownloadSimple,
@@ -137,8 +138,9 @@ export default function Sales() {
 
     useEffect(() => { setPage(1) }, [debouncedSearch, startDate, endDate])
 
-    const loadSales = async () => {
-        setLoading(true)
+    // quiet: live refreshes reload in place, without the loading state.
+    const loadSales = async (quiet = false) => {
+        if (!quiet) setLoading(true)
         try {
             const body: APIRequest = {
                 pagination: { limit: PAGE_SIZE, page, total: 0 },
@@ -161,6 +163,11 @@ export default function Sales() {
             setLoading(false)
         }
     }
+
+    useLive(["sale", "voucher"], () => {
+        loadSales(true)
+        loadStats()
+    })
 
     const loadStats = async () => {
         try {

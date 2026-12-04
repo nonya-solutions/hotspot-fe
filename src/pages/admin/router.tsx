@@ -1,3 +1,4 @@
+import { isLive } from "../../live/stream"
 import {
     ArrowsClockwiseIcon,
     ClockCounterClockwiseIcon,
@@ -6,6 +7,7 @@ import {
     PulseIcon,
     TicketIcon,
     TrashIcon,
+    BrowserIcon,
     UsersIcon,
 } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
@@ -53,12 +55,13 @@ const Routers = () => {
     const [editing, setEditing] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
 
-    // Telemetry is sampled by the backend every 30s; refresh at the same
-    // rate, and only while the router is connected (no point otherwise).
+    // Telemetry is sampled by the backend every 30s. Each sample arrives
+    // on the live stream and refreshes this query; the timer is only the
+    // fallback while the stream is down.
     const dashboardQuery = useQuery({
         queryKey: ["router", "dashboard", activeRouterId],
         queryFn: () => unwrap(routerApi.dashboard()),
-        refetchInterval: q => (q.state.data?.connected ? 30_000 : false),
+        refetchInterval: q => (q.state.data?.connected && !isLive() ? 30_000 : false),
     })
     const dashboard = dashboardQuery.data
     const connected = Boolean(dashboard?.connected)
@@ -114,6 +117,12 @@ const Routers = () => {
         onError: (e: Error) => notifyError(e.message),
     })
 
+    const pushPortal = useMutation({
+        mutationFn: () => unwrap(routerApi.pushPortal(activeRouterId!)),
+        onSuccess: () => notifySuccess("Login page updated on the router. Reload it on your phone to see it."),
+        onError: (e: Error) => notifyError(e.message),
+    })
+
     const maxUsers = Math.max(4, ...series.map(p => p.activeUsers))
 
     return (
@@ -146,6 +155,14 @@ const Routers = () => {
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
                     >
                         <TicketIcon size={16} /> {sync.isPending ? "Syncing…" : "Sync vouchers"}
+                    </button>
+                    <button
+                        onClick={() => pushPortal.mutate()}
+                        disabled={!connected || pushPortal.isPending}
+                        title={connected ? "Install the latest login page, walled garden and free-trial setting on this router now" : "Router must be connected"}
+                        className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
+                    >
+                        <BrowserIcon size={16} /> {pushPortal.isPending ? "Updating…" : "Update portal"}
                     </button>
                     <button
                         onClick={() => setEditing(true)}

@@ -117,6 +117,15 @@ export interface UsageAnalytics {
     sessionsError?: string
 }
 
+export interface WinBoxRelay {
+    host: string
+    port: number
+    address: string
+    allowedIp: string
+    expiresAt: string
+    idleMins: number
+}
+
 export interface RemoteAccessState {
     enabled: boolean
     ports: string[]
@@ -140,7 +149,14 @@ export const routerApi = {
     update: (id: number, body: RouterUpdate) => Put<RouterListItem, RouterUpdate>(`router/${id}`, body),
     remove: (id: number) => DeleteReq<null>(`router/${id}`),
     syncVouchers: (id: number) => Post<{ provisioned: number; pending: number }, object>(`router/${id}/hotspot/sync`, {}),
+    /** Install the current login/status pages, walled garden and trial setting now. */
+    pushPortal: (id: number) => Post<{ routerId: number }, object>(`router/${id}/portal/push`, {}),
     remoteAccess: (id: number) => Get<RemoteAccessState>(`router/${id}/remote-access`),
+    /** One-time link to the router's WebFig through the server. */
+    openWebFig: (id: number) => Post<{ url: string; expiresIn: number }, Record<string, never>>(`router/${id}/remote/webfig`, {}),
+    /** Temporary WinBox relay on the server for this router. */
+    openWinBox: (id: number) => Post<WinBoxRelay, Record<string, never>>(`router/${id}/remote/winbox`, {}),
+    closeWinBox: (id: number) => DeleteReq<null>(`router/${id}/remote/winbox`),
     setRemoteAccess: (id: number, enabled: boolean) =>
         Post<RemoteAccessState, { enabled: boolean }>(`router/${id}/remote-access`, { enabled }),
 }
