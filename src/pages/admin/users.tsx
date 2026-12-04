@@ -80,7 +80,9 @@ const Users = () => {
     loadUsers()
   }, [])
 
-  const filteredUsers = users.filter(u => u.name.toLowerCase().includes(search.toLowerCase()))
+  const q = search.trim().toLowerCase()
+  // Tolerate partial rows (e.g. a member just created, before the list reloads).
+  const filteredUsers = users.filter(u => !q || `${u?.name ?? ""} ${u?.email ?? ""}`.toLowerCase().includes(q))
 
   const handleSubmit = async (values: UserFormValues) => {
     setSubmitting(true)

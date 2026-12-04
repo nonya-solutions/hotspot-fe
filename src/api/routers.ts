@@ -148,7 +148,8 @@ export const routerApi = {
     create: (name: string) => Post<{ cmd: string; id: number; name: string }, { name: string }>("router", { name }),
     update: (id: number, body: RouterUpdate) => Put<RouterListItem, RouterUpdate>(`router/${id}`, body),
     remove: (id: number) => DeleteReq<null>(`router/${id}`),
-    syncVouchers: (id: number) => Post<{ provisioned: number; pending: number }, object>(`router/${id}/hotspot/sync`, {}),
+    /** Pushes every voucher to the router: slow on big lists, so a long timeout. */
+    syncVouchers: (id: number) => Post<{ provisioned: number; pending: number }, object>(`router/${id}/hotspot/sync`, {}, { timeoutMs: 120_000 }),
     /** Install the current login/status pages, walled garden and trial setting now. */
     pushPortal: (id: number) => Post<{ routerId: number }, object>(`router/${id}/portal/push`, {}),
     remoteAccess: (id: number) => Get<RemoteAccessState>(`router/${id}/remote-access`),
