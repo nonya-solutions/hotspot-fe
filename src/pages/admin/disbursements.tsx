@@ -24,9 +24,8 @@ import MoneyField from "../../components/MoneyField"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import { formatPhoneNumber } from "react-phone-number-input"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { MIN_AMOUNT, getCurrency, money } from "../../utils/currency"
 import {
-import { getCurrency } from "../../utils/currency"
-import { MIN_AMOUNT, money } from "../../utils/currency"
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
 } from "recharts"
 

@@ -15,8 +15,8 @@ import { printReceipt } from "../../utils/receipt"
 import Skeleton from "../../components/Skeleton"
 import { Base } from "../../components/core"
 import { Get, Post } from "../../api/index"
-import {
 import { getCurrency } from "../../utils/currency"
+import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip
 } from "recharts"
 
