@@ -32,7 +32,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
     const overlayTransition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const }
     const sheetTransition = { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const }
 
-    const overlayStyles = "bg-scrim backdrop-blur-sm"
+    const overlayStyles = "bg-scrim backdrop-blur-md backdrop-saturate-150"
 
     const content = (
         <AnimatePresence>
@@ -59,7 +59,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 exit={{ y: 28, opacity: 0 }}
                                 transition={sheetTransition}
                                 onClick={(e) => e.stopPropagation()}
-                                className={`bg-overlay mx-3 sm:mx-4 w-[min(100%,28rem)] sm:w-[min(92vw,36rem)] md:w-[min(40vw,42rem)] max-h-[90vh] rounded-xl p-4 sm:p-6 flex flex-col ${className ?? ""}`}
+                                className={`bg-overlay/85 backdrop-blur-2xl backdrop-saturate-150 shadow-2xl ring-1 ring-text/[0.06] mx-3 sm:mx-4 w-[min(100%,28rem)] sm:w-[min(92vw,36rem)] md:w-[min(40vw,42rem)] max-h-[90vh] rounded-xl p-4 sm:p-6 flex flex-col ${className ?? ""}`}
                             >
 
                                 {/* header - fixed at top, not scrollable */}
@@ -94,7 +94,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 exit={{ x: position === "left" ? "-100%" : "100%" }}
                                 transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                                 onClick={(e) => e.stopPropagation()}
-                                className={`h-full max-h-dvh w-full max-w-full flex flex-col bg-overlay p-4 sm:p-4 md:max-w-xl sm:max-w-lg ${className ?? ""}`}
+                                className={`h-full max-h-dvh w-full max-w-full flex flex-col bg-overlay/85 backdrop-blur-2xl backdrop-saturate-150 shadow-2xl ring-1 ring-text/[0.06] p-4 sm:p-4 md:max-w-xl sm:max-w-lg ${className ?? ""}`}
                             >
                                 {/* header - fixed at top, not scrollable */}
                                 <div className="flex mb-6 items-center justify-end shrink-0">

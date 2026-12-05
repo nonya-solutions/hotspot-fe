@@ -479,3 +479,9 @@ textarea::placeholder {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* Full-screen checkout window entrance (CheckoutWindow). */
+@keyframes sheetin {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}

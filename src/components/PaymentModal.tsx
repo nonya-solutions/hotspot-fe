@@ -4,6 +4,7 @@ import { CircleNotch, CreditCard } from "@phosphor-icons/react"
 import { useAuthStore } from "../store/auth"
 import PhoneField, { isValidPhone } from "./PhoneField"
 import { notifyError, notifySuccess } from "../utils/notify"
+import CheckoutWindow from "./CheckoutWindow"
 import { formatPhoneNumber } from "react-phone-number-input"
 import type { Country } from "react-phone-number-input"
 import {
@@ -75,6 +76,7 @@ export default function PaymentModal({
     // Provider authorisation page (Flutterwave UG), shown in an iframe so
     // the dashboard never navigates away while it waits.
     const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
+    const [windowOpen, setWindowOpen] = useState(true)
 
     useEffect(() => {
         if (open) {
@@ -109,6 +111,7 @@ export default function PaymentModal({
                 }
                 if (isFramableCheckout(started.checkoutUrl)) {
                     setCheckoutUrl(started.checkoutUrl)
+                    setWindowOpen(true)
                 } else {
                     // Not an allowed frame host: open it beside the app.
                     window.open(started.checkoutUrl, "_blank", "noopener")
@@ -205,29 +208,24 @@ export default function PaymentModal({
                 {step === "pending" && (
                     <div className="flex flex-col gap-4">
                         {checkoutUrl && (
-                            <div className="w-full rounded-lg overflow-hidden bg-pale">
-                                <iframe
-                                    src={checkoutUrl}
-                                    title="Payment authorisation"
-                                    className="w-full"
-                                    style={{ height: "60vh", border: "0" }}
-                                    allow="payment *"
-                                    sandbox="allow-forms allow-scripts allow-same-origin allow-popups"
+                            <>
+                                <CheckoutWindow
+                                    url={checkoutUrl}
+                                    open={windowOpen}
+                                    onClose={() => setWindowOpen(false)}
+                                    status="Complete the payment on this page. We'll confirm it automatically."
                                 />
-                                <a
-                                    href={checkoutUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="block text-center text-xs text-primary py-2"
-                                >
-                                    Page not loading? Open it in a new tab
-                                </a>
-                            </div>
+                                {!windowOpen && (
+                                    <button type="button" onClick={() => setWindowOpen(true)} className="h-10 rounded-lg bg-primary/10 text-primary text-sm font-medium">
+                                        Show the payment page
+                                    </button>
+                                )}
+                            </>
                         )}
                         <div className="flex flex-col items-center gap-4 py-4">
                             <CircleNotch size={40} className="animate-spin text-primary" />
                             <p className="text-sm text-text/60 text-center">
-                                {checkoutUrl ? "Complete the payment above…" : "Waiting for the payment to be confirmed…"}
+                                {checkoutUrl ? "Complete the payment on the payment page…" : "Waiting for the payment to be confirmed…"}
                             </p>
                             <p className="text-xs text-text/40 text-center">
                                 A prompt will be sent to <span className="font-mono">{phone ? formatPhoneNumber(phone) : ""}</span>.<br />
