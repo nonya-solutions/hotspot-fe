@@ -82,3 +82,11 @@ export const notifySms = (o: SmsOutcome) => {
             break
     }
 }
+
+/** Live "trial" event: a device started or ended a free trial. */
+export const notifyTrial = (action: string, data: { message?: string; device?: string; routerId?: number }) => {
+    const text = data.message || (action === "started" ? "Free trial started" : "Free trial ended")
+    const key = `trial:${action}:${data.routerId ?? ""}:${data.device ?? ""}`
+    if (action === "started") toast.info(text, { toastId: key })
+    else toast(text, { toastId: key, type: "default" })
+}

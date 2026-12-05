@@ -2,7 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react"
 import { API_BASE_URL, freshToken, refreshSession } from "../api/index"
 import { queryClient } from "../api/queryClient"
 import { useAuthStore } from "../store/auth"
-import { notifySms, type SmsOutcome } from "../utils/notify"
+import { notifySms, notifyTrial, type SmsOutcome } from "../utils/notify"
 
 /**
  * Live updates over Server-Sent Events (GET /stream).
@@ -141,6 +141,8 @@ const handleFrame = (frame: string) => {
     hydrate(ev)
     // Voucher texts: say whether the customer really got their code.
     if (ev.topic === "sms" && ev.data) notifySms(ev.data as SmsOutcome)
+    // Free trials starting / ending on the owner's hotspots.
+    if (ev.topic === "trial" && ev.data) notifyTrial(ev.action, ev.data as { message?: string })
     emit(ev.topic, ev)
 }
 
