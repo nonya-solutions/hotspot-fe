@@ -9,12 +9,23 @@ import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
 import { getCurrency, setCurrency } from "./utils/currency"
-import { usePaymentConfig } from "./api/payment"
+import { useQuery } from "@tanstack/react-query"
+import { API_BASE_URL } from "./api/base"
 
-/** Re-mounts the pages if the business currency changes (first load, or
- *  after the API switches market), so every amount shows the new one. */
+/** The app's one currency (APP_CURRENCY on the API, public: the landing
+ *  page needs it too). Re-mounts the pages if it changes, so every amount
+ *  shows the new one; the last value is kept for an instant first paint. */
 const CurrencyGate = ({ children }: { children: ReactNode }) => {
-  const market = usePaymentConfig().data?.currency
+  const market = useQuery({
+    queryKey: ["app-config"],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE_URL}/public/app-config`)
+      if (!res.ok) throw new Error(`app-config ${res.status}`)
+      return (await res.json()) as { currency: string; country: string; minAmount: number }
+    },
+    staleTime: 10 * 60_000,
+    retry: 2,
+  }).data?.currency
   const [currency, setShown] = useState(getCurrency)
   useEffect(() => {
     if (setCurrency(market)) setShown(getCurrency())

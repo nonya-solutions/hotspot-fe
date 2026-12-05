@@ -26,6 +26,7 @@ import Logo, { LogoMark } from "../components/Logo"
 import { useAuthStore } from "../store/auth"
 import { useContact } from "../api/platform"
 import { bandRange } from "../utils/fees"
+import { getCurrency } from "../utils/currency"
 
 /* NonyFi marketing site at "/".
 
@@ -503,7 +504,7 @@ const HowItWorks = () => (
 
 /* ---------------------------------------------------------------- pricing -- */
 
-const ugx = (v?: string) => `UGX ${Number(v || 0).toLocaleString()}`
+const ugx = (v?: string) => `${getCurrency()} ${Number(v || 0).toLocaleString()}`
 
 const Pricing = () => {
     const c = useContact().data

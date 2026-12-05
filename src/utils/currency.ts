@@ -1,7 +1,7 @@
 /**
- * The currency the business trades in: the payment provider's market
- * (GET /payments/config, e.g. KES while testing in Kenya, UGX in Uganda).
- * Every amount on screen uses it, never a hard-coded "UGX".
+ * The app's one currency: APP_CURRENCY on the API (GET /public/app-config),
+ * the same one prices, payments and payouts use. Every amount on screen -
+ * dashboard and landing page - uses it, never a hard-coded "UGX".
  *
  * Kept in a module variable (and localStorage, so the first paint is
  * already right) because plain formatters like formatUGX() are called

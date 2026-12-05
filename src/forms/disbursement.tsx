@@ -108,7 +108,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
     const payoutMarket = usePaymentConfig().data?.payout
     const payoutCountry = (payoutMarket?.country || "UG") as Country
-    const cur = payoutMarket?.currency || getCurrency()
+    const cur = getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0
     const destinationOk = isBank ? accountOk(account) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)

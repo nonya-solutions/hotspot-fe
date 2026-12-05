@@ -41,7 +41,7 @@ const AgentSales = () => {
 
     const data = sales.data
     const pages = data ? Math.max(1, Math.ceil(data.total / (data.limit || 20))) : 1
-    const cur = data?.currency || getCurrency()
+    const cur = getCurrency()
 
     return (
         <div className="flex flex-col gap-5">
@@ -88,7 +88,7 @@ const AgentSales = () => {
                             </p>
                         </div>
                         <div className="text-right shrink-0">
-                            <p className="text-sm font-semibold">{money(s.price, s.currency)}</p>
+                            <p className="text-sm font-semibold">{money(s.price, cur)}</p>
                             <p className="text-xs text-text/45">{when(s.soldAt)}</p>
                         </div>
                     </button>

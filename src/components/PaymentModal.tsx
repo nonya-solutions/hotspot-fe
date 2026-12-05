@@ -70,7 +70,7 @@ export default function PaymentModal({
     const config = usePaymentConfig().data
     const country = (config?.country || "UG") as Country
     const dialCode = config?.dialCode || "256"
-    const shownCurrency = config?.currency || currency
+    const shownCurrency = currency
     const sandbox = config?.environment === "sandbox"
     // Provider authorisation page (Flutterwave UG), shown in an iframe so
     // the dashboard never navigates away while it waits.

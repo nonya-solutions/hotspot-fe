@@ -21,7 +21,6 @@ import { exportToCSV } from "../../utils/export"
 import Skeleton from "../../components/Skeleton"
 import PaymentModal from "../../components/PaymentModal"
 import MoneyField from "../../components/MoneyField"
-import { usePaymentConfig } from "../../api/payment"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import { formatPhoneNumber } from "react-phone-number-input"
 import { notifySuccess, pretty } from "../../utils/notify"
@@ -118,8 +117,6 @@ const StatusPill = ({ status }: { status: string }) => {
 const formatUGX = (num: number) => `UGX ${num.toLocaleString()}`
 
 export default function Disbursements() {
-    // Top-ups are taken in the payment provider's currency (e.g. KES while testing in Kenya).
-    const payMarket = usePaymentConfig().data
     const navigate = useNavigate()
     const [disbursements, setDisbursements] = useState<Disbursement[]>([])
     const [totalDisbursements, setTotalDisbursements] = useState(0)
@@ -437,7 +434,7 @@ export default function Disbursements() {
             >
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Top up wallet</h3>
-                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} currency={payMarket?.currency} country={payMarket?.country} hint={`At least ${money(MIN_AMOUNT)}`} />
+                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} hint={`At least ${money(MIN_AMOUNT)}`} />
                 </div>
             </Modal>
 
@@ -446,7 +443,7 @@ export default function Disbursements() {
                 onClose={() => { setTopupPaymentOpen(false); setTopupModalOpen(false) }}
                 onSuccess={() => { setTopupPaymentOpen(false); setTopupModalOpen(false); setTopupAmountInput(""); navigate("/admin/transactions") }}
                 amount={topupPaymentAmount}
-                currency={payMarket?.currency || getCurrency()}
+                currency={getCurrency()}
                 description="Wallet top-up"
                 purpose="wallet_topup"
                 initialPhone={user?.phone}
