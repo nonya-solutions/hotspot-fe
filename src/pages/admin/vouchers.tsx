@@ -43,8 +43,6 @@ export interface Voucher extends Base {
     codeLength: number
     agentId: number | null
     agentName?: string
-    /** Scan-to-connect link printed as the voucher's QR code. */
-    connectUrl?: string
     /** Deactivated: the code does not work and its user was logged out. */
     disabled?: boolean
 }
@@ -606,7 +604,7 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
-                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "connectUrl", "disabled"]}
+                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "disabled"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}

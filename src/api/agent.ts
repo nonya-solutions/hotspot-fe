@@ -40,7 +40,6 @@ export interface SoldVoucher {
     currency: string
     duration: string
     expiresOn: string
-    connectUrl: string
     phone: string
     payerName: string
     soldAt: string

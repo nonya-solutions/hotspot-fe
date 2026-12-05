@@ -10,7 +10,6 @@ const VoucherResult = ({ voucher, business, onAnother }: { voucher: SoldVoucher;
         `Your ${business ? `${business} ` : ""}WiFi voucher\n\n` +
         `Code: ${voucher.code}\n` +
         `Package: ${voucher.package}${voucher.duration ? ` (${voucher.duration})` : ""}\n` +
-        (voucher.connectUrl ? `Connect: ${voucher.connectUrl}\n` : "") +
         `\nJoin the WiFi, open any page and enter the code.`
 
     const copy = async () => {
