@@ -38,8 +38,8 @@ const StatCard = ({ icon, label, title, caption, to, loading }: StatCardI) => {
             </div>
             {loading ? (
                 <>
-                    <div className="h-5 sm:h-6 w-2/3 rounded-md bg-text/[0.08] animate-pulse" />
-                    <div className="h-3 w-1/2 rounded-md bg-text/[0.06] animate-pulse" />
+                    <div className="h-5 sm:h-6 w-2/3 rounded-md bg-text/[0.12] animate-pulse" />
+                    <div className="h-3 w-1/2 rounded-md bg-text/[0.08] animate-pulse" />
                 </>
             ) : (
                 <>

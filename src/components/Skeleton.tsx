@@ -4,13 +4,13 @@
  * into place without the layout jumping.
  */
 export const Skeleton = ({ className = "", style }: { className?: string; style?: React.CSSProperties }) => (
-    <div aria-hidden className={`animate-pulse bg-pale rounded-lg ${className}`} style={style} />
+    <div aria-hidden className={`animate-pulse bg-text/[0.10] rounded-lg ${className}`} style={style} />
 )
 
 /** A table: header bar plus rows of cells. */
 export const SkeletonTable = ({ rows = 6, cols = 5 }: { rows?: number; cols?: number }) => (
     <div role="status" aria-label="Loading" className="w-full flex flex-col gap-2">
-        <div className="flex gap-4 px-4 py-3 rounded-lg bg-pale/40">
+        <div className="flex gap-4 px-4 py-3 rounded-lg bg-text/[0.04]">
             {Array.from({ length: cols }).map((_, c) => (
                 <Skeleton key={c} className={`h-3 ${c === 0 ? "w-24" : "flex-1"}`} />
             ))}
