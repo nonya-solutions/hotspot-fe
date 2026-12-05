@@ -301,11 +301,11 @@ export default function Vouchers() {
     useLive(["voucher"], ev => {
         const ids: number[] = ev.data?.ids ?? []
         if (ev.action === "updated" && ids.length && ev.data?.patch) {
-            setVouchers(prev => prev.map(v => (ids.includes(v.ID) ? { ...v, ...ev.data.patch } : v)))
+            setVouchers(prev => prev.map(v => (v.ID !== undefined && ids.includes(v.ID) ? { ...v, ...ev.data.patch } : v)))
             return
         }
         if (ev.action === "deleted" && ids.length) {
-            setVouchers(prev => prev.filter(v => !ids.includes(v.ID)))
+            setVouchers(prev => prev.filter(v => v.ID === undefined || !ids.includes(v.ID)))
         }
         loadVouchers(true)
         loadStats()
@@ -397,9 +397,11 @@ export default function Vouchers() {
 
     // Deactivate logs the voucher's user out at once and blocks the code;
     // reactivate makes it work again with whatever time/data is left.
-    const setActive = async (ids: number[], active: boolean) => {
+    const setActive = async (maybeIds: (number | undefined)[], active: boolean) => {
+        const ids = maybeIds.filter((id): id is number => typeof id === "number")
+        if (!ids.length) return
         const prevVouchers = vouchers
-        setVouchers(prev => prev.map(v => ids.includes(v.ID) ? { ...v, disabled: !active } : v))
+        setVouchers(prev => prev.map(v => v.ID !== undefined && ids.includes(v.ID) ? { ...v, disabled: !active } : v))
         try {
             const verb = active ? "reactivate" : "deactivate"
             const res = ids.length === 1
@@ -419,7 +421,7 @@ export default function Vouchers() {
     const deleteSelected = async () => {
         const ids = selectedVouchers.map(v => v.ID)
         const prevVouchers = vouchers
-        setVouchers(prev => prev.filter(v => !ids.includes(v.ID)))
+        setVouchers(prev => prev.filter(v => v.ID === undefined || !ids.includes(v.ID)))
         try {
             const res = await Post<null, { ids: number[] }>("vouchers/bulk-delete", { ids: ids as number[] })
             if (res.status >= 400) {

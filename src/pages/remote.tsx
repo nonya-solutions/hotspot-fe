@@ -23,7 +23,8 @@ export const NEXT_KEY = "nf_next"
  */
 const Remote = () => {
     const { token, user } = useAuthStore()
-    const { data: routers, isLoading } = useRouters()
+    const { data: routerList, isLoading } = useRouters()
+    const routers = routerList?.routers
     const active = useRouterStore(s => s.activeRouterId)
     const [routerId, setRouterId] = useState<number | null>(null)
     const [src, setSrc] = useState<string | null>(null)
