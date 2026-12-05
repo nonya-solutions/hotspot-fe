@@ -10,6 +10,8 @@ import { useContact } from "../api/platform"
 import { payoutFee } from "../utils/fees"
 import BankLogo, { BANKS, networkForPhone, networksFor } from "../components/BankLogo"
 import { BankIcon } from "@phosphor-icons/react"
+import { getCurrency } from "../utils/currency"
+import { MIN_AMOUNT } from "../utils/currency"
 
 export interface DisbursementFormValues {
     destinationType: string
@@ -106,14 +108,14 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
     const payoutMarket = usePaymentConfig().data?.payout
     const payoutCountry = (payoutMarket?.country || "UG") as Country
-    const cur = payoutMarket?.currency || "UGX"
+    const cur = payoutMarket?.currency || getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0
     const destinationOk = isBank ? accountOk(account) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)
     // Fee preview, from the same platform settings the API charges with.
     const fees = useContact().data
     const amountNum = Number(form.amount.replace(/\D/g, "")) || 0
-    const minPayout = Number(fees?.["disbursements.minimumAmount"] || 0)
+    const minPayout = Math.max(MIN_AMOUNT, Number(fees?.["disbursements.minimumAmount"] || 0))
     const maxPayout = Number(fees?.["disbursements.maximumAmount"] || 0)
     const fee = payoutFee(fees as Record<string, string> | undefined, form.destinationType, amountNum)
     let limitError = ""

@@ -88,7 +88,7 @@ const TextField = ({ label, value, onChange, placeholder }: FieldProps) => (
     </div>
 )
 
-/** Currency field — formatted numeric input with a fixed UGX prefix */
+/** Currency field — formatted numeric input with a business currency prefix */
 const CurrencyField = ({ label, value, onChange, placeholder }: FieldProps) => (
     <div className="flex-1">
         <label className={labelClass}>{label}</label>

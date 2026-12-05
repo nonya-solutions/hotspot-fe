@@ -5,6 +5,7 @@ import { SoldVoucher, agentApi, agentKeys, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
 import Modal from "../../components/Modal"
 import VoucherResult from "./VoucherResult"
+import { getCurrency } from "../../utils/currency"
 
 const when = (iso: string) => {
     const d = new Date(iso)
@@ -40,7 +41,7 @@ const AgentSales = () => {
 
     const data = sales.data
     const pages = data ? Math.max(1, Math.ceil(data.total / (data.limit || 20))) : 1
-    const cur = data?.currency || "UGX"
+    const cur = data?.currency || getCurrency()
 
     return (
         <div className="flex flex-col gap-5">

@@ -1,4 +1,5 @@
 import { Get, Post } from "./index"
+import { getCurrency } from "../utils/currency"
 
 /** Role of team members who use the agent portal (/agent). */
 export const AGENT_ROLE = "Agent"
@@ -96,4 +97,4 @@ export const whatsappLink = (text: string, phone?: string) => {
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
 }
 
-export const money = (amount: number, currency = "UGX") => `${currency} ${Math.round(amount).toLocaleString()}`
+export const money = (amount: number, currency = getCurrency()) => `${currency} ${Math.round(amount).toLocaleString()}`

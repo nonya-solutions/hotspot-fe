@@ -70,10 +70,18 @@ export const useAuthStore = create<AuthStoreI>()(
   )
 );
 
-/** Clear the local session without calling the server (it already said no). */
+/**
+ * Clear the local session without calling the server (it already said no)
+ * and go to sign-in, coming back to this page afterwards.
+ */
 export const dropSession = () => {
   abortAll();
   useRouterStore.getState().setActiveRouterId(null);
   queryClient.clear();
   useAuthStore.setState({ token: null, user: null, expiresAt: null, lock: true });
+  const here = window.location.pathname;
+  if (!here.startsWith("/auth") && here !== "/" && !here.startsWith("/payment")) {
+    sessionStorage.setItem("nf_next", here + window.location.search);
+    window.location.replace("/auth/login");
+  }
 };

@@ -16,6 +16,7 @@ import { useUiPrefs } from "../../store/ui"
 import { bandRange, parseBands } from "../../utils/fees"
 import { Get, Put } from "../../api/index"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { getCurrency } from "../../utils/currency"
 
 type TabKey = "general" | "routers" | "sms" | "advanced"
 
@@ -269,7 +270,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                     <span className="text-text/50">💳</span>
                     <h3 className="font-semibold">Platform SMS Billing</h3>
                 </div>
-                <p className="text-sm text-text/40 -mt-2">Per-message rate: UGX {settings["sms.ratePerMessage"] ?? "35"}/SMS</p>
+                <p className="text-sm text-text/40 -mt-2">Per-message rate: {getCurrency()} {settings["sms.ratePerMessage"] ?? "35"}/SMS</p>
             </SectionCard>
         </div>
     )
@@ -362,7 +363,7 @@ const WinboxCommandCard = () => {
 // Commission and fees are platform policy, set by the super admin. The
 // tenant sees what applies to them but cannot change it.
 const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) => {
-    const ugx = (v?: string) => `UGX ${Number(v || 0).toLocaleString()}`
+    const ugx = (v?: string) => `${getCurrency()} ${Number(v || 0).toLocaleString()}`
     const mmFee = settings["disbursements.mobileMoneyFeePercent"]
     const rows: [string, string][] = [
         ["Platform commission", `${settings["payments.commissionPercent"] ?? "10"}% of each sale`],
@@ -394,7 +395,7 @@ const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) =>
                         {bands.map(b => (
                             <div key={b.min} className="contents">
                                 <span className="text-text/60">{b.min.toLocaleString()} – {b.max.toLocaleString()}</span>
-                                <span className="text-right font-medium">UGX {b.fee.toLocaleString()}</span>
+                                <span className="text-right font-medium">{getCurrency()} {b.fee.toLocaleString()}</span>
                             </div>
                         ))}
                     </div>

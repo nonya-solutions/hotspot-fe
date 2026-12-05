@@ -1,3 +1,4 @@
+import { getCurrency } from "../utils/currency"
 export interface Base {
     ID?: number
     CreatedAt?: string
@@ -11,5 +12,5 @@ export interface Amount {
 }
 
 export const formatUGX = (amount: number): string => {
-    return `UGX ${Math.round(amount).toLocaleString("en-US")}`;
+    return `${getCurrency()} ${Math.round(amount).toLocaleString("en-US")}`;
 };

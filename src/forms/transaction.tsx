@@ -2,6 +2,8 @@ import { useState, useEffect } from "react"
 import Modal from "../components/Modal"
 import { Base } from "../components/core"
 import Dropdown from "../components/Dropdown"
+import { amountProblem, getCurrency } from "../utils/currency"
+import { notifyError } from "../utils/notify"
 
 export interface TransactionFormValues {
     operation: string
@@ -49,7 +51,7 @@ export default function TransactionFormModal({ open, onClose, onSubmit, initialV
                     <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                         Cancel
                     </button>
-                    <button type="button" onClick={() => onSubmit(form)} className="h-11 px-5 rounded-lg bg-primary text-paper">
+                    <button type="button" onClick={() => { const p = amountProblem(form.amount); if (p) { notifyError(p); return } onSubmit(form) }} className="h-11 px-5 rounded-lg bg-primary text-paper">
                         Save Transaction
                     </button>
                 </div>
@@ -69,7 +71,7 @@ export default function TransactionFormModal({ open, onClose, onSubmit, initialV
                 />
 
                 <div className="w-full">
-                    <label className={labelClass}>Amount (UGX)</label>
+                    <label className={labelClass}>Amount ({getCurrency()})</label>
                     <div className={fieldWrapClass}>
                         <input
                             className={bareInputClass}

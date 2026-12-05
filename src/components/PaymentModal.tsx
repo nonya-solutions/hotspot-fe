@@ -15,6 +15,7 @@ import {
     type PaymentResult,
 } from "../api/payment"
 import { CHECKOUT_MODE, isFramableCheckout } from "../config/payments"
+import { getCurrency } from "../utils/currency"
 
 /* ============================================================================
  * Types
@@ -53,7 +54,7 @@ export default function PaymentModal({
     onClose,
     onSuccess,
     amount,
-    currency = "UGX",
+    currency = getCurrency(),
     description,
     purpose = "wallet_topup",
     packageId,

@@ -16,6 +16,7 @@ import Skeleton from "../../components/Skeleton"
 import { Base } from "../../components/core"
 import { Get, Post } from "../../api/index"
 import {
+import { getCurrency } from "../../utils/currency"
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip
 } from "recharts"
 
@@ -95,7 +96,7 @@ const OperationPill = ({ operation }: { operation: string }) => {
   )
 }
 
-const formatUGX = (num: number) => `UGX ${num.toLocaleString()}`
+const formatUGX = (num: number) => `${getCurrency()} ${num.toLocaleString()}`
 
 export default function Transactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([])

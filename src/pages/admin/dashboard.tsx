@@ -28,6 +28,7 @@ import Dropdown from "../../components/Dropdown"
 import { useAuthStore } from "../../store/auth"
 import { useRouterStore } from "../../store/router"
 import { useRouters } from "../../api/routers"
+import { getCurrency } from "../../utils/currency"
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -65,19 +66,19 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
                             <span className="w-2 h-2 rounded-xs bg-[var(--chart-1)]" />
                             Agent Commission
                         </span>
-                        <span className="font-mono font-medium">UGX {data.commission.toLocaleString()}</span>
+                        <span className="font-mono font-medium">{getCurrency()} {data.commission.toLocaleString()}</span>
                     </div>
                     <div className="flex items-center justify-between gap-4">
                         <span className="flex items-center gap-1.5 text-text/60">
                             <span className="w-2 h-2 rounded-xs bg-primary" />
                             Net Proceeds
                         </span>
-                        <span className="font-mono font-medium">UGX {data.proceeds.toLocaleString()}</span>
+                        <span className="font-mono font-medium">{getCurrency()} {data.proceeds.toLocaleString()}</span>
                     </div>
                 </div>
                 <div className="flex items-center justify-between gap-4 px-2 font-medium">
                     <span>Total (Gross)</span>
-                    <span className="font-mono">UGX {data.gross.toLocaleString()}</span>
+                    <span className="font-mono">{getCurrency()} {data.gross.toLocaleString()}</span>
                 </div>
             </div>
         )

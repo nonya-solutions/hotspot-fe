@@ -1,6 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { MotionConfig } from "framer-motion"
-import { useEffect } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 import { useUiPrefs } from "./store/ui"
 import AppRouter from "./routes/index"
 import { ToastContainer } from "react-toastify"
@@ -8,6 +8,19 @@ import { queryClient } from "./api/queryClient"
 import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
+import { getCurrency, setCurrency } from "./utils/currency"
+import { usePaymentConfig } from "./api/payment"
+
+/** Re-mounts the pages if the business currency changes (first load, or
+ *  after the API switches market), so every amount shows the new one. */
+const CurrencyGate = ({ children }: { children: ReactNode }) => {
+  const market = usePaymentConfig().data?.currency
+  const [currency, setShown] = useState(getCurrency)
+  useEffect(() => {
+    if (setCurrency(market)) setShown(getCurrency())
+  }, [market])
+  return <Fragment key={currency}>{children}</Fragment>
+}
 // import { useState } from "react"
 // import { Post } from "./api"
 
@@ -35,7 +48,7 @@ const App = () => {
     // </textarea>
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion={animations ? "user" : "always"}>
-      <AppRouter />
+      <CurrencyGate><AppRouter /></CurrencyGate>
       {/* A custom theme name means none of react-toastify's built-in
           light/dark rules apply; the "app" theme is styled in index.css
           with our surface colours and a primary progress bar. */}

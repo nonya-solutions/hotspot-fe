@@ -1,8 +1,9 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { FeeBand, parseBands } from "../utils/fees"
+import { getCurrency } from "../utils/currency"
 
 /**
- * Editor for a fee band table (from / to / fee, UGX). The value is the
+ * Editor for a fee band table (from / to / fee, business currency). The value is the
  * JSON the API stores; the API validates order and overlaps on save.
  */
 const BandsEditor = ({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) => {
@@ -22,9 +23,9 @@ const BandsEditor = ({ value, onChange, disabled }: { value: string; onChange: (
     return (
         <div className="w-full">
             <div className="grid grid-cols-[1fr_1fr_1fr_2rem] gap-2 px-1 pb-1.5 text-xs text-text/50">
-                <span>From (UGX)</span>
-                <span>To (UGX)</span>
-                <span>Fee (UGX)</span>
+                <span>From ({getCurrency()})</span>
+                <span>To ({getCurrency()})</span>
+                <span>Fee ({getCurrency()})</span>
                 <span />
             </div>
             <div className="flex flex-col gap-1.5">

@@ -5,6 +5,8 @@ import Switch from "../components/Switch"
 import Checkbox from "../components/Checkbox"
 import Dropdown from "../components/Dropdown"
 import { CurrencyTag } from "../components/MoneyField"
+import { amountProblem } from "../utils/currency"
+import { notifyError } from "../utils/notify"
 
 export interface PackageFormValues {
     name: string
@@ -90,7 +92,7 @@ const TextField = ({ label, value, onChange, placeholder }: FieldProps) => (
     </div>
 )
 
-/** Currency field — formatted numeric input with a fixed UGX prefix */
+/** Currency field — formatted numeric input with a business currency prefix */
 const CurrencyField = ({ label, value, onChange, placeholder }: FieldProps) => (
     <div className="flex-1">
         <label className={labelClass}>{label}</label>
@@ -221,8 +223,15 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
         setForm(prev => ({ ...prev, [key]: value }))
     }
 
+    const priceError = form.price === "" ? null : amountProblem(form.price, "Price")
+
     const handleSubmit = () => {
         if (submitting) return
+        const problem = amountProblem(form.price, "Price")
+        if (problem) {
+            notifyError(problem)
+            return
+        }
         onSubmit(form)
     }
 
@@ -280,6 +289,7 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
                         onChange={v => update("price", v)}
                         placeholder="1000"
                     />
+                    {priceError && <p className="text-xs text-danger -mt-1">{priceError}</p>}
                     <DurationField
                         label="Duration"
                         value={form.duration}

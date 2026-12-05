@@ -20,6 +20,7 @@ import {
 import { ValueType } from "recharts/types/component/DefaultTooltipContent"
 import { seriesColor } from "../../utils/chart"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { getCurrency } from "../../utils/currency"
 
 export interface Package extends Base {
     name: string
@@ -239,7 +240,7 @@ const Packages = () => {
                 <StatCard
                     icon={<CurrencyCircleDollarIcon size={18} weight="fill" />}
                     to="/admin/sales" label="Average price"
-                    title={`UGX ${stats.avgPrice.toLocaleString()}`}
+                    title={`${getCurrency()} ${stats.avgPrice.toLocaleString()}`}
                     caption="Across all packages"
                 />
                 <StatCard
@@ -262,7 +263,7 @@ const Packages = () => {
                                 <Tooltip
                                     cursor={false}
                                     {...chartTooltipStyle}
-                                    formatter={(value?: ValueType) => [`UGX ${Number(value ?? 0).toLocaleString()}`, "Price"]}
+                                    formatter={(value?: ValueType) => [`${getCurrency()} ${Number(value ?? 0).toLocaleString()}`, "Price"]}
                                 />
                                 <Bar dataKey="price" maxBarSize={48} radius={[6, 6, 0, 0]}>
                                     {priceChartData.map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}

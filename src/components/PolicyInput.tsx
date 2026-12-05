@@ -1,6 +1,7 @@
 import Switch from "./Switch"
 import BandsEditor from "./BandsEditor"
 import type { PolicyDefinition } from "../api/platform"
+import { getCurrency } from "../utils/currency"
 
 /** Editor for one platform policy value, shaped by its definition. */
 const PolicyInput = ({
@@ -35,7 +36,7 @@ const PolicyInput = ({
         )
     }
 
-    const prefix = def.type === "money" ? "UGX" : null
+    const prefix = def.type === "money" ? getCurrency() : null
     const suffix = def.type === "percent" ? "%" : null
     return (
         <div className="bg-field rounded-lg h-11 flex items-center w-full sm:w-48 focus-within:ring-2 focus-within:ring-primary/30">

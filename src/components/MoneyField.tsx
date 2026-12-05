@@ -2,6 +2,7 @@ import UG from "country-flag-icons/react/3x2/UG"
 import KE from "country-flag-icons/react/3x2/KE"
 import TZ from "country-flag-icons/react/3x2/TZ"
 import RW from "country-flag-icons/react/3x2/RW"
+import { getCurrency } from "../utils/currency"
 
 type Flag = typeof UG
 const FLAGS: Record<string, { flag: Flag; name: string }> = {
@@ -12,8 +13,9 @@ const FLAGS: Record<string, { flag: Flag; name: string }> = {
 }
 const CURRENCY_COUNTRY: Record<string, string> = { UGX: "UG", KES: "KE", TZS: "TZ", RWF: "RW" }
 
-/** Flag + currency prefix for money inputs (default "🇺🇬 UGX"). */
-export const CurrencyTag = ({ className = "", currency = "UGX", country }: { className?: string; currency?: string; country?: string }) => {
+/** Flag + currency prefix for money inputs (the business currency unless given). */
+export const CurrencyTag = ({ className = "", currency, country }: { className?: string; currency?: string; country?: string }) => {
+    currency = currency || getCurrency()
     const f = FLAGS[country || CURRENCY_COUNTRY[currency] || ""]
     return (
         <span className={`flex items-center gap-1.5 pl-4 pr-2 select-none shrink-0 ${className}`}>
@@ -24,7 +26,7 @@ export const CurrencyTag = ({ className = "", currency = "UGX", country }: { cla
 }
 
 /**
- * Amount input: flag + currency prefix (UGX unless given), digits only,
+ * Amount input: flag + currency prefix (business currency unless given), digits only,
  * thousands separators while typing. `value` is the digits ("150000").
  */
 const MoneyField = ({

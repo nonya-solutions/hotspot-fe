@@ -1,3 +1,4 @@
+import { getCurrency } from "./currency"
 /** Payout fee helpers mirroring the API (modules/policy + disbursement). */
 
 export interface FeeBand {
@@ -38,5 +39,5 @@ export const bandRange = (raw?: string) => {
     const bands = parseBands(raw)
     if (!bands.length) return ""
     const fees = bands.map(b => b.fee)
-    return `UGX ${Math.min(...fees).toLocaleString()} – ${Math.max(...fees).toLocaleString()}`
+    return `${getCurrency()} ${Math.min(...fees).toLocaleString()} – ${Math.max(...fees).toLocaleString()}`
 }

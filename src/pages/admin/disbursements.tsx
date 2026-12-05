@@ -26,6 +26,8 @@ import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import { formatPhoneNumber } from "react-phone-number-input"
 import { notifySuccess, pretty } from "../../utils/notify"
 import {
+import { getCurrency } from "../../utils/currency"
+import { MIN_AMOUNT, money } from "../../utils/currency"
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
 } from "recharts"
 
@@ -420,12 +422,12 @@ export default function Disbursements() {
                             type="button"
                             onClick={() => {
                                 const amt = Number(topupAmountInput)
-                                if (amt > 0) {
+                                if (amt >= MIN_AMOUNT) {
                                     setTopupPaymentAmount(amt)
                                     setTopupPaymentOpen(true)
                                 }
                             }}
-                            disabled={Number(topupAmountInput) <= 0}
+                            disabled={Number(topupAmountInput) < MIN_AMOUNT}
                             className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                         >
                             Continue to payment
@@ -435,7 +437,7 @@ export default function Disbursements() {
             >
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Top up wallet</h3>
-                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} currency={payMarket?.currency} country={payMarket?.country} />
+                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} currency={payMarket?.currency} country={payMarket?.country} hint={`At least ${money(MIN_AMOUNT)}`} />
                 </div>
             </Modal>
 
@@ -444,7 +446,7 @@ export default function Disbursements() {
                 onClose={() => { setTopupPaymentOpen(false); setTopupModalOpen(false) }}
                 onSuccess={() => { setTopupPaymentOpen(false); setTopupModalOpen(false); setTopupAmountInput(""); navigate("/admin/transactions") }}
                 amount={topupPaymentAmount}
-                currency={payMarket?.currency || "UGX"}
+                currency={payMarket?.currency || getCurrency()}
                 description="Wallet top-up"
                 purpose="wallet_topup"
                 initialPhone={user?.phone}

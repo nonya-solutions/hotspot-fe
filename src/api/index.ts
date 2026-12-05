@@ -107,8 +107,7 @@ export const refreshSession = (): Promise<string | null> => {
         clearTimeout(t);
         if (res.status === 401 || res.status === 403) {
           // The sign-in is over (expired, revoked, used elsewhere).
-          const body = await safeJson(res);
-          if (useAuthStore.getState().token) notifyError(body?.msg || "Your session has ended. Please sign in again.");
+          // Straight to sign-in (dropSession), no error toast.
           dropSession();
           return null;
         }

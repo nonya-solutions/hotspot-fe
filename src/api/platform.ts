@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { Get, Patch, Post, Put } from "."
 import { unwrap } from "./routers"
+import { getCurrency } from "../utils/currency"
 
 /* Types mirror api/modules/platform and api/modules/policy. */
 
@@ -180,13 +181,13 @@ export const formatPolicyValue = (def: PolicyDefinition | undefined, value: stri
     if (!def) return value ?? ""
     if (value === undefined || value === "") return def.type === "percent" && def.optional ? "Tiered default" : "Not set"
     if (def.type === "percent") return `${value}%`
-    if (def.type === "money") return `UGX ${Number(value).toLocaleString()}`
+    if (def.type === "money") return `${getCurrency()} ${Number(value).toLocaleString()}`
     if (def.type === "boolean") return value === "true" ? "On" : "Off"
     if (def.type === "bands") {
         try {
             const b = JSON.parse(value) as { fee: number }[]
             const fees = b.map(x => x.fee)
-            return `${b.length} bands · UGX ${Math.min(...fees).toLocaleString()} – ${Math.max(...fees).toLocaleString()}`
+            return `${b.length} bands · ${getCurrency()} ${Math.min(...fees).toLocaleString()} – ${Math.max(...fees).toLocaleString()}`
         } catch {
             return "Invalid table"
         }
