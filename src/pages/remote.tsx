@@ -8,6 +8,7 @@ import { AGENT_ROLE } from "../api/agent"
 import { SUPER_ADMIN } from "../components/SuperLayout"
 import RemoteManage from "../components/RemoteManage"
 import Logo from "../components/Logo"
+import Skeleton from "../components/Skeleton"
 
 /** Where Index sends the user after signing in. */
 export const NEXT_KEY = "nf_next"
@@ -109,7 +110,7 @@ const Remote = () => {
 
             <main className="flex-1 min-h-0">
                 {isLoading ? (
-                    <Notice title="Loading your routers…" />
+                    <div className="h-full p-4 md:p-6"><Skeleton className="h-full w-full rounded-xl" /></div>
                 ) : !routers?.length ? (
                     <Notice title="No routers yet" body="Add and connect a router from the dashboard first." />
                 ) : mode === "winbox" && id ? (

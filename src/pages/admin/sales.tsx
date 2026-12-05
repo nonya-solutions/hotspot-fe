@@ -13,7 +13,6 @@ import Table, { ColumnOverride, RowActionsMenu, TextCrop } from "../../component
 import DatePicker from "../../components/DatePicker"
 import { exportToCSV } from "../../utils/export"
 import { printReceipt } from "../../utils/receipt"
-import Skeleton from "../../components/Skeleton"
 import Modal from "../../components/Modal"
 import StatCard from "../../components/StatCard"
 import { Base } from "../../components/core"
@@ -269,14 +268,14 @@ export default function Sales() {
 
             {/* Stat cards: stacked on mobile, 2 cols on sm, 3 cols on lg */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 [&>*]:min-w-0 [&>*]:w-full">
-                <StatCard icon={<Ticket size={18} weight="fill" />} to="/admin/vouchers" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
-                <StatCard
+                <StatCard loading={loading} icon={<Ticket size={18} weight="fill" />} to="/admin/vouchers" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
+                <StatCard loading={loading}
                     icon={<CurrencyDollar size={18} weight="fill" />}
                     to="/admin/transactions" label="Estimated Revenue"
                     title={formatRevenue(stats?.revenue)}
                     caption={stats && stats.unpricedSales > 0 ? `${stats.unpricedSales} sale(s) excluded — package missing` : "From paid packages"}
                 />
-                <StatCard icon={<Gift size={18} weight="fill" />} to="/admin/vouchers" label="Free Allocations" title={String(stats?.freeSales ?? 0)} caption="Zero-cost vouchers" />
+                <StatCard loading={loading} icon={<Gift size={18} weight="fill" />} to="/admin/vouchers" label="Free Allocations" title={String(stats?.freeSales ?? 0)} caption="Zero-cost vouchers" />
             </div>
 
             {/* Chart: fixed-height wrapper so ResponsiveContainer can resolve 100% height */}
@@ -366,11 +365,11 @@ export default function Sales() {
                 )}
             </div>
 
-            {loading && <div className="flex flex-col gap-2"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
 
             {/* Horizontal scroll on narrow screens so table columns don't crush */}
             <div className="w-full max-w-full overflow-x-auto">
                 <Table
+                loading={loading}
                     pagination={{ currentPage: page, totalPages, onPageChange: setPage, pageSize: PAGE_SIZE, totalRows: totalSales }}
                     data={sales}
                     overrides={overrides}

@@ -7,6 +7,7 @@ import { BellIcon, CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon } from "@
 import { Get, Post } from "../api/index"
 import { onLive, useLiveStatus } from "../live/stream"
 import { alreadyShown } from "../utils/notify"
+import { SkeletonList } from "./Skeleton"
 
 /**
  * Header bell: unread badge, a paged list of notifications, and a toast
@@ -197,7 +198,7 @@ const NotificationBell = () => {
                             )}
                         </div>
                         <div className="max-h-[60vh] overflow-y-auto">
-                            {q.isLoading && <p className="px-4 py-6 text-sm text-text/40 text-center">Loading…</p>}
+                            {q.isLoading && <SkeletonList rows={4} className="px-4 py-4" />}
                             {!q.isLoading && items.length === 0 && (
                                 <div className="px-4 py-10 flex flex-col items-center gap-2 text-text/40">
                                     <BellIcon size={28} />

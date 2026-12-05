@@ -203,9 +203,9 @@ export default function SalesTrash() {
         <div className="flex flex-col gap-6 w-full pb-10">
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<ShoppingBag size={18} weight="fill" />} to="/admin/sales" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
-                <StatCard icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/transactions" label="Estimated Revenue" title={formatRevenue(stats?.revenue)} caption="From paid packages" />
-                <StatCard icon={<Receipt size={18} weight="fill" />} label="Records" title={String(totalSales)} caption="Matching current filters" />
+                <StatCard loading={loading} icon={<ShoppingBag size={18} weight="fill" />} to="/admin/sales" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
+                <StatCard loading={loading} icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/transactions" label="Estimated Revenue" title={formatRevenue(stats?.revenue)} caption="From paid packages" />
+                <StatCard loading={loading} icon={<Receipt size={18} weight="fill" />} label="Records" title={String(totalSales)} caption="Matching current filters" />
             </div>
 
             <div className="h-56 rounded-lg p-4 text-text bg-text/[0.04]">
@@ -262,9 +262,9 @@ export default function SalesTrash() {
                 )}
             </div>
 
-            {loading && <p className="text-sm text-text/40">Loading records...</p>}
 
             <Table
+                loading={loading}
                 pagination={{ currentPage: page, totalPages, onPageChange: setPage, pageSize: PAGE_SIZE, totalRows: totalSales }}
                 data={sales}
                 overrides={overrides}

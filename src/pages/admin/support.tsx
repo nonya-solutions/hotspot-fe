@@ -17,6 +17,7 @@ import {
 } from "recharts"
 import StatCard from "../../components/StatCard"
 import { Get } from "../../api/index"
+import { SkeletonList, SkeletonStats } from "../../components/Skeleton"
 
 interface SearchResultItem {
     id: number
@@ -99,9 +100,7 @@ const SupportHub = () => {
                 <p className="text-sm text-text/40 mt-1">Monitor and manage customer support operations</p>
             </div>
 
-            {loading && <p className="text-sm text-text/40">Loading...</p>}
-
-            <div className="flex flex-wrap gap-3">
+            {loading && !stats ? <SkeletonStats /> : <div className="flex flex-wrap gap-3">
                 <StatCard
                     icon={<Clock size={16} weight="fill" />}
                     to="/admin/analytics" label="Avg. Login Time"
@@ -126,7 +125,7 @@ const SupportHub = () => {
                     title={stats ? String(stats.expiredToday) : "--"}
                     caption="Vouchers that expired or were cleaned up today"
                 />
-            </div>
+            </div>}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">
@@ -151,6 +150,7 @@ const SupportHub = () => {
                     </div>
 
                     <div className="flex flex-col divide-y divide-text/10 -mt-2 max-h-80 overflow-y-auto">
+                        {loading && filteredResults.length === 0 && <SkeletonList rows={4} className="py-3" />}
                         {filteredResults.map(item => (
                             <button
                                 type="button"
@@ -200,6 +200,7 @@ const SupportHub = () => {
                     </p>
 
                     <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
+                        {loading && alerts.length === 0 && <SkeletonList rows={3} className="py-2" />}
                         {alerts.map(item => {
                             const isUrgent = item.hoursSincePurchase > 24
                             return (

@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
 import Checkbox, { CheckboxProps } from "./Checkbox"
+import { SkeletonTable } from "./Skeleton"
 import Switch, { SwitchProps } from "./Switch"
 import Modal from "./Modal"
 import Empty from "./Empty"
@@ -49,6 +50,9 @@ export interface Props<T extends object> {
      * page changes to `onPageChange`.
      */
     pagination?: PaginationProps
+
+    /** First load in progress: show skeleton rows instead of "no data". */
+    loading?: boolean
 }
 
 export const TextCrop = ({
@@ -250,6 +254,7 @@ const Table = <T extends object>({
     SwitchComponent = Switch,
     onSelectionChange,
     pagination,
+    loading,
 }: Props<T>) => {
     const rows = data ?? []
 
@@ -368,6 +373,9 @@ const Table = <T extends object>({
         })
     }
 
+    if (loading && rows.length === 0) {
+        return <SkeletonTable />
+    }
     if (data?.length === 0) {
         return <Empty />
     }

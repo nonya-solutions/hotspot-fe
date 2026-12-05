@@ -2,7 +2,7 @@ import { CaretDownIcon, CheckIcon, PlusIcon, WifiHighIcon } from "@phosphor-icon
 import { useEffect, useMemo, useRef, useState } from "react"
 import Modal from "./Modal"
 import AddRouterFlow from "./AddRouterFlow"
-import Loader from "./Loader"
+import { SkeletonList } from "./Skeleton"
 import { useRouters, useSwitchRouter } from "../api/routers"
 import { useRouterStore } from "../store/router"
 
@@ -56,7 +56,7 @@ const RouterSwitcher = () => {
             >
                 <WifiHighIcon size={16} className="shrink-0" />
                 <span className="truncate">
-                    {isLoading ? "Loading…" : active?.name ?? (routers.length ? "Select router" : "No router")}
+                    {isLoading ? <span className="inline-block h-3.5 w-24 align-middle rounded-md bg-primary/15 animate-pulse" /> : active?.name ?? (routers.length ? "Select router" : "No router")}
                 </span>
                 {active && <StatusDot online={active.online} connected={active.connected} />}
                 <CaretDownIcon size={12} weight="fill" className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -69,7 +69,7 @@ const RouterSwitcher = () => {
                 >
                     <p className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-text/40">Your routers</p>
                     <div className="max-h-72 overflow-auto">
-                        {isLoading && <div className="px-3 py-2"><Loader loading>{null}</Loader></div>}
+                        {isLoading && <SkeletonList rows={2} className="px-3 py-2" />}
                         {routers.map(r => (
                             <button
                                 key={r.id}

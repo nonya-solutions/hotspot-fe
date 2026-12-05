@@ -25,6 +25,7 @@ import { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
 import Modal from "../../components/Modal"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
+import { SkeletonList } from "../../components/Skeleton"
 
 // --- Entity Type ---
 export interface Voucher extends Base {
@@ -483,9 +484,9 @@ export default function Vouchers() {
         <div className="flex flex-col gap-6 w-full pb-10">
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<Ticket size={18} weight="fill" />} to="/admin/sales" label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
-                <StatCard icon={<CheckCircle size={18} weight="fill" />} to="/admin/router" label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
-                <StatCard icon={<XCircle size={18} weight="fill" />} to="/admin/support" label="Expired" title={String(stats.expired)} caption="Past expiry date" />
+                <StatCard loading={loading} icon={<Ticket size={18} weight="fill" />} to="/admin/sales" label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
+                <StatCard loading={loading} icon={<CheckCircle size={18} weight="fill" />} to="/admin/router" label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
+                <StatCard loading={loading} icon={<XCircle size={18} weight="fill" />} to="/admin/support" label="Expired" title={String(stats.expired)} caption="Past expiry date" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4  text-text">
@@ -588,9 +589,9 @@ export default function Vouchers() {
                 )}
             </div>
 
-            {loading && <p className="text-sm text-text/40">Loading vouchers…</p>}
 
             <Table
+                loading={loading}
                 pagination={{
                     currentPage: page,
                     totalPages,
@@ -698,9 +699,7 @@ export default function Vouchers() {
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Download by Note</h3>
 
-                    {batchesLoading && (
-                        <p className="text-sm text-text/40">Loading notes…</p>
-                    )}
+                    {batchesLoading && <SkeletonList rows={3} />}
 
                     {!batchesLoading && batches.length === 0 && (
                         <p className="text-sm text-text/40">No notes found.</p>

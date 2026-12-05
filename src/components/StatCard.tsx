@@ -9,6 +9,8 @@ export interface StatCardI {
     caption?: string | ReactNode
     /** When set, clicking the card opens the page with this stat's details. */
     to?: string
+    /** Value still loading: keep the label/icon, pulse where the value goes. */
+    loading?: boolean
 }
 
 /**
@@ -16,7 +18,7 @@ export interface StatCardI {
  * ones; the only additions are hover/focus states and a small corner
  * arrow overlaid on top, so nothing inside the card moves.
  */
-const StatCard = ({ icon, label, title, caption, to }: StatCardI) => {
+const StatCard = ({ icon, label, title, caption, to, loading }: StatCardI) => {
     const navigate = useNavigate()
     const go = to ? () => navigate(to) : undefined
 
@@ -34,8 +36,17 @@ const StatCard = ({ icon, label, title, caption, to }: StatCardI) => {
                     {icon}
                 </div>
             </div>
-            {title && <div className="text-lg sm:text-2xl font-semibold leading-none break-words">{title}</div>}
-            <div className="text-xs text-text/40">{caption}</div>
+            {loading ? (
+                <>
+                    <div className="h-5 sm:h-6 w-2/3 rounded-md bg-text/[0.08] animate-pulse" />
+                    <div className="h-3 w-1/2 rounded-md bg-text/[0.06] animate-pulse" />
+                </>
+            ) : (
+                <>
+                    {title && <div className="text-lg sm:text-2xl font-semibold leading-none break-words">{title}</div>}
+                    <div className="text-xs text-text/40">{caption}</div>
+                </>
+            )}
 
             {to && (
                 <ArrowUpRightIcon

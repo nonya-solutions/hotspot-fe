@@ -6,6 +6,7 @@ import { useLive } from "../../live/stream"
 import Modal from "../../components/Modal"
 import VoucherResult from "./VoucherResult"
 import { getCurrency } from "../../utils/currency"
+import { SkeletonList } from "../../components/Skeleton"
 
 const when = (iso: string) => {
     const d = new Date(iso)
@@ -74,7 +75,7 @@ const AgentSales = () => {
             </label>
 
             <div className="bg-paper rounded-xl divide-y divide-text/5">
-                {sales.isLoading && <p className="p-5 text-sm text-text/40">Loading…</p>}
+                {sales.isLoading && <SkeletonList rows={5} className="p-5" />}
                 {!sales.isLoading && (data?.items.length ?? 0) === 0 && (
                     <p className="p-5 text-sm text-text/50">{q ? "No sales match that search." : "No sales yet. Your first one will show up here."}</p>
                 )}

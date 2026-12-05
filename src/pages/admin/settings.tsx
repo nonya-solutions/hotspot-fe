@@ -17,6 +17,7 @@ import { bandRange, parseBands } from "../../utils/fees"
 import { Get, Put } from "../../api/index"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
+import Skeleton, { SkeletonForm } from "../../components/Skeleton"
 
 /** Free trial lengths offered (minutes); a saved value outside the list is kept. */
 const TRIAL_MINUTES = (current?: string) => {
@@ -323,7 +324,7 @@ const InstallCommandCard = () => {
                 </div>
                 <p className="text-sm text-text/40 mt-1">Run this command on your MikroTik to connect it to this platform.</p>
             </div>
-            {loading && <p className="text-sm text-text/40">Loading...</p>}
+            {loading && <Skeleton className="h-24" />}
             {!loading && !cmd && <p className="text-sm text-text/40">No router registered yet. Add a router first.</p>}
             {cmd && (
                 <>
@@ -488,7 +489,7 @@ const Settings = () => {
                 ))}
             </div>
 
-            {loading ? <p className="text-sm text-text/40">Loading settings…</p> : renderTab()}
+            {loading ? <SkeletonForm fields={5} /> : renderTab()}
         </div>
     )
 }

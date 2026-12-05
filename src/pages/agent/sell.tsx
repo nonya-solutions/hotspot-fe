@@ -6,6 +6,7 @@ import Loader from "../../components/Loader"
 import { AgentPackage, SoldVoucher, agentApi, agentKeys, money } from "../../api/agent"
 import { notifyError } from "../../utils/notify"
 import VoucherResult from "./VoucherResult"
+import Skeleton from "../../components/Skeleton"
 
 type Mode = "new" | "printed"
 
@@ -90,7 +91,11 @@ const Sell = () => {
             {mode === "new" ? (
                 <section className="flex flex-col gap-3">
                     <p className="text-sm font-medium text-text/70">Package</p>
-                    {packages.isLoading && <p className="text-sm text-text/40">Loading packages…</p>}
+                    {packages.isLoading && (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {[0, 1, 2, 3, 4, 5].map(i => <Skeleton key={i} className="h-24 rounded-xl" />)}
+                        </div>
+                    )}
                     {!packages.isLoading && list.length === 0 && (
                         <p className="text-sm text-text/50 bg-paper rounded-xl p-5">No packages yet. Ask the owner to add some.</p>
                     )}

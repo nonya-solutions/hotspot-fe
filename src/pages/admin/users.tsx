@@ -231,9 +231,9 @@ const Users = () => {
         )}
       </div>
 
-      {loading && <p className="text-sm text-text/40">Loading users…</p>}
 
       <Table
+                loading={loading}
         data={filteredUsers}
         overrides={overrides}
         onSelectionChange={setSelectedUsers}

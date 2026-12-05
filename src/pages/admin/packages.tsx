@@ -228,25 +228,25 @@ const Packages = () => {
 
             {/* Stat cards */}
             <div className="flex flex-wrap gap-3">
-                <StatCard
+                <StatCard loading={loading}
                     icon={<PackageIcon size={18} weight="fill" />}
                     to="/admin/vouchers" label="Total packages"
                     title={String(stats.total)}
                     caption="All packages you've created"
                 />
-                <StatCard
+                <StatCard loading={loading}
                     icon={<CheckCircleIcon size={18} weight="fill" />}
                     to="/admin/vouchers" label="Active packages"
                     title={String(stats.active)}
                     caption={`${stats.total - stats.active} inactive`}
                 />
-                <StatCard
+                <StatCard loading={loading}
                     icon={<CurrencyCircleDollarIcon size={18} weight="fill" />}
                     to="/admin/sales" label="Average price"
                     title={`${getCurrency()} ${stats.avgPrice.toLocaleString()}`}
                     caption="Across all packages"
                 />
-                <StatCard
+                <StatCard loading={loading}
                     icon={<LightningIcon size={18} weight="fill" />}
                     to="/admin/analytics" label="Unlimited data"
                     title={String(stats.unlimited)}
@@ -349,9 +349,9 @@ const Packages = () => {
                 )}
             </div>
 
-            {loading && <p className="text-sm text-text/40">Loading packages…</p>}
 
             <Table
+                loading={loading}
                 data={filteredPackages}
                 overrides={overrides}
                 onSelectionChange={setSelectedPackages}

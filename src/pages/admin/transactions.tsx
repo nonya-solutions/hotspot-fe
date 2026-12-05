@@ -12,7 +12,6 @@ import StatCard from "../../components/StatCard"
 import DatePicker from "../../components/DatePicker"
 import { exportToCSV } from "../../utils/export"
 import { printReceipt } from "../../utils/receipt"
-import Skeleton from "../../components/Skeleton"
 import { Base } from "../../components/core"
 import { Get, Post } from "../../api/index"
 import { getCurrency } from "../../utils/currency"
@@ -232,9 +231,9 @@ export default function Transactions() {
     <div className="flex flex-col gap-6 w-full pb-10">
 
       <div className="flex flex-wrap gap-3">
-        <StatCard icon={<Receipt size={18} weight="fill" />} label="Total Entries" title={String(stats.totalCount)} caption="All time ledger entries" />
-        <StatCard icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/sales" label="Total Inflows" title={formatUGX(stats.totalTopup)} caption="Sum of topups (this page)" />
-        <StatCard icon={<ArrowsClockwise size={18} weight="fill" />} to="/admin/disbursements" label="Total Deductions" title={formatUGX(stats.totalDeduct)} caption="Sum of deductions (this page)" />
+        <StatCard loading={loading} icon={<Receipt size={18} weight="fill" />} label="Total Entries" title={String(stats.totalCount)} caption="All time ledger entries" />
+        <StatCard loading={loading} icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/sales" label="Total Inflows" title={formatUGX(stats.totalTopup)} caption="Sum of topups (this page)" />
+        <StatCard loading={loading} icon={<ArrowsClockwise size={18} weight="fill" />} to="/admin/disbursements" label="Total Deductions" title={formatUGX(stats.totalDeduct)} caption="Sum of deductions (this page)" />
       </div>
 
       <div className=" rounded-lg p-4 text-text bg-text/[0.04]">
@@ -282,9 +281,9 @@ export default function Transactions() {
         </div>
       </div>
 
-      {loading && <div className="flex flex-col gap-2"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
 
       <Table
+                loading={loading}
         pagination={{
           currentPage: page,
           totalPages,

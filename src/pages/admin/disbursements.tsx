@@ -18,7 +18,6 @@ import { Get, Post } from "../../api/index"
 import Modal from "../../components/Modal"
 import { useAuthStore } from "../../store/auth"
 import { exportToCSV } from "../../utils/export"
-import Skeleton from "../../components/Skeleton"
 import PaymentModal from "../../components/PaymentModal"
 import MoneyField from "../../components/MoneyField"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
@@ -308,8 +307,8 @@ export default function Disbursements() {
         <div className="flex flex-col gap-6 w-full pb-10">
 
             <div className="flex flex-wrap gap-3">
-                <StatCard icon={<Money size={18} weight="fill" />} to="/admin/transactions" label="Total Volume" title={formatUGX(stats.totalVolume)} caption="This page" />
-                <StatCard icon={<CheckCircle size={18} weight="fill" />} to="/admin/transactions" label="Successful" title={String(stats.success)} caption="Completed (this page)" />
+                <StatCard loading={loading} icon={<Money size={18} weight="fill" />} to="/admin/transactions" label="Total Volume" title={formatUGX(stats.totalVolume)} caption="This page" />
+                <StatCard loading={loading} icon={<CheckCircle size={18} weight="fill" />} to="/admin/transactions" label="Successful" title={String(stats.success)} caption="Completed (this page)" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4 text-text">
@@ -384,9 +383,9 @@ export default function Disbursements() {
                 )}
             </div>
 
-            {loading && <div className="flex flex-col gap-2"><Skeleton className="h-10" /><Skeleton className="h-10" /><Skeleton className="h-10" /></div>}
 
             <Table
+                loading={loading}
                 pagination={{
                     currentPage: page,
                     totalPages,
