@@ -154,7 +154,9 @@ export const routerApi = {
     pushPortal: (id: number) => Post<{ routerId: number }, object>(`router/${id}/portal/push`, {}),
     remoteAccess: (id: number) => Get<RemoteAccessState>(`router/${id}/remote-access`),
     /** One-time link to the router's WebFig through the server. */
-    openWebFig: (id: number) => Post<{ url: string; expiresIn: number }, Record<string, never>>(`router/${id}/remote/webfig`, {}),
+    openWebFig: (id: number) => Post<{ url: string; expiresIn: number; keep?: string }, Record<string, never>>(`router/${id}/remote/webfig`, {}),
+    /** Keeps a WebFig session open while its tab is open. */
+    webFigKeepalive: (id: number, keep: string) => Post<null, { keep: string }>(`router/${id}/remote/webfig/keepalive`, { keep }, { silent: true }),
     /** Temporary WinBox relay on the server for this router. */
     openWinBox: (id: number) => Post<WinBoxRelay, Record<string, never>>(`router/${id}/remote/winbox`, {}),
     closeWinBox: (id: number) => DeleteReq<null>(`router/${id}/remote/winbox`),

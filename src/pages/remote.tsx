@@ -33,6 +33,8 @@ const Remote = () => {
     const [error, setError] = useState<string | null>(null)
     const [mode, setMode] = useState<"webfig" | "winbox">("webfig")
     const frame = useRef<HTMLIFrameElement>(null)
+    // Keepalive token: the session stays open while this tab is open.
+    const keep = useRef<string | null>(null)
 
     const id = routerId ?? (routers?.find(r => r.id === active)?.id ?? routers?.[0]?.id ?? null)
     const current = routers?.find(r => r.id === id)
@@ -42,7 +44,8 @@ const Remote = () => {
         setError(null)
         setSrc(null)
         try {
-            const { url } = await unwrap(routerApi.openWebFig(rid))
+            const { url, keep: k } = await unwrap(routerApi.openWebFig(rid))
+            keep.current = k ?? null
             setSrc(url)
         } catch (e) {
             setError(e instanceof Error ? e.message : "Couldn't open the router")
@@ -57,6 +60,23 @@ const Remote = () => {
         else setSrc(null)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [current?.id, current?.online, mode])
+
+    // Ping every minute while the frame is up; the server ends the session
+    // a few minutes after the pings stop (this tab closed). If it has
+    // already ended, open a fresh one.
+    useEffect(() => {
+        if (!src || !current?.id) return
+        const rid = current.id
+        const t = window.setInterval(async () => {
+            if (!keep.current) return
+            try {
+                const res = await routerApi.webFigKeepalive(rid, keep.current)
+                if (res.status === 410) void open(rid)
+            } catch { /* a missed ping is fine; the next one retries */ }
+        }, 60_000)
+        return () => window.clearInterval(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [src, current?.id])
 
     if (!token) {
         sessionStorage.setItem(NEXT_KEY, "/remote")
