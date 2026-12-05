@@ -68,7 +68,6 @@ const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
     edit: { heading: "Edit Voucher", description: "Modify existing voucher details", submitLabel: "Save changes" },
 }
 
-const USE_CASE_OPTIONS = ["Mobile Money Sale", "Direct Sale", "Promotional"] as const
 
 // Order and labels here must match the "Voucher Format" dropdown in the UI
 // exactly (see screenshot): Alphanumeric lowercase, Alphanumeric uppercase,
@@ -90,7 +89,8 @@ const formatFromLabel = (label: string): VoucherFormat =>
 const emptyForm: VoucherFormValues = {
     packageId: 0,
     packagePrice: "",
-    useCase: "Mobile Money Sale",
+    // Every voucher made here is a direct sale; there is no choice to make.
+    useCase: "Direct Sale",
     note: "N/A",
     format: "ALPHANUMERIC_LOWER",
     codeLength: 8,
@@ -200,14 +200,6 @@ export default function VoucherFormModal({ open, onClose, onSubmit, initialValue
                         Cost per voucher: {selectedPackagePrice}
                     </p>
                 )}
-
-                <Dropdown
-                    label="use case"
-                    value={form.useCase}
-                    onChange={(val) => setForm({ ...form, useCase: val })}
-                    options={USE_CASE_OPTIONS}
-                    placeholder="Select use case"
-                />
 
                 <Dropdown
                     label="voucher format"

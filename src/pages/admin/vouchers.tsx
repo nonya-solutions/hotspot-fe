@@ -474,7 +474,6 @@ export default function Vouchers() {
             label: "Expires On",
             render: (v) => <span className="text-teal-500">{v}</span>
         },
-        useCase: { label: "Use Case" },
         note: { label: "Note" },
     }
 
@@ -604,7 +603,7 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
-                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "disabled"]}
+                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "disabled", "useCase"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}
@@ -666,7 +665,6 @@ export default function Vouchers() {
                         {detailsVoucher.packagePrice && (
                             <DetailRow label="Price" value={detailsVoucher.packagePrice} />
                         )}
-                        <DetailRow label="Use Case" value={detailsVoucher.useCase || "—"} />
                         <DetailRow label="Note" value={detailsVoucher.note || "—"} />
                         <DetailRow label="Format" value={detailsVoucher.format || "—"} />
                         <DetailRow label="Code Length" value={detailsVoucher.codeLength || "—"} />
