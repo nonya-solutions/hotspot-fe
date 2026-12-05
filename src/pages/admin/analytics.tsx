@@ -3,7 +3,7 @@ import { ArrowsClockwiseIcon, CloudArrowDownIcon, CloudArrowUpIcon, PulseIcon, T
 import { useEffect, useState } from "react"
 import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import StatCard from "../../components/StatCard"
-import Skeleton from "../../components/Skeleton"
+import Skeleton, { SkeletonChart } from "../../components/Skeleton"
 import { routerApi, unwrap } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatBytes } from "../../utils/format"
@@ -96,11 +96,11 @@ export default function UsageAnalytics() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-lg p-4 bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Data per hour</p>
-                    {hasSamples ? (
+                    {q.isLoading ? <SkeletonChart height={240} /> : hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
                             <BarChart data={series} barCategoryGap="15%">
-                                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={16} />
-                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} tickFormatter={v => formatBytes(v)} width={72} />
+                                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={16} />
+                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tickFormatter={v => formatBytes(v)} width={72} />
                                 <Tooltip cursor={false} {...tooltip} labelFormatter={(_, p) => p?.[0]?.payload?.time ?? ""} formatter={(v, n) => [formatBytes(Number(v)), String(n)]} />
                                 <Bar dataKey="download" stackId="t" fill="var(--chart-4)" maxBarSize={40} name="Download" />
                                 <Bar dataKey="upload" stackId="t" fill="var(--chart-3)" maxBarSize={40} name="Upload" radius={[3, 3, 0, 0]} />
@@ -119,7 +119,7 @@ export default function UsageAnalytics() {
 
                 <div className="rounded-lg p-4 bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Peak users per hour</p>
-                    {hasSamples ? (
+                    {q.isLoading ? <SkeletonChart height={240} /> : hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
                             <AreaChart data={series}>
                                 <defs>
@@ -128,8 +128,8 @@ export default function UsageAnalytics() {
                                         <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.02} />
                                     </linearGradient>
                                 </defs>
-                                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={16} />
-                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} allowDecimals={false} width={32} />
+                                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={16} />
+                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} allowDecimals={false} width={32} />
                                 <Tooltip cursor={false} {...tooltip} labelFormatter={(_, p) => p?.[0]?.payload?.time ?? ""} formatter={v => [Number(v), "Peak users"]} />
                                 <Area type="monotone" dataKey="peakUsers" stroke="var(--chart-5)" strokeWidth={2} fill="url(#peakUsers)" />
                             </AreaChart>

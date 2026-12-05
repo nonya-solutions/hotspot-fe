@@ -8,7 +8,8 @@ import { usePaymentConfig } from "../api/payment"
 import MoneyField from "../components/MoneyField"
 import { useContact } from "../api/platform"
 import { payoutFee } from "../utils/fees"
-import BankLogo, { BANKS, networkForPhone, networksFor } from "../components/BankLogo"
+import BankLogo, { networkForPhone, networksFor } from "../components/BankLogo"
+import BankAccountCard, { emptyAccount, isAccountComplete, type BankAccountValue } from "../components/BankAccountCard"
 import { BankIcon } from "@phosphor-icons/react"
 import { getMinAmount, getCountry, getCurrency } from "../utils/currency"
 
@@ -53,14 +54,7 @@ const emptyForm: DisbursementFormValues = {
 
 // A bank payout needs the bank, the account number and the name on the
 // account (payment providers transfer to accounts, not card numbers).
-interface BankAccount { number: string; name: string }
-const emptyAccount: BankAccount = { number: "", name: "" }
-const accountOk = (a: BankAccount) => /^\d{6,20}$/.test(a.number) && a.name.trim().length >= 2
-const BANK_OPTIONS = BANKS.map(b => ({ value: b.name, label: b.name, icon: <BankLogo institution={b} size={20} /> }))
 
-const labelClass = "text-sm text-text/60 mb-1 block"
-const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
-const inputClass = "bg-transparent outline-none w-full h-full px-4 text-sm"
 
 const REASON_OPTIONS = ["Payment", "Refund", "Bonus", "Salary"] as const
 const typeDropdown = (country?: string) => {
@@ -82,7 +76,7 @@ const typeDropdown = (country?: string) => {
 
 export default function DisbursementFormModal({ open, onClose, onSubmit, initialValue }: DisbursementFormModalProps) {
     const [form, setForm] = useState<DisbursementFormValues>(emptyForm)
-    const [account, setAccount] = useState<BankAccount>(emptyAccount)
+    const [account, setAccount] = useState<BankAccountValue>(emptyAccount)
 
     const mode: "create" | "edit" = initialValue ? "edit" : "create"
     const copy = MODE_COPY[mode]
@@ -110,7 +104,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     const cur = getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0
-    const destinationOk = isBank ? accountOk(account) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)
+    const destinationOk = isBank ? isAccountComplete(account) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)
     // Fee preview, from the same platform settings the API charges with.
     const fees = useContact().data
     const amountNum = Number(form.amount.replace(/\D/g, "")) || 0
@@ -184,44 +178,12 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
                 )}
 
                 {isBank && (
-                    <>
-                        <Dropdown
-                            label="Bank"
-                            value={form.bankName}
-                            onChange={(bankName) => setForm(f => ({ ...f, bankName }))}
-                            options={BANK_OPTIONS}
-                            placeholder="Select a bank"
-                        />
-                        <div>
-                            <label className={labelClass}>Account number</label>
-                            <div className={fieldWrapClass}>
-                                <input
-                                    className={`${inputClass} tabular-nums`}
-                                    inputMode="numeric"
-                                    autoComplete="off"
-                                    placeholder="e.g. 9030012345678"
-                                    value={account.number}
-                                    onChange={e => setAccount(a => ({ ...a, number: e.target.value.replace(/\D/g, "").slice(0, 20) }))}
-                                />
-                            </div>
-                            {account.number.length > 0 && account.number.length < 6 && (
-                                <p className="text-xs text-danger mt-1">Account numbers have at least 6 digits</p>
-                            )}
-                        </div>
-                        <div>
-                            <label className={labelClass}>Account name</label>
-                            <div className={fieldWrapClass}>
-                                <input
-                                    className={inputClass}
-                                    autoComplete="off"
-                                    placeholder="Name on the bank account"
-                                    value={account.name}
-                                    onChange={e => setAccount(a => ({ ...a, name: e.target.value }))}
-                                />
-                            </div>
-                            <p className="text-xs text-text/40 mt-1">Must match the bank's records, or the transfer may be returned.</p>
-                        </div>
-                    </>
+                    <BankAccountCard
+                        value={account}
+                        onChange={setAccount}
+                        bank={form.bankName}
+                        onBankChange={bankName => setForm(f => ({ ...f, bankName }))}
+                    />
                 )}
 
                 <MoneyField

@@ -3,8 +3,8 @@
  * (rows, cards, lines) instead of "Loading…" text, so content settles
  * into place without the layout jumping.
  */
-export const Skeleton = ({ className = "" }: { className?: string }) => (
-    <div aria-hidden className={`animate-pulse bg-pale rounded-lg ${className}`} />
+export const Skeleton = ({ className = "", style }: { className?: string; style?: React.CSSProperties }) => (
+    <div aria-hidden className={`animate-pulse bg-pale rounded-lg ${className}`} style={style} />
 )
 
 /** A table: header bar plus rows of cells. */
@@ -64,6 +64,15 @@ export const SkeletonForm = ({ fields = 4 }: { fields?: number }) => (
                 <Skeleton className="h-3 w-32" />
                 <Skeleton className="h-11 w-full" />
             </div>
+        ))}
+    </div>
+)
+
+/** A chart: axis lines and bars of varying height, sized like the chart it stands in for. */
+export const SkeletonChart = ({ height = 220, bars = 7 }: { height?: number | string; bars?: number }) => (
+    <div role="status" aria-label="Loading" className="w-full flex items-end gap-2 pl-3 pb-3 border-l border-b border-text/10" style={{ height }}>
+        {Array.from({ length: bars }).map((_, i) => (
+            <Skeleton key={i} className="flex-1 rounded-b-none" style={{ height: `${30 + ((i * 37) % 60)}%` }} />
         ))}
     </div>
 )

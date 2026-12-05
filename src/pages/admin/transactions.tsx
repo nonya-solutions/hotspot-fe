@@ -18,6 +18,7 @@ import { getCurrency } from "../../utils/currency"
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip
 } from "recharts"
+import { SkeletonChart } from "../../components/Skeleton"
 
 export interface Transaction extends Base {
   transactionId: string
@@ -238,15 +239,17 @@ export default function Transactions() {
 
       <div className=" rounded-lg p-4 text-text bg-text/[0.04]">
         <h3 className="text-sm text-text/60 mb-4">Transaction Activity (7d)</h3>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={barData}>
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-            <Tooltip cursor={false} {...chartTooltipStyle} />
-            <Bar dataKey="Topup" fill="var(--chart-6)" maxBarSize={32} radius={[6, 6, 0, 0]} />
-            <Bar dataKey="Deduct" fill="var(--chart-4)" maxBarSize={32} radius={[6, 6, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        {loading ? <SkeletonChart height={220} /> : (
+            <ResponsiveContainer width="100%" height={220}>
+              <BarChart data={barData}>
+                <XAxis dataKey="name" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                <YAxis axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                <Tooltip cursor={false} {...chartTooltipStyle} />
+                <Bar dataKey="Topup" fill="var(--chart-6)" maxBarSize={32} radius={[6, 6, 0, 0]} />
+                <Bar dataKey="Deduct" fill="var(--chart-4)" maxBarSize={32} radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+        )}
       </div>
 
       <div className="flex gap-6 text-sm">

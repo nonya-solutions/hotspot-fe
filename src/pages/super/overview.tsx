@@ -62,8 +62,8 @@ const Overview = () => {
                                         <stop offset="95%" stopColor="var(--color-primary)" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={24} />
-                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} tickFormatter={compact} width={48} />
+                                <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tickFormatter={compact} width={48} />
                                 <Tooltip cursor={false} {...tooltip} formatter={(v, n) => [formatUGX(Number(v)), n === "gross" ? "Gross sales" : "Commission"]} />
                                 <Area type="monotone" dataKey="gross" stroke="var(--color-primary)" strokeWidth={2} fill="url(#grossFill)" />
                                 <Area type="monotone" dataKey="commission" stroke="var(--chart-4)" strokeWidth={2} fill="none" />

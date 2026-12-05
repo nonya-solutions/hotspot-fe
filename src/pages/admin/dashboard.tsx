@@ -19,6 +19,7 @@ import {
     Bar,
     Line,
     XAxis,
+    YAxis,
     Tooltip,
 } from "recharts"
 import useDashboard from "../../hooks/dashboard"
@@ -119,7 +120,9 @@ const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { st
                     barCategoryGap="1%"
                     margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
                 >
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} />
+                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} />
+                    <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} width={48}
+                        tickFormatter={(v: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(v)} />
                     <Tooltip content={<CustomTooltip />} cursor={false} />
                     <Bar dataKey="proceeds" fill="var(--chart-1)" maxBarSize={40} radius={[6, 6, 0, 0]} />
                     <Line type="monotone" dataKey="commission" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} />

@@ -18,6 +18,7 @@ import {
 } from "recharts"
 import SaleFormModal, { SaleFormValues } from "../../forms/sale"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { SkeletonChart } from "../../components/Skeleton"
 
 export interface Sale extends Base {
     username: string
@@ -210,13 +211,13 @@ export default function SalesTrash() {
 
             <div className="h-56 rounded-lg p-4 text-text bg-text/[0.04]">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
-                {chartData.length === 0 ? (
+                {loading && !stats ? <SkeletonChart height="100%" /> : chartData.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-sm text-text/40">No sales data yet</div>
                 ) : (
                     <ResponsiveContainer width="100%" height="100%">
                         <BarChart data={chartData}>
-                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} allowDecimals={false} />
+                            <XAxis dataKey="name" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                            <YAxis axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} allowDecimals={false} />
                             <Tooltip cursor={false} {...chartTooltipStyle} />
                             <Bar dataKey="sales" fill="var(--chart-track)" maxBarSize={48} radius={[6, 6, 0, 0]} />
                         </BarChart>

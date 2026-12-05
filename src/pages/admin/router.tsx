@@ -16,7 +16,7 @@ import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, 
 import RouterFormModal from "../../forms/routers"
 import StatCard from "../../components/StatCard"
 import Modal from "../../components/Modal"
-import Skeleton from "../../components/Skeleton"
+import Skeleton, { SkeletonChart } from "../../components/Skeleton"
 import AddRouterFlow from "../../components/AddRouterFlow"
 import { DashboardStatPoint, routerApi, routerKeys, unwrap, useRouters, useSwitchRouter } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
@@ -215,25 +215,27 @@ const Routers = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">CPU & memory (last 30 min)</p>
-                    <ResponsiveContainer width="100%" height={224}>
-                        <AreaChart data={series}>
-                            <defs>
-                                <linearGradient id="cpuGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="var(--chart-6)" stopOpacity={0.25} />
-                                    <stop offset="95%" stopColor="var(--chart-6)" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="memoryGradient" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.25} />
-                                    <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={24} />
-                            <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" width={44} />
-                            <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${Number(v).toFixed(1)}%`, name === "cpu" ? "CPU" : "Memory"]} />
-                            <Area type="monotone" dataKey="cpu" stroke="var(--chart-6)" strokeWidth={2} fill="url(#cpuGradient)" name="cpu" />
-                            <Area type="monotone" dataKey="memory" stroke="var(--chart-2)" strokeWidth={2} fill="url(#memoryGradient)" name="memory" />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                    {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
+                        <ResponsiveContainer width="100%" height={224}>
+                            <AreaChart data={series}>
+                                <defs>
+                                    <linearGradient id="cpuGradient" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="var(--chart-6)" stopOpacity={0.25} />
+                                        <stop offset="95%" stopColor="var(--chart-6)" stopOpacity={0} />
+                                    </linearGradient>
+                                    <linearGradient id="memoryGradient" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.25} />
+                                        <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" width={44} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${Number(v).toFixed(1)}%`, name === "cpu" ? "CPU" : "Memory"]} />
+                                <Area type="monotone" dataKey="cpu" stroke="var(--chart-6)" strokeWidth={2} fill="url(#cpuGradient)" name="cpu" />
+                                <Area type="monotone" dataKey="memory" stroke="var(--chart-2)" strokeWidth={2} fill="url(#memoryGradient)" name="memory" />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
                     <div className="flex justify-center gap-6 pt-2 text-xs text-text/70">
                         <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-6)]" />CPU</span>
                         <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-2)]" />Memory</span>
@@ -242,15 +244,17 @@ const Routers = () => {
 
                 <div className="rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Hotspot traffic rate</p>
-                    <ResponsiveContainer width="100%" height={224}>
-                        <LineChart data={series}>
-                            <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={24} />
-                            <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} tickFormatter={v => `${formatBytes(v)}/s`} width={72} />
-                            <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${formatBytes(Number(v))}/s`, String(name)]} />
-                            <Line type="monotone" dataKey="download" stroke="var(--chart-4)" strokeWidth={2} dot={false} name="Download" />
-                            <Line type="monotone" dataKey="upload" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Upload" />
-                        </LineChart>
-                    </ResponsiveContainer>
+                    {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
+                        <ResponsiveContainer width="100%" height={224}>
+                            <LineChart data={series}>
+                                <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tickFormatter={v => `${formatBytes(v)}/s`} width={72} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${formatBytes(Number(v))}/s`, String(name)]} />
+                                <Line type="monotone" dataKey="download" stroke="var(--chart-4)" strokeWidth={2} dot={false} name="Download" />
+                                <Line type="monotone" dataKey="upload" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Upload" />
+                            </LineChart>
+                        </ResponsiveContainer>
+                    )}
                     <div className="flex justify-center gap-6 pt-2 text-xs text-text/70">
                         <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-4)]" />Download</span>
                         <span className="flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-sm bg-[var(--chart-3)]" />Upload</span>
@@ -260,20 +264,22 @@ const Routers = () => {
 
             <div className="rounded-lg p-4 text-text bg-text/[0.04]">
                 <p className="text-sm font-medium mb-3">Active users over time</p>
-                <ResponsiveContainer width="100%" height={220}>
-                    <AreaChart data={series}>
-                        <defs>
-                            <linearGradient id="usersGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="var(--chart-5)" stopOpacity={0.3} />
-                                <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.02} />
-                            </linearGradient>
-                        </defs>
-                        <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} minTickGap={24} />
-                        <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} allowDecimals={false} domain={[0, maxUsers]} width={32} />
-                        <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v) => [Number(v), "Active users"]} />
-                        <Area type="monotone" dataKey="activeUsers" stroke="var(--chart-5)" strokeWidth={2} fill="url(#usersGradient)" />
-                    </AreaChart>
-                </ResponsiveContainer>
+                {dashboardQuery.isLoading ? <SkeletonChart height={220} /> : (
+                    <ResponsiveContainer width="100%" height={220}>
+                        <AreaChart data={series}>
+                            <defs>
+                                <linearGradient id="usersGradient" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="5%" stopColor="var(--chart-5)" stopOpacity={0.3} />
+                                    <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.02} />
+                                </linearGradient>
+                            </defs>
+                            <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                            <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} allowDecimals={false} domain={[0, maxUsers]} width={32} />
+                            <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v) => [Number(v), "Active users"]} />
+                            <Area type="monotone" dataKey="activeUsers" stroke="var(--chart-5)" strokeWidth={2} fill="url(#usersGradient)" />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                )}
             </div>
 
             <RouterFormModal

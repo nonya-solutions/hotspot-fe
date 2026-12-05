@@ -22,6 +22,7 @@ import {
 } from "recharts"
 import SaleFormModal, { SaleFormValues } from "../../forms/sale"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { SkeletonChart } from "../../components/Skeleton"
 
 export interface Sale extends Base {
     username: string
@@ -282,19 +283,19 @@ export default function Sales() {
             <div className="rounded-lg p-3 sm:p-4 text-text bg-text/[0.04]">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
                 <div className="h-[240px] sm:h-[320px] lg:h-[40vh] lg:min-h-[320px] w-full">
-                    {chartData.length === 0 ? (
+                    {loading && !stats ? <SkeletonChart height="100%" /> : chartData.length === 0 ? (
                         <div className="h-full flex items-center justify-center text-sm text-text/40">No sales data yet</div>
                     ) : (
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={chartData} margin={{ top: 20, right: 8, left: 0, bottom: 8 }}>
                                 <XAxis
                                     dataKey="name"
-                                    axisLine={false}
+                                    axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }}
                                     tickLine={false}
                                     tick={{ fontSize: 12, className: "fill-text/60" }}
                                 />
                                 <YAxis
-                                    axisLine={false}
+                                    axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }}
                                     tickLine={false}
                                     allowDecimals={false}
                                     width={40}

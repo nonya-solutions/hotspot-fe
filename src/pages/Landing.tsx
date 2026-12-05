@@ -83,7 +83,7 @@ const SHOTS: Shot[] = [
     { file: "portal-buy.png", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
     { file: "sales.png", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
     { file: "vouchers.png", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
-    { file: "voucher-print.png", title: "Printable vouchers with QR", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets. Customers scan the QR with their camera and connect." },
+    { file: "voucher-print.png", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
     { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
     { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
     { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },

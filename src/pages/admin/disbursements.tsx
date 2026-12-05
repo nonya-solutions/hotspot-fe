@@ -27,6 +27,7 @@ import { getMinAmount, getCurrency, money } from "../../utils/currency"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
 } from "recharts"
+import { SkeletonChart } from "../../components/Skeleton"
 
 // --- Entity Type ---
 export interface Disbursement extends Base {
@@ -314,14 +315,16 @@ export default function Disbursements() {
             <div className="flex flex-col lg:flex-row gap-4 text-text">
                 <div className="flex-1 rounded-lg p-4 min-h-[240px] bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Volume (7d)</h3>
-                    <ResponsiveContainer width="100%" height={240}>
-                        <BarChart data={barData}>
-                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-                            <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Bar dataKey="vol" fill="var(--chart-8)" maxBarSize={40} radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                    {loading ? <SkeletonChart height={240} /> : (
+                        <ResponsiveContainer width="100%" height={240}>
+                            <BarChart data={barData}>
+                                <XAxis dataKey="name" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                                <YAxis axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} />
+                                <Bar dataKey="vol" fill="var(--chart-8)" maxBarSize={40} radius={[6, 6, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    )}
                 </div>
             </div>
 

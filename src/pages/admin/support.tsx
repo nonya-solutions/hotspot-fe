@@ -17,7 +17,7 @@ import {
 } from "recharts"
 import StatCard from "../../components/StatCard"
 import { Get } from "../../api/index"
-import { SkeletonList, SkeletonStats } from "../../components/Skeleton"
+import { SkeletonList, SkeletonStats, SkeletonChart } from "../../components/Skeleton"
 
 interface SearchResultItem {
     id: number
@@ -245,39 +245,41 @@ const SupportHub = () => {
                     <p className="text-sm text-text/40 mb-4">System-generated vouchers — last 7 days.</p>
 
                     <div className="text-danger">
-                        <ResponsiveContainer width="100%" height={240}>
-                            <AreaChart data={loginSeries}>
-                                <defs>
-                                    <linearGradient id="dangerFill" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
-                                        <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
-                                    </linearGradient>
-                                </defs>
-                                <XAxis dataKey="label" axisLine={false} tickLine={false} fontSize={12} stroke="currentColor" opacity={0.4} />
-                                <YAxis
-                                    axisLine={false}
-                                    tickLine={false}
-                                    fontSize={12}
-                                    stroke="currentColor"
-                                    opacity={0.4}
-                                    tickFormatter={v => `${v}m`}
-                                />
-                                <Tooltip
-                                    cursor={false}
-                                    {...chartTooltipStyle}
-                                    formatter={(value) => `${value} min`}
-                                />
-                                <Area
-                                    type="monotone"
-                                    dataKey="value"
-                                    stroke="currentColor"
-                                    strokeWidth={2}
-                                    fill="url(#dangerFill)"
-                                    dot={{ r: 3, fill: "currentColor", strokeWidth: 0 }}
-                                    activeDot={{ r: 5 }}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
+                        {loading && !overview ? <SkeletonChart height={240} /> : (
+                            <ResponsiveContainer width="100%" height={240}>
+                                <AreaChart data={loginSeries}>
+                                    <defs>
+                                        <linearGradient id="dangerFill" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
+                                            <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+                                        </linearGradient>
+                                    </defs>
+                                    <XAxis dataKey="label" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} fontSize={12} stroke="currentColor" opacity={0.4} />
+                                    <YAxis
+                                        axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }}
+                                        tickLine={false}
+                                        fontSize={12}
+                                        stroke="currentColor"
+                                        opacity={0.4}
+                                        tickFormatter={v => `${v}m`}
+                                    />
+                                    <Tooltip
+                                        cursor={false}
+                                        {...chartTooltipStyle}
+                                        formatter={(value) => `${value} min`}
+                                    />
+                                    <Area
+                                        type="monotone"
+                                        dataKey="value"
+                                        stroke="currentColor"
+                                        strokeWidth={2}
+                                        fill="url(#dangerFill)"
+                                        dot={{ r: 3, fill: "currentColor", strokeWidth: 0 }}
+                                        activeDot={{ r: 5 }}
+                                    />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
 

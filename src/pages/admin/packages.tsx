@@ -22,6 +22,7 @@ import { seriesColor } from "../../utils/chart"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
 import { useLive } from "../../live/stream"
+import { SkeletonChart } from "../../components/Skeleton"
 
 export interface Package extends Base {
     name: string
@@ -259,44 +260,48 @@ const Packages = () => {
                 <div className="flex-1 min-w-0 rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Price by package</p>
                     <div className="h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <BarChart data={priceChartData}>
-                                <XAxis dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} interval={0} />
-                                <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={false} tickLine={false} />
-                                <Tooltip
-                                    cursor={false}
-                                    {...chartTooltipStyle}
-                                    formatter={(value?: ValueType) => [`${getCurrency()} ${Number(value ?? 0).toLocaleString()}`, "Price"]}
-                                />
-                                <Bar dataKey="price" maxBarSize={48} radius={[6, 6, 0, 0]}>
-                                    {priceChartData.map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}
-                                </Bar>
-                            </BarChart>
-                        </ResponsiveContainer>
+                        {loading ? <SkeletonChart height={"100%"} /> : (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <BarChart data={priceChartData}>
+                                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} interval={0} />
+                                    <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} />
+                                    <Tooltip
+                                        cursor={false}
+                                        {...chartTooltipStyle}
+                                        formatter={(value?: ValueType) => [`${getCurrency()} ${Number(value ?? 0).toLocaleString()}`, "Price"]}
+                                    />
+                                    <Bar dataKey="price" maxBarSize={48} radius={[6, 6, 0, 0]}>
+                                        {priceChartData.map((_, i) => <Cell key={i} fill={seriesColor(i)} />)}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
 
                 <div className="w-full lg:w-72 shrink-0 rounded-lg p-4 text-text bg-text/[0.04]">
                     <p className="text-sm font-medium mb-3">Active vs inactive</p>
                     <div className="h-56">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={statusChartData}
-                                    dataKey="value"
-                                    nameKey="name"
-                                    stroke="none"
-                                    innerRadius={45}
-                                    outerRadius={70}
-                                    paddingAngle={2}
-                                >
-                                    {statusChartData.map((_, i) => (
-                                        <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
-                                    ))}
-                                </Pie>
-                                <Tooltip cursor={false} {...chartTooltipStyle} />
-                            </PieChart>
-                        </ResponsiveContainer>
+                        {loading ? <SkeletonChart height={"100%"} /> : (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={statusChartData}
+                                        dataKey="value"
+                                        nameKey="name"
+                                        stroke="none"
+                                        innerRadius={45}
+                                        outerRadius={70}
+                                        paddingAngle={2}
+                                    >
+                                        {statusChartData.map((_, i) => (
+                                            <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip cursor={false} {...chartTooltipStyle} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                        )}
                     </div>
                 </div>
             </div>

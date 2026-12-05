@@ -1,19 +1,10 @@
-import { useEffect, useState } from "react"
-import QRCode from "qrcode"
+import { useState } from "react"
 import { CheckCircleIcon, CheckIcon, CopyIcon, WhatsappLogoIcon } from "@phosphor-icons/react"
 import { SoldVoucher, money, whatsappLink } from "../../api/agent"
 
-/** The sold voucher, big and shareable: code, QR, copy, WhatsApp. */
+/** The sold voucher, big and shareable: code, copy, WhatsApp. */
 const VoucherResult = ({ voucher, business, onAnother }: { voucher: SoldVoucher; business?: string; onAnother?: () => void }) => {
-    const [qr, setQr] = useState("")
     const [copied, setCopied] = useState(false)
-
-    useEffect(() => {
-        const target = voucher.connectUrl || voucher.code
-        QRCode.toDataURL(target, { margin: 1, width: 360, errorCorrectionLevel: "M" })
-            .then(setQr)
-            .catch(() => setQr(""))
-    }, [voucher.connectUrl, voucher.code])
 
     const message =
         `Your ${business ? `${business} ` : ""}WiFi voucher\n\n` +
@@ -46,7 +37,6 @@ const VoucherResult = ({ voucher, business, onAnother }: { voucher: SoldVoucher;
                     {voucher.payerName ? ` · ${voucher.payerName}` : ""}
                 </p>
             </div>
-            {qr && <img src={qr} alt="Scan to connect" className="w-44 h-44 rounded-lg bg-white p-2" />}
             <div className="grid grid-cols-2 gap-3 w-full max-w-sm">
                 <button type="button" onClick={copy} className="h-12 rounded-lg flex items-center justify-center gap-2 bg-text/[0.06] hover:bg-text/10">
                     {copied ? <CheckIcon size={18} className="text-primary" /> : <CopyIcon size={18} />} Copy code

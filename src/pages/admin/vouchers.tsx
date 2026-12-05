@@ -25,7 +25,7 @@ import { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
 import Modal from "../../components/Modal"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonList, SkeletonChart } from "../../components/Skeleton"
 
 // --- Entity Type ---
 export interface Voucher extends Base {
@@ -492,27 +492,31 @@ export default function Vouchers() {
             <div className="flex flex-col lg:flex-row gap-4  text-text">
                 <div className="flex-1 rounded-lg p-4 bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Vouchers Generated (7d)</h3>
-                    <ResponsiveContainer width={"100%"} height={200}>
-                        <BarChart data={barData}>
-                            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-                            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
-                            <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Bar dataKey="created" fill="var(--chart-2)" maxBarSize={48} radius={[6, 6, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
+                    {loading ? <SkeletonChart height={200} /> : (
+                        <ResponsiveContainer width={"100%"} height={200}>
+                            <BarChart data={barData}>
+                                <XAxis dataKey="name" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                                <YAxis axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tick={{ fontSize: 12, fill: "currentColor" }} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} />
+                                <Bar dataKey="created" fill="var(--chart-2)" maxBarSize={48} radius={[6, 6, 0, 0]} />
+                            </BarChart>
+                        </ResponsiveContainer>
+                    )}
                 </div>
                 <div className="w-full lg:w-1/3 rounded-lg p-4 bg-text/[0.04]">
                     <h3 className="text-sm text-text/60 mb-4">Status Breakdown</h3>
-                    <ResponsiveContainer width="100%" height={200}>
-                        <PieChart>
-                            <Tooltip cursor={false} {...chartTooltipStyle} />
-                            <Pie data={pieData} innerRadius={60} outerRadius={80} paddingAngle={2} dataKey="value" stroke="none">
-                                {pieData.map((_, index) => (
-                                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
-                                ))}
-                            </Pie>
-                        </PieChart>
-                    </ResponsiveContainer>
+                    {loading ? <SkeletonChart height={200} /> : (
+                        <ResponsiveContainer width="100%" height={200}>
+                            <PieChart>
+                                <Tooltip cursor={false} {...chartTooltipStyle} />
+                                <Pie data={pieData} innerRadius={60} outerRadius={80} paddingAngle={2} dataKey="value" stroke="none">
+                                    {pieData.map((_, index) => (
+                                        <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+                                    ))}
+                                </Pie>
+                            </PieChart>
+                        </ResponsiveContainer>
+                    )}
                 </div>
             </div>
 

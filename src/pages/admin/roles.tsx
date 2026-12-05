@@ -96,8 +96,8 @@ const Roles = () => {
                     <p className="text-sm text-text/60 mb-2">Permissions granted by resource</p>
                     <ResponsiveContainer width="100%" height={200}>
                         <BarChart data={permissionsByResource}>
-                            <XAxis dataKey="resource" axisLine={false} tickLine={false} fontSize={12} />
-                            <YAxis axisLine={false} tickLine={false} fontSize={12} />
+                            <XAxis dataKey="resource" axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} fontSize={12} />
+                            <YAxis axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} fontSize={12} />
                             <Tooltip cursor={false} {...chartTooltipStyle} />
                             <Bar dataKey="count" fill={CHART_INK} fillOpacity={0.7} radius={[4, 4, 0, 0]} />
                         </BarChart>
