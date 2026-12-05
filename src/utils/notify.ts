@@ -20,3 +20,35 @@ export const pretty = (msg?: string, fallback = "Done") => {
     const t = (msg || fallback).trim()
     return t.charAt(0).toUpperCase() + t.slice(1)
 }
+
+export const notifyWarning = (msg: string) => {
+    const text = msg.trim()
+    toast.warning(text, { toastId: `warn:${text}` })
+}
+
+export const notifyInfo = (msg: string) => {
+    const text = msg.trim()
+    toast.info(text, { toastId: `info:${text}` })
+}
+
+/**
+ * One clear toast for what happened to an email the server tried to send
+ * (status/message from the API: sent, failed, pending, log, skipped).
+ */
+export const notifyEmail = (status?: string, message?: string, to?: string) => {
+    const who = to ? ` to ${to}` : ""
+    switch (status) {
+        case "sent":
+            notifySuccess(`Invitation emailed${who}`)
+            break
+        case "failed":
+            notifyError(`Email not sent${who}. ${message || ""} Share the details by WhatsApp or copy instead.`.replace(/\s+/g, " "))
+            break
+        case "pending":
+            notifyInfo(`Still sending the email${who}. Share the details another way if it doesn't arrive.`)
+            break
+        case "log":
+            notifyWarning("Email isn't set up on the server, so nothing was emailed. Share the details by WhatsApp or copy.")
+            break
+    }
+}

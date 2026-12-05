@@ -4,7 +4,7 @@ import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import UserFormModal, { UserFormValues } from "../../forms/user"
 import { Base } from "../../components/core"
 import { Get, Post, Put, DeleteReq } from "../../api/index"
-import { notifySuccess, pretty } from "../../utils/notify"
+import { notifySuccess, pretty, notifyEmail } from "../../utils/notify"
 import CredentialsModal, { Credentials } from "../../components/CredentialsModal"
 import Modal from "../../components/Modal"
 import Switch from "../../components/Switch"
@@ -24,6 +24,7 @@ interface MemberCreatedResponse {
   member: User
   credentials?: Credentials | null
   email: string
+  emailMessage?: string
 }
 
 interface UserListResponse {
@@ -41,7 +42,7 @@ const Users = () => {
   const [selectedUsers, setSelectedUsers] = useState<User[]>([])
 
   // Sign-in details to share once (after create or reset).
-  const [shared, setShared] = useState<{ user: User; credentials: Credentials; email: string; reset: boolean } | null>(null)
+  const [shared, setShared] = useState<{ user: User; credentials: Credentials; email: string; emailMessage?: string; reset: boolean } | null>(null)
   const [resetting, setResetting] = useState<User | null>(null)
   const [resetEmail, setResetEmail] = useState(true)
   const [resetBusy, setResetBusy] = useState(false)
@@ -50,10 +51,11 @@ const Users = () => {
     if (!resetting) return
     setResetBusy(true)
     try {
-      const res = await Post<MemberCreatedResponse, { sendEmail: boolean }>(`users/${resetting.ID}/credentials`, { sendEmail: resetEmail })
+      const res = await Post<MemberCreatedResponse, { sendEmail: boolean }>(`users/${resetting.ID}/credentials`, { sendEmail: resetEmail }, { timeoutMs: 30_000 })
       if (res.status >= 400) return
       setUsers(prev => prev.map(u => (u.ID === resetting.ID ? res.data.member : u)))
       if (res.data.credentials) setShared({ user: res.data.member, credentials: res.data.credentials, email: res.data.email, reset: true })
+      notifyEmail(res.data.email, res.data.emailMessage, res.data.member?.email)
       setResetting(null)
     } catch {
       // already shown as a toast by the API client
@@ -96,15 +98,16 @@ const Users = () => {
                 }
         setUsers(prev => prev.map(u => (u.ID === editingUser.ID ? res.data : u)))
       } else {
-        const res = await Post<MemberCreatedResponse, UserFormValues>("users", values)
+        const res = await Post<MemberCreatedResponse, UserFormValues>("users", values, { timeoutMs: 30_000 })
         if (res.status >= 400) {
           return
         } else {
                     notifySuccess(pretty(res.msg))
                 }
-        const { member, credentials, email } = res.data
+        const { member, credentials, email, emailMessage } = res.data
         setUsers(prev => [...prev.filter(u => u.ID !== member.ID), member])
-        if (credentials) setShared({ user: member, credentials, email, reset: false })
+        if (credentials) setShared({ user: member, credentials, email, emailMessage, reset: false })
+        notifyEmail(email, emailMessage, member?.email)
       }
       setModalOpen(false)
     } catch {
@@ -265,6 +268,7 @@ const Users = () => {
         name={shared?.user.name}
         phone={shared?.user.phone}
         emailState={shared?.email}
+        emailMessage={shared?.emailMessage}
         reset={shared?.reset}
       />
 

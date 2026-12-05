@@ -201,6 +201,19 @@ select:autofill {
   fill: var(--color-danger);
 }
 
+/* Warning (amber) and info (muted) - e.g. "email isn't set up" / "still sending". */
+.Toastify__progress-bar-theme--app.Toastify__progress-bar--warning,
+.Toastify__toast-theme--app.Toastify__toast--warning .Toastify__toast-icon svg {
+  background: #f59e0b;
+  fill: #f59e0b;
+}
+.Toastify__progress-bar-theme--app.Toastify__progress-bar--info {
+  background: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.Toastify__toast-theme--app.Toastify__toast--info .Toastify__toast-icon svg {
+  fill: color-mix(in srgb, var(--color-text) 60%, transparent);
+}
+
 /* ---------- Calendar (react-day-picker) ----------
    Prefixed with `html` so these win over the library stylesheet, which
    is imported later (by DatePicker) with the same specificity. */

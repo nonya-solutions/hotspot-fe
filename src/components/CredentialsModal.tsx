@@ -19,6 +19,7 @@ interface Props {
     business?: string
     /** "queued" | "log" | "skipped" from the API. */
     emailState?: string
+    emailMessage?: string
     reset?: boolean
 }
 
@@ -29,7 +30,7 @@ interface Props {
  * not stored anywhere readable, so closing this is final - "New sign-in
  * details" on the member issues another.
  */
-const CredentialsModal = ({ open, onClose, credentials, name, phone, business, emailState, reset }: Props) => {
+const CredentialsModal = ({ open, onClose, credentials, name, phone, business, emailState, emailMessage, reset }: Props) => {
     const [copied, setCopied] = useState<string | null>(null)
     if (!credentials) return null
 
@@ -111,9 +112,19 @@ const CredentialsModal = ({ open, onClose, credentials, name, phone, business, e
                     </button>
                 </div>
 
-                {emailState === "queued" && (
+                {emailState === "sent" && (
+                    <p className="flex items-center gap-2 text-xs text-primary">
+                        <EnvelopeSimpleIcon size={14} /> Emailed to {credentials.email}.
+                    </p>
+                )}
+                {emailState === "pending" && (
                     <p className="flex items-center gap-2 text-xs text-text/55">
-                        <EnvelopeSimpleIcon size={14} /> An invitation with these details is on its way to {credentials.email}.
+                        <EnvelopeSimpleIcon size={14} /> Still sending to {credentials.email}. Share the details above if it doesn't arrive.
+                    </p>
+                )}
+                {emailState === "failed" && (
+                    <p className="flex items-start gap-2 text-xs text-danger">
+                        <WarningIcon size={14} className="mt-0.5 shrink-0" /> Email not sent. {emailMessage} Share the details above instead.
                     </p>
                 )}
                 {emailState === "log" && (
