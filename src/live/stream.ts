@@ -2,6 +2,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react"
 import { API_BASE_URL, freshToken, refreshSession } from "../api/index"
 import { queryClient } from "../api/queryClient"
 import { useAuthStore } from "../store/auth"
+import { notifySms, type SmsOutcome } from "../utils/notify"
 
 /**
  * Live updates over Server-Sent Events (GET /stream).
@@ -138,6 +139,8 @@ const handleFrame = (frame: string) => {
     const ev = payload as LiveEvent
     if (id) lastId = Number(id) || lastId
     hydrate(ev)
+    // Voucher texts: say whether the customer really got their code.
+    if (ev.topic === "sms" && ev.data) notifySms(ev.data as SmsOutcome)
     emit(ev.topic, ev)
 }
 

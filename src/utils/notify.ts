@@ -52,3 +52,33 @@ export const notifyEmail = (status?: string, message?: string, to?: string) => {
             break
     }
 }
+
+/** Live "sms" event from the API: what happened to a voucher text. */
+export interface SmsOutcome {
+    id?: number
+    kind?: string
+    status: "sent" | "failed" | "retrying" | "log"
+    to: string
+    message: string
+    environment?: string
+}
+
+/** One clear toast per text outcome (deduplicated per message and status). */
+export const notifySms = (o: SmsOutcome) => {
+    const key = `sms:${o.id ?? o.to}:${o.status}`
+    const text = `${o.message} (${o.to})`
+    switch (o.status) {
+        case "sent":
+            toast.success(text, { toastId: key })
+            break
+        case "failed":
+            toast.error(text, { toastId: key, autoClose: 10_000 })
+            break
+        case "retrying":
+            toast.info(text, { toastId: key })
+            break
+        case "log":
+            toast.warning(text, { toastId: key })
+            break
+    }
+}
