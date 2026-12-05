@@ -21,7 +21,7 @@ const Routers = () => {
     const rows = useMemo(() => {
         const t = search.trim().toLowerCase()
         const all = data ?? []
-        return t ? all.filter(r => [r.name, r.tenantName, r.location, r.model].some(v => v?.toLowerCase().includes(t))) : all
+        return t ? all.filter(r => [r.name, r.tenantName, r.location].some(v => v?.toLowerCase().includes(t))) : all
     }, [data, search])
 
     return (
@@ -81,7 +81,7 @@ const Routers = () => {
                                         {r.name}
                                         {!r.isActive && <span className="ml-2 text-xs text-text/40">(inactive)</span>}
                                     </p>
-                                    <p className="text-xs text-text/40">{[r.model, r.location].filter(Boolean).join(" · ")}</p>
+                                    <p className="text-xs text-text/40">{r.location}</p>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">{r.tenantName || `#${r.tenantId}`}</td>
                                 <td className="px-4 py-3"><State r={r} /></td>

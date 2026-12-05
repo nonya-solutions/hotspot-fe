@@ -2,8 +2,7 @@ import { useLive } from "../../live/stream"
 import {
   DownloadSimple,
   Receipt,
-  CurrencyDollar,
-  ArrowsClockwise
+  CurrencyDollar
 } from "@phosphor-icons/react"
 import { useEffect, useMemo, useState } from "react"
 import Table, { ColumnOverride, TextCrop, RowActionsMenu } from "../../components/Table"
@@ -91,12 +90,39 @@ const OperationPill = ({ operation }: { operation: string }) => {
   const isTopup = operation === "topup"
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-lg text-sm font-medium ${isTopup ? "bg-emerald-500/5 text-emerald-400 border-emerald-500/5" : "bg-danger/5 text-danger"}`}>
-      {operation}
+      {isTopup ? "Money in" : "Money out"}
     </span>
   )
 }
 
 const formatUGX = (num: number) => `${getCurrency()} ${num.toLocaleString()}`
+
+const formatWhen = (v: unknown) => {
+  const d = new Date(String(v ?? ""))
+  return Number.isNaN(d.getTime()) ? String(v ?? "—") : d.toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+}
+
+/** Plain description of a ledger entry. */
+const noteLabel = (note: string) => ({
+  "collection": "Mobile Money sale",
+  "voucher txn charges": "Sale fee",
+  "txn charges": "Transaction fee",
+  "disbursement": "Payout",
+} as Record<string, string>)[note] ?? (note ? note.charAt(0).toUpperCase() + note.slice(1) : "—")
+
+const printTransaction = (t: Transaction) => printReceipt({
+  title: "Transaction receipt",
+  reference: t.transactionId,
+  amount: `${t.operation === "topup" ? "+" : "−"} ${formatUGX(t.amount)}`,
+  amountCaption: noteLabel(t.note),
+  lines: [
+    { label: "Transaction ID", value: t.transactionId, mono: true },
+    { label: "Type", value: t.operation === "topup" ? "Money in" : "Money out" },
+    { label: "Description", value: noteLabel(t.note) },
+    { label: "Balance after", value: formatUGX(t.balance) },
+    { label: "Date", value: formatWhen(t.CreatedAt) },
+  ],
+})
 
 export default function Transactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
@@ -185,8 +211,7 @@ export default function Transactions() {
   // the real server-side total across all pages.
   const stats = useMemo(() => {
     const totalTopup = transactions.filter(t => t.operation === "topup").reduce((acc, t) => acc + t.amount, 0)
-    const totalDeduct = transactions.filter(t => t.operation === "deduct").reduce((acc, t) => acc + t.amount, 0)
-    return { totalCount: totalTransactions, totalTopup, totalDeduct }
+    return { totalCount: totalTransactions, totalTopup }
   }, [transactions, totalTransactions])
 
   const barData = chartData.map(point => ({
@@ -202,17 +227,13 @@ export default function Transactions() {
       label: "Transaction ID",
       render: (v) => <TextCrop text={String(v)} maxWidth="max-w-[120px]" />
     },
-    requestId: {
-      label: "Request ID",
-      render: (v) => <TextCrop text={String(v)} maxWidth="max-w-[100px]" />
-    },
     operation: {
-      label: "Operation",
+      label: "Type",
       render: (v) => <OperationPill operation={String(v)} />
     },
     note: {
-      label: "Note",
-      render: (v) => <TextCrop text={String(v)} maxWidth="max-w-[160px]" />
+      label: "Description",
+      render: (v) => <TextCrop text={noteLabel(String(v))} maxWidth="max-w-[160px]" />
     },
     amount: {
       label: "Amount",
@@ -226,6 +247,10 @@ export default function Transactions() {
       label: "Balance",
       render: (v) => formatUGX(Number(v))
     },
+    CreatedAt: {
+      label: "Date",
+      render: (v) => <span className="whitespace-nowrap">{formatWhen(v)}</span>
+    },
   }
 
   return (
@@ -234,7 +259,6 @@ export default function Transactions() {
       <div className="flex flex-wrap gap-3">
         <StatCard loading={loading} icon={<Receipt size={18} weight="fill" />} label="Total Entries" title={String(stats.totalCount)} caption="All time ledger entries" />
         <StatCard loading={loading} icon={<CurrencyDollar size={18} weight="fill" />} to="/admin/sales" label="Total Inflows" title={formatUGX(stats.totalTopup)} caption="Sum of topups (this page)" />
-        <StatCard loading={loading} icon={<ArrowsClockwise size={18} weight="fill" />} to="/admin/disbursements" label="Total Deductions" title={formatUGX(stats.totalDeduct)} caption="Sum of deductions (this page)" />
       </div>
 
       <div className=" rounded-xl p-4 text-text bg-pale">
@@ -296,6 +320,7 @@ export default function Transactions() {
         }}
         data={transactions}
         overrides={overrides}
+        columns={["transactionId", "operation", "note", "amount", "balance", "CreatedAt"]}
         renderRowActions={item => (
           <RowActionsMenu
             onDetails={() => setViewingItem(item)}
@@ -311,7 +336,7 @@ export default function Transactions() {
         <div className="flex flex-col gap-6 p-2">
           <div>
             <h2 className="text-lg font-semibold">Transaction Details</h2>
-            <p className="text-sm text-text/60">Complete audit record</p>
+            <p className="text-sm text-text/60">One entry in your wallet</p>
           </div>
 
           {viewingItem && (
@@ -321,11 +346,7 @@ export default function Transactions() {
                 <span className="font-mono font-medium">{viewingItem.transactionId}</span>
               </div>
               <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
-                <span className="text-xs text-text/50">Request ID</span>
-                <span className="font-mono text-xs break-all">{viewingItem.requestId}</span>
-              </div>
-              <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
-                <span className="text-xs text-text/50">Operation Type</span>
+                <span className="text-xs text-text/50">Type</span>
                 <div><OperationPill operation={viewingItem.operation} /></div>
               </div>
               <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
@@ -333,16 +354,16 @@ export default function Transactions() {
                 <span className="font-semibold">{formatUGX(viewingItem.amount)}</span>
               </div>
               <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
-                <span className="text-xs text-text/50">Resulting Balance</span>
+                <span className="text-xs text-text/50">Balance after</span>
                 <span className="font-semibold">{formatUGX(viewingItem.balance)}</span>
               </div>
               <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
-                <span className="text-xs text-text/50">Note / Memo</span>
-                <span>{viewingItem.note}</span>
+                <span className="text-xs text-text/50">Description</span>
+                <span>{noteLabel(viewingItem.note)}</span>
               </div>
               <div className="bg-pale p-3 rounded-lg flex flex-col gap-1">
                 <span className="text-xs text-text/50">Created On</span>
-                <span>{viewingItem.CreatedAt}</span>
+                <span>{formatWhen(viewingItem.CreatedAt)}</span>
               </div>
             </div>
           )}
@@ -350,7 +371,7 @@ export default function Transactions() {
           <div className="pt-4 flex gap-2">
             <button
               type="button"
-              onClick={() => printReceipt("Transaction Receipt", viewingItem)}
+              onClick={() => viewingItem && printTransaction(viewingItem)}
               className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]"
             >
               Print Receipt

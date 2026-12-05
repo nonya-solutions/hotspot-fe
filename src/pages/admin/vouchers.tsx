@@ -15,6 +15,7 @@ import DatePicker from "../../components/DatePicker"
 import VoucherFormModal, { VoucherFormValues } from "../../forms/voucher"
 import { Base } from "../../components/core"
 import StatCard from "../../components/StatCard"
+import { channelLabel } from "../../utils/channel"
 import { Get, Post, Put, DeleteReq } from "../../api/index"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
@@ -45,6 +46,10 @@ export interface Voucher extends Base {
     agentName?: string
     /** Deactivated: the code does not work and its user was logged out. */
     disabled?: boolean
+    channel?: string
+    payer?: string
+    payerName?: string
+    macAddress?: string
 }
 
 // --- Shared request/response envelope (from `base` package) ---
@@ -464,24 +469,31 @@ export default function Vouchers() {
     const totalPages = Math.max(1, Math.ceil(totalVouchers / PAGE_SIZE))
 
     const overrides: Partial<Record<keyof Voucher, ColumnOverride<Voucher>>> = {
-        packageDuration: {
-            label: "duration"
-        },
         username: {
-            label: "Username",
-            render: (v) => <span className="text-teal-500">{v}</span>
+            label: "Voucher",
+            render: (v) => <span className="font-mono text-sm">{String(v)}</span>
         },
-        package: { label: "Package" },
+        package: {
+            label: "Package",
+            render: (v, row) => (
+                <span className="flex flex-col">
+                    <span className="font-medium">{String(v || "—")}</span>
+                    {row.packageDuration && <span className="text-xs text-text/40">{row.packageDuration}</span>}
+                </span>
+            )
+        },
         status: {
             label: "Status",
             render: (v, row) => <StatusPill status={String(v)} disabled={row.disabled} />
         },
-        firstLogin: { label: "First Login" },
-        expiresOn: {
-            label: "Expires On",
-            render: (v) => <span className="text-teal-500">{v}</span>
+        firstLogin: {
+            label: "First used",
+            render: (v) => v ? <span className="whitespace-nowrap">{String(v)}</span> : <span className="text-text/40">Not yet</span>
         },
-        note: { label: "Note" },
+        expiresOn: {
+            label: "Expires",
+            render: (v) => v ? <span className="whitespace-nowrap">{String(v)}</span> : <span className="text-text/40">—</span>
+        },
     }
 
     return (
@@ -610,7 +622,7 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
-                excludeColumns={["agentId", "agentName", "packagePrice", "note", "packageId", "format", "codeLength", "disabled", "useCase"]}
+                columns={["username", "package", "status", "firstLogin", "expiresOn"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}
@@ -672,12 +684,16 @@ export default function Vouchers() {
                         {detailsVoucher.packagePrice && (
                             <DetailRow label="Price" value={detailsVoucher.packagePrice} />
                         )}
-                        <DetailRow label="Note" value={detailsVoucher.note || "—"} />
-                        <DetailRow label="Format" value={detailsVoucher.format || "—"} />
-                        <DetailRow label="Code Length" value={detailsVoucher.codeLength || "—"} />
-                        <DetailRow label="First Login" value={detailsVoucher.firstLogin} />
-                        <DetailRow label="Expires On" value={<span className="text-teal-500">{detailsVoucher.expiresOn}</span>} />
-                        <DetailRow label="Agent" value={detailsVoucher.agentName || "System generated"} />
+                        {detailsVoucher.packageDuration && <DetailRow label="Validity" value={detailsVoucher.packageDuration} />}
+                        {detailsVoucher.note && <DetailRow label="Batch note" value={detailsVoucher.note} />}
+                        {detailsVoucher.channel && <DetailRow label="Sold via" value={channelLabel(detailsVoucher.channel)} />}
+                        {(detailsVoucher.payerName || detailsVoucher.payer) && (
+                            <DetailRow label="Customer" value={[detailsVoucher.payerName, detailsVoucher.payer].filter(Boolean).join(" · ")} />
+                        )}
+                        <DetailRow label="First used" value={detailsVoucher.firstLogin || "Not yet"} />
+                        {detailsVoucher.macAddress && <DetailRow label="Device (MAC)" value={<span className="font-mono">{detailsVoucher.macAddress}</span>} />}
+                        <DetailRow label="Expires" value={detailsVoucher.expiresOn || "—"} />
+                        {detailsVoucher.agentName && <DetailRow label="Agent" value={detailsVoucher.agentName} />}
                     </div>
                 )}
             </Modal>

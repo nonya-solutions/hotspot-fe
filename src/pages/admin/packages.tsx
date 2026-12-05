@@ -1,11 +1,11 @@
-import { PlusIcon, TrashIcon, PackageIcon, CurrencyCircleDollarIcon, LightningIcon, CheckCircleIcon } from "@phosphor-icons/react"
+import { PlusIcon, PackageIcon, CurrencyCircleDollarIcon, LightningIcon, CheckCircleIcon } from "@phosphor-icons/react"
 import { useEffect, useMemo, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import Switch from "../../components/Switch"
 import PackageFormModal, { PackageFormValues } from "../../forms/package"
 import { Base, formatUGX } from "../../components/core"
 import StatCard from "../../components/StatCard"
-import { Get, Post, Put, DeleteReq } from "../../api/index"
+import { Get, Post, Put } from "../../api/index"
 import {
     ResponsiveContainer,
     BarChart,
@@ -55,7 +55,6 @@ const Packages = () => {
     const [search, setSearch] = useState("")
     const [modalOpen, setModalOpen] = useState(false)
     const [editingPackage, setEditingPackage] = useState<Package | null>(null)
-    const [selectedPackages, setSelectedPackages] = useState<Package[]>([])
     const [submitting, setSubmitting] = useState(false)
 
     const loadPackages = async (quiet = false) => {
@@ -136,42 +135,6 @@ const Packages = () => {
             setPackages(prev =>
                 prev.map(p => (p.ID === pkg.ID ? { ...p, isActive: pkg.isActive } : p))
             )
-        }
-    }
-
-    const deletePackage = async (pkg: Package) => {
-        const prevPackages = packages
-        setPackages(prev => prev.filter(p => p.ID !== pkg.ID))
-        try {
-            const res = await DeleteReq<null>(`packages/${pkg.ID}`)
-            if (res.status >= 400) {
-                setPackages(prevPackages)
-            } else {
-                    notifySuccess(pretty(res.msg))
-                }
-        } catch {
-            setPackages(prevPackages)
-        }
-    }
-
-    const deleteSelected = async () => {
-        const ids = selectedPackages.map(p => p.ID)
-        const prevPackages = packages
-        setPackages(prev => prev.filter(p => !ids.includes(p.ID)))
-        try {
-            // DeleteReq (this client) sends no body, so bulk delete can't ride
-            // a DELETE request with a JSON payload — use POST instead, same
-            // as the backend's DeleteMany handler expects.
-            const res = await Post<null, { ids: number[] }>("packages/bulk-delete", { ids: ids as number[] })
-            if (res.status >= 400) {
-                setPackages(prevPackages)
-            } else {
-                    notifySuccess(pretty(res.msg))
-                }
-        } catch {
-            setPackages(prevPackages)
-        } finally {
-            setSelectedPackages([])
         }
     }
 
@@ -306,33 +269,8 @@ const Packages = () => {
                 </div>
             </div>
 
-            {/* Toolbar: search / create, switches to a delete bar when rows are selected */}
+            {/* Toolbar: search / create. Packages are not deleted (vouchers and sales point at them): turn one off instead. */}
             <div className="py-4 flex gap-3">
-                {selectedPackages.length > 0 ? (
-                    <div className="flex flex-wrap items-center justify-between w-full gap-3">
-                        <span className="text-sm text-text/60">
-                            {selectedPackages.length} package{selectedPackages.length > 1 ? "s" : ""} selected
-                        </span>
-                        <div className="flex gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setSelectedPackages([])}
-                                className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]"
-                            >
-                                Cancel
-                            </button>
-                            <button
-                                type="button"
-                                onClick={deleteSelected}
-                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper"
-                            >
-                                <TrashIcon size={16} weight="fill" />
-                                Delete selected
-                            </button>
-                        </div>
-                    </div>
-                ) : (
-                    <>
                         <input
                             className="bg-field flex-1 min-w-0 rounded-lg h-12 p-4 outline-none"
                             placeholder="search for packages"
@@ -350,8 +288,6 @@ const Packages = () => {
                             <PlusIcon />
                             <span>create package</span>
                         </button>
-                    </>
-                )}
             </div>
 
 
@@ -359,14 +295,12 @@ const Packages = () => {
                 loading={loading}
                 data={filteredPackages}
                 overrides={overrides}
-                onSelectionChange={setSelectedPackages}
                 renderRowActions={pkg => (
                     <RowActionsMenu
                         onEdit={() => {
                             setEditingPackage(pkg)
                             setModalOpen(true)
                         }}
-                        onDelete={() => deletePackage(pkg)}
                     />
                 )}
             />

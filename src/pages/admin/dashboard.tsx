@@ -91,12 +91,18 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
 /*                           Sub-Component Sections                           */
 /* -------------------------------------------------------------------------- */
 
+const rangeLabel = (start: string, end: string) => {
+    if (!start) return "All time"
+    const f = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    return !end || end === start ? f(start) : `${f(start)} – ${f(end)}`
+}
+
 const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { startDate: string; endDate: string, data: OverviewDataPoint[], channel: string, setChannel: (v: string) => void }) => (
     <div className="min-w-0 lg:col-span-2 rounded-xl bg-pale p-5 sm:p-6 flex flex-col justify-between gap-4">
         <div className="flex items-center justify-between">
             <div>
                 <h4 className="text-lg font-semibold">Overview</h4>
-                <p className="text-xs text-text/40">{startDate && endDate ? `${startDate} – ${endDate}` : "Last 7 days"}</p>
+                <p className="text-xs text-text/40">{rangeLabel(startDate, endDate)}</p>
             </div>
             <div className="flex items-center gap-2">
                 <Dropdown
@@ -206,10 +212,21 @@ const greeting = () => {
 
 /* -------------------------------------------------------------------------- */
 
+/** Local date `offset` days from today as YYYY-MM-DD. */
+const isoDay = (offset: number) => {
+    const d = new Date()
+    d.setDate(d.getDate() + offset)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
 const Dashboard = () => {
-    const [startDate, setStartDate] = useState("")
-    const [endDate, setEndDate] = useState("")
+    // One range for everything on the page (cards, chart, recent sales):
+    // the last 7 days unless the admin picks another.
+    const [startDate, setStartDate] = useState(() => isoDay(-6))
+    const [endDate, setEndDate] = useState(() => isoDay(0))
     const [channel, setChannel] = useState("all")
+    // While picking, only the first day may be set: treat it as one day.
+    const rangeEnd = endDate || startDate
 
     const user = useAuthStore(st => st.user)
     const activeRouterId = useRouterStore(st => st.activeRouterId)
@@ -217,7 +234,7 @@ const Dashboard = () => {
 
     const { data, isLoading, refetch } = useDashboard({
         start: startDate ? `${startDate}T00:00:00Z` : undefined,
-        end: endDate ? `${endDate}T23:59:59Z` : undefined,
+        end: rangeEnd ? `${rangeEnd}T23:59:59Z` : undefined,
         channel: channel === "all" ? undefined : channel,
     })
     const [searchParams] = useSearchParams()
@@ -239,7 +256,7 @@ const Dashboard = () => {
             label: "Voucher sales",
             to: "/admin/vouchers",
             title: formatUGX(Number(data?.sales.v.value)),
-            caption: "total sales from physical vouchers",
+            caption: "printed vouchers sold in this period",
             icon: <MoneyWavyIcon weight="fill" />,
         },
         {

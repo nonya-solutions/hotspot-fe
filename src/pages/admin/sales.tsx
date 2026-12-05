@@ -6,10 +6,10 @@ import {
     Ticket,
     CurrencyDollar,
     Gift,
-    PlusIcon,
 } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu, TextCrop } from "../../components/Table"
+import { channelLabel } from "../../utils/channel"
 import DatePicker from "../../components/DatePicker"
 import { exportToCSV } from "../../utils/export"
 import { printReceipt } from "../../utils/receipt"
@@ -20,7 +20,6 @@ import { Get, Post } from "../../api/index"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LabelList
 } from "recharts"
-import SaleFormModal, { SaleFormValues } from "../../forms/sale"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { SkeletonChart } from "../../components/Skeleton"
 
@@ -36,6 +35,8 @@ export interface Sale extends Base {
     payer: string
     payerName: string
     soldAt: string | null
+    firstLogin?: string
+    macAddress?: string
 }
 
 interface FilterColumn {
@@ -128,8 +129,6 @@ export default function Sales() {
 
     const [viewingItem, setViewingItem] = useState<Sale | null>(null)
     const [selectedItems, setSelectedItems] = useState<Sale[]>([])
-    const [saleModalOpen, setSaleModalOpen] = useState(false)
-    const [submitting, setSubmitting] = useState(false)
 
     useEffect(() => {
         const handle = setTimeout(() => setDebouncedSearch(search), 350)
@@ -179,23 +178,6 @@ export default function Sales() {
     useEffect(() => { loadSales() }, [page, debouncedSearch, startDate, endDate])
     useEffect(() => { loadStats() }, [startDate, endDate])
 
-    const createSale = async (values: SaleFormValues) => {
-        setSubmitting(true)
-        try {
-            const res = await Post<Sale, SaleFormValues>("sales", values)
-            if (res.status < 400) {
-                notifySuccess(pretty(res.msg))
-                setSaleModalOpen(false)
-                await loadSales()
-                await loadStats()
-            }
-        } catch {
-            // already shown as a toast by the API client
-        } finally {
-            setSubmitting(false)
-        }
-    }
-
     const deleteSelected = async () => {
         const ids = selectedItems.map((s) => s.ID) as number[]
         const prevSales = sales
@@ -224,45 +206,69 @@ export default function Sales() {
         sales: d.sales,
     }))
 
+    const price = (row: Sale) => {
+        const p = row.package?.price
+        if (!p || !p.value) return "Free"
+        return `${p.currency} ${Number(p.value).toLocaleString()}`
+    }
+
     const overrides: Partial<Record<keyof Sale, ColumnOverride<Sale>>> = {
         username: {
-            label: "Voucher code",
-            render: (v) => <TextCrop text={String(v)} maxWidth="max-w-[140px]" />
-        },
-        channel: {
-            label: "Channel",
-            render: (v) => <span className="text-text/70">{String(v || "—")}</span>
+            label: "Voucher",
+            render: (v) => <span className="font-mono text-sm"><TextCrop text={String(v)} maxWidth="max-w-[140px]" /></span>
         },
         package: {
             label: "Package",
             render: (_v, row) => <span className="font-medium">{row.package?.name ?? "—"}</span>
         },
+        price: {
+            label: "Amount",
+            render: (_v, row) => <span className="whitespace-nowrap">{price(row)}</span>
+        },
+        channel: {
+            label: "Sold via",
+            render: (v) => <span className="text-xs px-2 py-0.5 rounded-lg bg-text/[0.06] text-text/70 whitespace-nowrap">{channelLabel(String(v || ""))}</span>
+        },
         payer: {
-            label: "Payer",
-            render: (v) => <TextCrop text={String(v || "—")} maxWidth="max-w-[130px]" />
+            label: "Customer",
+            render: (_v, row) => row.payer || row.payerName
+                ? <span className="flex flex-col"><span>{row.payerName || row.payer}</span>{row.payerName && row.payer && <span className="text-xs text-text/40">{row.payer}</span>}</span>
+                : <span className="text-text/40">—</span>
         },
-        payerName: {
-            label: "Payer Name",
-            render: (v) => <TextCrop text={String(v || "—")} maxWidth="max-w-[180px]" />
-        },
-        CreatedAt: { label: "Created On" },
         soldAt: {
-            label: "Sold at",
-            render: (v) => <span className="flex min-w-max items-center gap-1"><CalendarIcon />{formatDateTime(v, "date")}</span>
-        }
-    }
+            label: "Sold on",
+            render: (v) => <span className="flex min-w-max items-center gap-1"><CalendarIcon />{formatDateTime(v)}</span>
+        },
+    } as Partial<Record<keyof Sale, ColumnOverride<Sale>>>
 
     const detailRows: { label: string; value: React.ReactNode; className?: string }[] = viewingItem
         ? [
-            { label: "Voucher Code", value: viewingItem.username, className: "font-mono font-medium break-all" },
+            { label: "Voucher", value: viewingItem.username, className: "font-mono font-medium break-all" },
             { label: "Package", value: viewingItem.package?.name ?? "—", className: "font-semibold" },
-            { label: "Gateway Channel", value: viewingItem.channel || "—" },
-            { label: "Payer Phone", value: viewingItem.payer || "N/A (Free allocation)", className: "font-mono break-all" },
-            { label: "Payer Name", value: viewingItem.payerName || "N/A" },
-            { label: "Status", value: viewingItem.status },
-            { label: "Sold On", value: formatDateTime(viewingItem.soldAt ?? viewingItem.CreatedAt) },
+            { label: "Amount", value: price(viewingItem) },
+            { label: "Sold via", value: channelLabel(viewingItem.channel) },
+            { label: "Customer", value: [viewingItem.payerName, viewingItem.payer].filter(Boolean).join(" · ") || "—" },
+            { label: "Sold on", value: formatDateTime(viewingItem.soldAt ?? viewingItem.CreatedAt) },
+            { label: "First used", value: viewingItem.firstLogin || "Not used yet" },
+            { label: "Device (MAC)", value: viewingItem.macAddress || "—", className: "font-mono" },
         ]
         : []
+
+    const printSale = (v: Sale) => printReceipt({
+        title: "Sale receipt",
+        reference: v.username,
+        amount: price(v),
+        amountCaption: channelLabel(v.channel),
+        lines: [
+            { label: "Voucher", value: v.username, mono: true },
+            { label: "Package", value: v.package?.name },
+            { label: "Customer", value: v.payerName },
+            { label: "Phone", value: v.payer, mono: true },
+            { label: "Sold on", value: formatDateTime(v.soldAt ?? v.CreatedAt) },
+            { label: "First used", value: v.firstLogin },
+            { label: "Device", value: v.macAddress, mono: true },
+        ],
+    })
 
     return (
         <div className="flex flex-col gap-4 sm:gap-6 w-full pb-10 min-w-0">
@@ -349,17 +355,13 @@ export default function Sales() {
                             </div>
                             <button
                                 type="button"
-                                onClick={() => exportToCSV(sales, "sales.csv")}
+                                onClick={() => exportToCSV(sales.map(v => ({
+                                    voucher: v.username, package: v.package?.name ?? "", amount: price(v), soldVia: channelLabel(v.channel),
+                                    customer: v.payerName, phone: v.payer, soldOn: formatDateTime(v.soldAt ?? v.CreatedAt), device: v.macAddress ?? "",
+                                })), "sales.csv")}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]"
                             >
                                 <DownloadSimple /> Export
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setSaleModalOpen(true)}
-                                className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg text-sm font-medium"
-                            >
-                                <PlusIcon /> New Sale
                             </button>
                         </div>
                     </div>
@@ -374,7 +376,7 @@ export default function Sales() {
                     pagination={{ currentPage: page, totalPages, onPageChange: setPage, pageSize: PAGE_SIZE, totalRows: totalSales }}
                     data={sales}
                     overrides={overrides}
-                    excludeColumns={["codeLength", "userId", "agentId", "packageId", "isVoucher", "status", "firstLogin", "routerId", "provisionedAt", "firstLoginAt", "expiresAt", "note", "useCase", "format", "user", "agent", "provisioned"] as unknown as (keyof Sale)[]}
+                    columns={["username", "package", "price", "channel", "payer", "soldAt"] as unknown as (keyof Sale)[]}
                     onSelectionChange={setSelectedItems}
                     renderRowActions={(sale) => (
                         <RowActionsMenu onDetails={() => setViewingItem(sale)} />
@@ -382,18 +384,11 @@ export default function Sales() {
                 />
             </div>
 
-            <SaleFormModal
-                open={saleModalOpen}
-                onClose={() => setSaleModalOpen(false)}
-                onSubmit={createSale}
-                submitting={submitting}
-            />
-
             <Modal open={!!viewingItem} position="right" onClose={() => setViewingItem(null)}>
                 <div className="flex flex-col gap-6 p-2 w-full max-w-full">
                     <div>
-                        <h2 className="text-lg font-semibold">Sale Record Details</h2>
-                        <p className="text-sm text-text/60">Voucher distribution audit</p>
+                        <h2 className="text-lg font-semibold">Sale details</h2>
+                        <p className="text-sm text-text/60">Who bought which voucher, and when</p>
                     </div>
                     {viewingItem && (
                         <div className="flex flex-col gap-3 sm:gap-4 text-sm">
@@ -409,7 +404,7 @@ export default function Sales() {
                         <button type="button" onClick={() => setViewingItem(null)} className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
                             Close
                         </button>
-                        <button type="button" onClick={() => printReceipt("Sale Receipt", viewingItem)} className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
+                        <button type="button" onClick={() => viewingItem && printSale(viewingItem)} className="flex-1 h-11 rounded-lg hover:bg-pale font-medium bg-text/[0.04]">
                             Print Receipt
                         </button>
                     </div>

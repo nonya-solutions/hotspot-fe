@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
 import Checkbox, { CheckboxProps } from "./Checkbox"
 import { SkeletonTable } from "./Skeleton"
-import Switch, { SwitchProps } from "./Switch"
+import type { SwitchProps } from "./Switch"
 import Modal from "./Modal"
 import Empty from "./Empty"
 
@@ -34,8 +34,14 @@ export interface Props<T extends object> {
 
     overrides?: Partial<Record<keyof T, ColumnOverride<T>>>
     excludeColumns?: readonly (keyof T)[]
+    /**
+     * Exactly these columns, in this order (overrides may render ones
+     * the row doesn't carry). Use it to keep database fields out of view.
+     */
+    columns?: readonly (keyof T)[]
     renderRowActions?: (row: T, index: number) => ReactNode
     CheckboxComponent?: React.ComponentType<CheckboxProps>
+    /** @deprecated booleans render as a Yes/No badge. */
     SwitchComponent?: React.ComponentType<SwitchProps>
 
     /**
@@ -176,6 +182,14 @@ export const RowActionsMenu = ({
     )
 }
 
+/** Read-only yes/no badge for boolean fields (a switch looks clickable). */
+export const YesNo = ({ value, yes = "Yes", no = "No" }: { value: boolean; yes?: string; no?: string }) => (
+    <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded-lg whitespace-nowrap ${value ? "bg-primary/10 text-primary" : "bg-text/[0.06] text-text/50"}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${value ? "bg-primary" : "bg-text/30"}`} />
+        {value ? yes : no}
+    </span>
+)
+
 const generateColumns = <T extends object>(
     row: T,
     excludeColumns: readonly (keyof T)[] = []
@@ -249,9 +263,9 @@ const Table = <T extends object>({
     data,
     overrides,
     excludeColumns = [],
+    columns: onlyColumns,
     renderRowActions,
     CheckboxComponent = Checkbox,
-    SwitchComponent = Switch,
     onSelectionChange,
     pagination,
     loading,
@@ -267,11 +281,11 @@ const Table = <T extends object>({
             ? Object.keys(rows[0]).join(",")
             : ""
 
-    const excludeColumnsKey = excludeColumns.join(",")
+    const excludeColumnsKey = excludeColumns.join(",") + "|" + (onlyColumns ?? []).join(",")
 
     const columns = useMemo(
         () =>
-            rows.length > 0
+            onlyColumns ? [...onlyColumns] : rows.length > 0
                 ? generateColumns(
                     rows[0],
                     excludeColumns
@@ -387,7 +401,7 @@ const Table = <T extends object>({
         const value = row[column]
         if (override?.render) return override.render(value, row)
         if (typeof value === "boolean") {
-            return <SwitchComponent checked={value} onChange={() => { }} aria-label={String(column)} />
+            return <YesNo value={value} />
         }
         return String(value ?? "")
     }

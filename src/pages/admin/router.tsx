@@ -137,7 +137,7 @@ const Routers = () => {
                         {dashboard && <StatusPill connected={connected} online={Boolean(dashboard.online)} />}
                     </div>
                     <p className="text-sm text-text/40 mt-1">
-                        {[activeItem?.brand, activeItem?.model, activeItem?.location].filter(Boolean).join(" · ") || "Live health and traffic for the selected router"}
+                        {[activeItem?.location].filter(Boolean).join(" · ") || "Live health and traffic for the selected router"}
                         {dashboard?.lastSeen && ` · last sample ${dashboard.lastSeen}`}
                     </p>
                 </div>

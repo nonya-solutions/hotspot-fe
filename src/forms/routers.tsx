@@ -2,7 +2,6 @@ import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
-import Dropdown from "../components/Dropdown"
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -17,8 +16,6 @@ export interface RouterFormModalProps {
     initialValue: RouterListItem | null
     saving?: boolean
 }
-
-const BRANDS = ["MikroTik", "Ubiquiti", "Cisco", "TP-Link", "Other"] as const
 
 const labelClass = "text-sm text-text/60 mb-1 block"
 const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
@@ -84,13 +81,6 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 </div>
 
                 <TextField label="Name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Kansanga Branch" />
-
-                <div className="flex flex-col sm:flex-row gap-3">
-                    <div className="flex-1 min-w-0">
-                        <Dropdown label="Brand" value={form.brand} options={BRANDS} onChange={v => update("brand", v)} />
-                    </div>
-                    <TextField label="Model" value={form.model} onChange={v => update("model", v)} placeholder="e.g. hAP ax²" />
-                </div>
 
                 <TextField label="Location" value={form.location} onChange={v => update("location", v)} placeholder="e.g. Plot 12, Ggaba Road" />
 

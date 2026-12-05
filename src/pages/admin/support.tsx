@@ -16,6 +16,7 @@ import {
     Tooltip,
 } from "recharts"
 import StatCard from "../../components/StatCard"
+import { channelLabel } from "../../utils/channel"
 import { Get } from "../../api/index"
 import { SkeletonList, SkeletonStats, SkeletonChart } from "../../components/Skeleton"
 
@@ -58,16 +59,6 @@ interface SupportOverview {
     alerts: AlertListItem[]
     loginSeries: TimeSeriesPoint[]
 }
-
-/** Human name for a sale channel as stored by the API. */
-const channelLabel = (c?: string) => ({
-    voucher_gateway: "Printed voucher",
-    "mobile-money": "Mobile Money",
-    mobile_money: "Mobile Money",
-    agent: "Agent",
-    manual: "Manual",
-    online: "Mobile Money",
-} as Record<string, string>)[c ?? ""] ?? (c || "Voucher")
 
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
@@ -228,7 +219,7 @@ const SupportHub = () => {
                                             <div className="flex items-center gap-2 text-xs text-text/50">
                                                 <span>{item.packageLabel}</span>
                                                 <span>·</span>
-                                                <span className="px-2 py-0.5 rounded-lg bg-text/10">{item.paymentMethod}</span>
+                                                <span className="px-2 py-0.5 rounded-lg bg-text/10">{channelLabel(item.paymentMethod)}</span>
                                             </div>
                                             <div className={`text-xs ${isUrgent ? "text-danger" : "text-amber-500"}`}>
                                                 {item.purchasedLabel}
