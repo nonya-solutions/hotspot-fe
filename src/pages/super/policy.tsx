@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import Skeleton from "../../components/Skeleton"
+import { SkeletonForm } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
 import { platformApi, platformKeys, type PolicyDefinition } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
@@ -73,7 +73,7 @@ const Policy = () => {
                 </div>
             </div>
 
-            {isLoading && <Skeleton className="h-64" />}
+            {isLoading && <SkeletonForm fields={6} />}
 
             {Object.entries(groups).map(([group, defs]) => (
                 <section key={group} className="rounded-lg bg-text/[0.04]">

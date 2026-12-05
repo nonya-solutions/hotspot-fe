@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import Modal from "../../components/Modal"
-import Skeleton from "../../components/Skeleton"
+import { SkeletonForm, SkeletonList, SkeletonTable } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
 import { formatUGX } from "../../components/core"
 import { formatPolicyValue, platformApi, platformKeys, type Tenant } from "../../api/platform"
@@ -66,7 +66,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
     return (
         <div className="flex flex-col gap-5 p-1">
             {!t ? (
-                <Skeleton className="h-40" />
+                <SkeletonForm fields={4} />
             ) : (
                 <>
                     <div className="flex items-start justify-between gap-3">
@@ -223,7 +223,7 @@ const Tenants = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <Skeleton className="h-32" />}
+                {isLoading && <SkeletonList rows={4} />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">No tenants found</p>}
                 {rows.map(t => (
                     <button key={t.id} onClick={() => setOpenId(t.id)} className="text-left rounded-lg p-4 flex flex-col gap-3 active:bg-pale bg-text/[0.04]">
@@ -258,7 +258,7 @@ const Tenants = () => {
                     </thead>
                     <tbody>
                         {isLoading && (
-                            <tr><td colSpan={6} className="p-4"><Skeleton className="h-24" /></td></tr>
+                            <tr><td colSpan={6} className="p-2"><SkeletonTable rows={5} cols={6} /></td></tr>
                         )}
                         {!isLoading && rows.length === 0 && (
                             <tr><td colSpan={6} className="px-4 py-8 text-center text-text/40">No tenants found</td></tr>

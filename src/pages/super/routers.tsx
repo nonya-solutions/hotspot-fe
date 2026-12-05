@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
-import Skeleton from "../../components/Skeleton"
+import { SkeletonList, SkeletonTable } from "../../components/Skeleton"
 import { platformApi, platformKeys, type PlatformRouter } from "../../api/platform"
 
 const State = ({ r }: { r: PlatformRouter }) => {
@@ -42,7 +42,7 @@ const Routers = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <Skeleton className="h-32" />}
+                {isLoading && <SkeletonList rows={4} />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">No routers</p>}
                 {rows.map(r => (
                     <div key={r.id} className="rounded-lg p-4 flex flex-col gap-2 bg-text/[0.04]">
@@ -70,7 +70,7 @@ const Routers = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading && <tr><td colSpan={5} className="p-4"><Skeleton className="h-24" /></td></tr>}
+                        {isLoading && <tr><td colSpan={5} className="p-2"><SkeletonTable rows={5} cols={5} /></td></tr>}
                         {!isLoading && rows.length === 0 && (
                             <tr><td colSpan={5} className="px-4 py-8 text-center text-text/40">No routers</td></tr>
                         )}

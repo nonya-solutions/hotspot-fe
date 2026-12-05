@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { formatPhoneNumber } from "react-phone-number-input"
 import Modal from "../../components/Modal"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
-import Skeleton from "../../components/Skeleton"
+import { SkeletonList, SkeletonTable } from "../../components/Skeleton"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type Payout } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
@@ -74,7 +74,7 @@ const Payouts = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <Skeleton className="h-32" />}
+                {isLoading && <SkeletonList rows={4} />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">Nothing here</p>}
                 {rows.map(p => (
                     <div key={p.id} className="rounded-lg p-4 flex flex-col gap-3 bg-text/[0.04]">
@@ -116,7 +116,7 @@ const Payouts = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {isLoading && <tr><td colSpan={7} className="p-4"><Skeleton className="h-24" /></td></tr>}
+                        {isLoading && <tr><td colSpan={7} className="p-2"><SkeletonTable rows={5} cols={6} /></td></tr>}
                         {!isLoading && rows.length === 0 && (
                             <tr><td colSpan={7} className="px-4 py-8 text-center text-text/40">Nothing here</td></tr>
                         )}

@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircleIcon, EnvelopeSimpleIcon, LifebuoyIcon, PhoneIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { formatPhoneNumber } from "react-phone-number-input"
-import Skeleton from "../../components/Skeleton"
+import { SkeletonList } from "../../components/Skeleton"
 import { platformApi, platformKeys, type SupportRequest } from "../../api/platform"
 import { notifySuccess, pretty } from "../../utils/notify"
 
@@ -128,7 +128,7 @@ const Support = () => {
                 ))}
             </div>
 
-            {isLoading && <Skeleton className="h-40" />}
+            {isLoading && <SkeletonList rows={4} />}
             {!isLoading && rows.length === 0 && (
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-text/15 py-14 text-center text-sm text-text/50">
                     <LifebuoyIcon size={28} className="text-text/30" />
