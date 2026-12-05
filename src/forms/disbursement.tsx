@@ -10,8 +10,7 @@ import { useContact } from "../api/platform"
 import { payoutFee } from "../utils/fees"
 import BankLogo, { BANKS, networkForPhone, networksFor } from "../components/BankLogo"
 import { BankIcon } from "@phosphor-icons/react"
-import { getCurrency } from "../utils/currency"
-import { MIN_AMOUNT } from "../utils/currency"
+import { MIN_AMOUNT, getCountry, getCurrency } from "../utils/currency"
 
 export interface DisbursementFormValues {
     destinationType: string
@@ -107,7 +106,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     // The payout provider's market (API config) decides which numbers
     // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
     const payoutMarket = usePaymentConfig().data?.payout
-    const payoutCountry = (payoutMarket?.country || "UG") as Country
+    const payoutCountry = (payoutMarket?.country || getCountry()) as Country
     const cur = getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0

@@ -3,6 +3,7 @@ import "react-phone-number-input/style.css"
 // Bundled flags: the default loads them from a CDN, which shows a broken
 // image when that host is slow or blocked (e.g. behind the hotspot).
 import flags from "react-phone-number-input/flags"
+import { getCountry } from "../utils/currency"
 
 /**
  * Phone number input (react-phone-number-input / libphonenumber):
@@ -35,7 +36,7 @@ export default function PhoneField({
     onChange,
     placeholder = "0775 000 222",
     hint,
-    defaultCountry = "UG",
+    defaultCountry = getCountry() as Country,
     countries,
     validate = true,
     disabled,

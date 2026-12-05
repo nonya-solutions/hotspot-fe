@@ -64,7 +64,7 @@ export interface PaymentMarket {
 
 /** GET /payments/config: the collection provider's market, plus the
  *  payout provider's under `payout`. The UI follows these instead of
- *  assuming one country, so switching INTASEND_COUNTRY / _CURRENCY (or
+ *  assuming one country, so switching APP_COUNTRY (or
  *  provider) on the API is all it takes. */
 export interface PaymentConfig extends PaymentMarket {
     payout: PaymentMarket

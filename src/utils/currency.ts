@@ -1,5 +1,5 @@
 /**
- * The app's one currency: APP_CURRENCY on the API (GET /public/app-config),
+ * The app's one currency, from APP_COUNTRY on the API (GET /public/app-config),
  * the same one prices, payments and payouts use. Every amount on screen -
  * dashboard and landing page - uses it, never a hard-coded "UGX".
  *
@@ -8,15 +8,19 @@
  * outside React hooks.
  */
 const KEY = "nf_currency"
-const COUNTRY: Record<string, string> = { UGX: "UG", KES: "KE", TZS: "TZ", RWF: "RW" }
+const COUNTRY_KEY = "nf_country"
+const stored = (k: string) => (typeof localStorage !== "undefined" && localStorage.getItem(k)) || ""
 
-let current = (typeof localStorage !== "undefined" && localStorage.getItem(KEY)) || "UGX"
+let current = stored(KEY) || "UGX"
+let country = stored(COUNTRY_KEY) || "UG"
 
 /** The smallest amount accepted anywhere money is entered. */
 export const MIN_AMOUNT = 500
 
 export const getCurrency = () => current
-export const getCurrencyCountry = () => COUNTRY[current] ?? ""
+/** The app's country (APP_COUNTRY), ISO-2, e.g. "KE": phone fields default to it. */
+export const getCountry = () => country
+export const getCurrencyCountry = getCountry
 
 /** "KES 1,500" */
 export const money = (amount: number | string) =>
@@ -30,11 +34,12 @@ export const amountProblem = (amount: number | string, label = "Amount"): string
     return null
 }
 
-/** Switches the business currency; true when it changed. */
-export const setCurrency = (c?: string): boolean => {
-    const next = c?.trim().toUpperCase()
-    if (!next || next === current) return false
-    current = next
-    localStorage.setItem(KEY, next)
-    return true
+/** Applies the API's market (APP_COUNTRY); true when anything changed. */
+export const setMarket = (m?: { currency?: string; country?: string }): boolean => {
+    const cur = m?.currency?.trim().toUpperCase()
+    const cty = m?.country?.trim().toUpperCase()
+    let changed = false
+    if (cur && cur !== current) { current = cur; localStorage.setItem(KEY, cur); changed = true }
+    if (cty && cty !== country) { country = cty; localStorage.setItem(COUNTRY_KEY, cty); changed = true }
+    return changed
 }

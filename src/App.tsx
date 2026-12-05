@@ -8,11 +8,11 @@ import { queryClient } from "./api/queryClient"
 import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
-import { getCurrency, setCurrency } from "./utils/currency"
+import { getCountry, getCurrency, setMarket } from "./utils/currency"
 import { useQuery } from "@tanstack/react-query"
 import { API_BASE_URL } from "./api/base"
 
-/** The app's one currency (APP_CURRENCY on the API, public: the landing
+/** The app's one currency (from APP_COUNTRY on the API, public: the landing
  *  page needs it too). Re-mounts the pages if it changes, so every amount
  *  shows the new one; the last value is kept for an instant first paint. */
 const CurrencyGate = ({ children }: { children: ReactNode }) => {
@@ -25,12 +25,12 @@ const CurrencyGate = ({ children }: { children: ReactNode }) => {
     },
     staleTime: 10 * 60_000,
     retry: 2,
-  }).data?.currency
-  const [currency, setShown] = useState(getCurrency)
+  }).data
+  const [shown, setShown] = useState(() => getCountry() + getCurrency())
   useEffect(() => {
-    if (setCurrency(market)) setShown(getCurrency())
+    if (setMarket(market)) setShown(getCountry() + getCurrency())
   }, [market])
-  return <Fragment key={currency}>{children}</Fragment>
+  return <Fragment key={shown}>{children}</Fragment>
 }
 // import { useState } from "react"
 // import { Post } from "./api"

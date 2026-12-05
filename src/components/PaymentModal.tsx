@@ -15,7 +15,7 @@ import {
     type PaymentResult,
 } from "../api/payment"
 import { CHECKOUT_MODE, isFramableCheckout } from "../config/payments"
-import { getCurrency } from "../utils/currency"
+import { getCountry, getCurrency } from "../utils/currency"
 
 /* ============================================================================
  * Types
@@ -68,7 +68,7 @@ export default function PaymentModal({
     // Country, currency and phone format follow the API's active provider
     // (e.g. UG/UGX, or KE/KES while testing in Kenya).
     const config = usePaymentConfig().data
-    const country = (config?.country || "UG") as Country
+    const country = (config?.country || getCountry()) as Country
     const dialCode = config?.dialCode || "256"
     const shownCurrency = currency
     const sandbox = config?.environment === "sandbox"
