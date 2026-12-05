@@ -8,7 +8,7 @@ import { queryClient } from "./api/queryClient"
 import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
-import { getCountry, getCurrency, setMarket } from "./utils/currency"
+import { getCountry, getCurrency, getMinAmount, setMarket } from "./utils/currency"
 import { useQuery } from "@tanstack/react-query"
 import { API_BASE_URL } from "./api/base"
 
@@ -26,9 +26,9 @@ const CurrencyGate = ({ children }: { children: ReactNode }) => {
     staleTime: 10 * 60_000,
     retry: 2,
   }).data
-  const [shown, setShown] = useState(() => getCountry() + getCurrency())
+  const [shown, setShown] = useState(() => getCountry() + getCurrency() + getMinAmount())
   useEffect(() => {
-    if (setMarket(market)) setShown(getCountry() + getCurrency())
+    if (setMarket(market)) setShown(getCountry() + getCurrency() + getMinAmount())
   }, [market])
   return <Fragment key={shown}>{children}</Fragment>
 }

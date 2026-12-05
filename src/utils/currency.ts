@@ -13,9 +13,11 @@ const stored = (k: string) => (typeof localStorage !== "undefined" && localStora
 
 let current = stored(KEY) || "UGX"
 let country = stored(COUNTRY_KEY) || "UG"
+const MIN_KEY = "nf_min_amount"
+let minAmount = Number(stored(MIN_KEY)) || 500
 
-/** The smallest amount accepted anywhere money is entered. */
-export const MIN_AMOUNT = 500
+/** The smallest amount accepted anywhere money is entered (MIN_AMOUNT on the API). */
+export const getMinAmount = () => minAmount
 
 export const getCurrency = () => current
 /** The app's country (APP_COUNTRY), ISO-2, e.g. "KE": phone fields default to it. */
@@ -30,16 +32,18 @@ export const money = (amount: number | string) =>
 export const amountProblem = (amount: number | string, label = "Amount"): string | null => {
     const n = Number(String(amount).replace(/[^\d.]/g, ""))
     if (!n) return `${label} is required`
-    if (n < MIN_AMOUNT) return `${label} must be at least ${money(MIN_AMOUNT)}`
+    if (n < minAmount) return `${label} must be at least ${money(minAmount)}`
     return null
 }
 
-/** Applies the API's market (APP_COUNTRY); true when anything changed. */
-export const setMarket = (m?: { currency?: string; country?: string }): boolean => {
+/** Applies the API's market (APP_COUNTRY, MIN_AMOUNT); true when anything changed. */
+export const setMarket = (m?: { currency?: string; country?: string; minAmount?: number }): boolean => {
     const cur = m?.currency?.trim().toUpperCase()
     const cty = m?.country?.trim().toUpperCase()
     let changed = false
     if (cur && cur !== current) { current = cur; localStorage.setItem(KEY, cur); changed = true }
     if (cty && cty !== country) { country = cty; localStorage.setItem(COUNTRY_KEY, cty); changed = true }
+    const min = Number(m?.minAmount)
+    if (min > 0 && min !== minAmount) { minAmount = min; localStorage.setItem(MIN_KEY, String(min)); changed = true }
     return changed
 }

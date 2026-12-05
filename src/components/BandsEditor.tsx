@@ -1,6 +1,6 @@
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { FeeBand, parseBands } from "../utils/fees"
-import { getCurrency } from "../utils/currency"
+import { getCurrency, getMinAmount } from "../utils/currency"
 
 /**
  * Editor for a fee band table (from / to / fee, business currency). The value is the
@@ -13,7 +13,7 @@ const BandsEditor = ({ value, onChange, disabled }: { value: string; onChange: (
         write(bands.map((b, j) => (j === i ? { ...b, [k]: Number(v.replace(/\D/g, "") || 0) } : b)))
     const add = () => {
         const last = bands[bands.length - 1]
-        const min = last ? last.max + 1 : 500
+        const min = last ? last.max + 1 : getMinAmount()
         write([...bands, { min, max: min, fee: last?.fee ?? 0 }])
     }
     const remove = (i: number) => write(bands.filter((_, j) => j !== i))

@@ -24,7 +24,7 @@ import MoneyField from "../../components/MoneyField"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import { formatPhoneNumber } from "react-phone-number-input"
 import { notifySuccess, pretty } from "../../utils/notify"
-import { MIN_AMOUNT, getCurrency, money } from "../../utils/currency"
+import { getMinAmount, getCurrency, money } from "../../utils/currency"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
 } from "recharts"
@@ -418,12 +418,12 @@ export default function Disbursements() {
                             type="button"
                             onClick={() => {
                                 const amt = Number(topupAmountInput)
-                                if (amt >= MIN_AMOUNT) {
+                                if (amt >= getMinAmount()) {
                                     setTopupPaymentAmount(amt)
                                     setTopupPaymentOpen(true)
                                 }
                             }}
-                            disabled={Number(topupAmountInput) < MIN_AMOUNT}
+                            disabled={Number(topupAmountInput) < getMinAmount()}
                             className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                         >
                             Continue to payment
@@ -433,7 +433,7 @@ export default function Disbursements() {
             >
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Top up wallet</h3>
-                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} hint={`At least ${money(MIN_AMOUNT)}`} />
+                    <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} hint={`At least ${money(getMinAmount())}`} />
                 </div>
             </Modal>
 

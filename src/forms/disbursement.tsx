@@ -10,7 +10,7 @@ import { useContact } from "../api/platform"
 import { payoutFee } from "../utils/fees"
 import BankLogo, { BANKS, networkForPhone, networksFor } from "../components/BankLogo"
 import { BankIcon } from "@phosphor-icons/react"
-import { MIN_AMOUNT, getCountry, getCurrency } from "../utils/currency"
+import { getMinAmount, getCountry, getCurrency } from "../utils/currency"
 
 export interface DisbursementFormValues {
     destinationType: string
@@ -114,7 +114,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     // Fee preview, from the same platform settings the API charges with.
     const fees = useContact().data
     const amountNum = Number(form.amount.replace(/\D/g, "")) || 0
-    const minPayout = Math.max(MIN_AMOUNT, Number(fees?.["disbursements.minimumAmount"] || 0))
+    const minPayout = Math.max(getMinAmount(), Number(fees?.["disbursements.minimumAmount"] || 0))
     const maxPayout = Number(fees?.["disbursements.maximumAmount"] || 0)
     const fee = payoutFee(fees as Record<string, string> | undefined, form.destinationType, amountNum)
     let limitError = ""
