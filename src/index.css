@@ -466,3 +466,16 @@ input::placeholder,
 textarea::placeholder {
   color: color-mix(in srgb, var(--color-text) 45%, transparent);
 }
+
+/* Charts: no focus outline when a graph is clicked or tapped. */
+.recharts-wrapper,
+.recharts-wrapper *,
+.recharts-surface,
+.recharts-responsive-container {
+  outline: none !important;
+}
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
