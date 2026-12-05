@@ -129,7 +129,7 @@ const CredentialsModal = ({ open, onClose, credentials, name, phone, business, e
                 )}
                 {emailState === "log" && (
                     <p className="flex items-center gap-2 text-xs text-orange-400">
-                        <WarningIcon size={14} /> Email isn't set up on the server yet, so nothing was emailed. Share the details above instead.
+                        <WarningIcon size={14} /> Email isn't switched on yet, so nothing was emailed. Share the details above instead.
                     </p>
                 )}
                 <p className="text-xs text-text/40">

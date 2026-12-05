@@ -48,7 +48,7 @@ export const notifyEmail = (status?: string, message?: string, to?: string) => {
             notifyInfo(`Still sending the email${who}. Share the details another way if it doesn't arrive.`)
             break
         case "log":
-            notifyWarning("Email isn't set up on the server, so nothing was emailed. Share the details by WhatsApp or copy.")
+            notifyWarning("Email isn't switched on yet, so nothing was emailed. Share the details by WhatsApp or copy.")
             break
     }
 }
