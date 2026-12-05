@@ -123,33 +123,69 @@ const InterfaceCard = () => {
 // ---------- Routers tab ----------
 
 const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => (
-    <SectionCard>
-        <div>
-            <h3 className="font-semibold">Router defaults</h3>
-            <p className="text-sm text-text/40">Default behavior applied to newly connected routers.</p>
-        </div>
-        <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
+    <div className="flex flex-col gap-4">
+        <SectionCard>
             <div>
-                <p className="text-sm font-medium">Auto-approve new routers</p>
-                <p className="text-xs text-text/40">Skip manual approval when a router first connects.</p>
+                <h3 className="font-semibold">Router defaults</h3>
+                <p className="text-sm text-text/40">Default behavior applied to newly connected routers.</p>
             </div>
-            <Switch
-                checked={settings["routers.autoApprove"] === "true"}
-                onChange={v => save("routers.autoApprove", String(v))}
-            />
-        </div>
-        <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
-            <div>
-                <p className="text-sm font-medium">Default RADIUS mode</p>
-                <p className="text-xs text-text/40">Applied to routers without an explicit override.</p>
+            <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
+                <div>
+                    <p className="text-sm font-medium">Auto-approve new routers</p>
+                    <p className="text-xs text-text/40">Skip manual approval when a router first connects.</p>
+                </div>
+                <Switch
+                    checked={settings["routers.autoApprove"] === "true"}
+                    onChange={v => save("routers.autoApprove", String(v))}
+                />
             </div>
-            <Switch
-                checked={settings["routers.defaultRadiusMode"] !== "false"}
-                onChange={v => save("routers.defaultRadiusMode", String(v))}
-            />
-        </div>
-    </SectionCard>
+            <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
+                <div>
+                    <p className="text-sm font-medium">Default RADIUS mode</p>
+                    <p className="text-xs text-text/40">Applied to routers without an explicit override.</p>
+                </div>
+                <Switch
+                    checked={settings["routers.defaultRadiusMode"] !== "false"}
+                    onChange={v => save("routers.defaultRadiusMode", String(v))}
+                />
+            </div>
+        </SectionCard>
+        <TrialCard settings={settings} save={save} />
+    </div>
 )
+
+// Free trial on the hotspot login page: off unless the admin turns it on.
+const TrialCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    const on = settings["portal.trialEnabled"] === "true"
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Free trial</h3>
+                <p className="text-sm text-text/40">Optional. Shows "Try free" on the hotspot login page so customers can test the WiFi before buying.</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 bg-pale rounded-lg px-4 py-3">
+                <div className="flex items-start gap-3">
+                    <span className="text-text/50 mt-0.5"><WifiHighIcon size={18} /></span>
+                    <div>
+                        <p className="text-sm font-medium">Offer a free trial</p>
+                        <p className="text-xs text-text/40 max-w-md">Each device (by MAC address) gets this much time once a day, without a code. Changes reach your routers within seconds.</p>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                    {on && (
+                        <Dropdown
+                            variant="compact"
+                            value={settings["portal.trialMinutes"] ?? "5"}
+                            onChange={v => save("portal.trialMinutes", v)}
+                            options={TRIAL_MINUTES(settings["portal.trialMinutes"]).map(m => ({ value: m, label: Number(m) >= 60 ? `${Number(m) / 60} hr${Number(m) > 60 ? "s" : ""}` : `${m} min` }))}
+                        />
+                    )}
+                    <Switch checked={on} onChange={v => save("portal.trialEnabled", String(v))} aria-label="Offer a free trial" />
+                </div>
+            </div>
+        </SectionCard>
+    )
+}
 
 // ---------- SMS tab ----------
 
@@ -205,29 +241,6 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         checked={settings["notifications.smsVoucher"] !== "false"}
                         onChange={v => save("notifications.smsVoucher", String(v))}
                     />
-                </div>
-                <div className="flex items-center justify-between pt-4 gap-4">
-                    <div className="flex items-start gap-3">
-                        <span className="text-text/50 mt-0.5"><WifiHighIcon size={18} /></span>
-                        <div>
-                            <p className="text-sm font-medium">Free Trial</p>
-                            <p className="text-xs text-text/40 max-w-md">Show "Try free" on the hotspot login page. Each device (by MAC address) gets this much time once a day, without a code. Changes reach your routers within seconds.</p>
-                        </div>
-                    </div>
-                    <div className="flex items-center gap-3 shrink-0">
-                        {settings["portal.trialEnabled"] !== "false" && (
-                            <Dropdown
-                                variant="compact"
-                                value={settings["portal.trialMinutes"] ?? "5"}
-                                onChange={v => save("portal.trialMinutes", v)}
-                                options={TRIAL_MINUTES(settings["portal.trialMinutes"]).map(m => ({ value: m, label: Number(m) >= 60 ? `${Number(m) / 60} hr${Number(m) > 60 ? "s" : ""}` : `${m} min` }))}
-                            />
-                        )}
-                        <Switch
-                            checked={settings["portal.trialEnabled"] !== "false"}
-                            onChange={v => save("portal.trialEnabled", String(v))}
-                        />
-                    </div>
                 </div>
                 <div className="flex items-center justify-between pt-4">
                     <div className="flex items-start gap-3">
