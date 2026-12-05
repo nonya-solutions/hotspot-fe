@@ -150,9 +150,40 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
                 />
             </div>
         </SectionCard>
+        <MobileMoneyCard settings={settings} save={save} />
         <TrialCard settings={settings} save={save} />
     </div>
 )
+
+// Mobile Money sales on the hotspot login page. Off removes Buy from every
+// router's portal (it then only lists prices) and the API refuses portal
+// payments.
+const MobileMoneyCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    const on = settings["payments.portalPurchases"] !== "false"
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Mobile Money sales</h3>
+                <p className="text-sm text-text/40">Let customers buy vouchers themselves on the hotspot login page.</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 bg-pale rounded-lg px-4 py-3">
+                <div className="flex items-start gap-3">
+                    <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
+                    <div>
+                        <p className="text-sm font-medium">Sell with Mobile Money</p>
+                        <p className="text-xs text-text/40 max-w-md">
+                            {on
+                                ? "Customers tap Buy on a package, pay with Mobile Money and are connected as soon as the payment clears."
+                                : "Off: the login page only lists prices, and customers buy vouchers from you or your agents."}
+                            {" "}Changes reach your routers within seconds.
+                        </p>
+                    </div>
+                </div>
+                <Switch checked={on} onChange={v => save("payments.portalPurchases", String(v))} aria-label="Sell with Mobile Money" />
+            </div>
+        </SectionCard>
+    )
+}
 
 // Free trial on the hotspot login page: off unless the admin turns it on.
 const TrialCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
@@ -214,19 +245,6 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                     <Switch
                         checked={settings["sms.agentSales"] === "true"}
                         onChange={v => save("sms.agentSales", String(v))}
-                    />
-                </div>
-                <div className="flex items-center justify-between pt-4">
-                    <div className="flex items-start gap-3">
-                        <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
-                        <div>
-                            <p className="text-sm font-medium">Sell Vouchers on the Portal</p>
-                            <p className="text-xs text-text/40 max-w-md">Customers tap a package on the hotspot login page, pay with MTN or Airtel Mobile Money, and are connected as soon as the payment clears.</p>
-                        </div>
-                    </div>
-                    <Switch
-                        checked={settings["payments.portalPurchases"] !== "false"}
-                        onChange={v => save("payments.portalPurchases", String(v))}
                     />
                 </div>
                 <div className="flex items-center justify-between pt-4 gap-4">
