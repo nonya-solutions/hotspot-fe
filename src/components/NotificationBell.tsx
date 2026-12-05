@@ -6,6 +6,7 @@ import { toast } from "react-toastify"
 import { BellIcon, CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react"
 import { Get, Post } from "../api/index"
 import { onLive, useLiveStatus } from "../live/stream"
+import { alreadyShown } from "../utils/notify"
 
 /**
  * Header bell: unread badge, a paged list of notifications, and a toast
@@ -105,6 +106,8 @@ const NotificationBell = () => {
                 const [first, ...rest] = d.pages
                 return { ...d, pages: [{ ...first, items: [n, ...first.items], unread: first.unread + 1 }, ...rest] }
             })
+            // Already toasted by the page that triggered it (same words).
+            if (alreadyShown(n.body || n.title)) return
             const content = (
                 <div className="flex flex-col gap-0.5">
                     <span className="font-medium">{n.title}</span>

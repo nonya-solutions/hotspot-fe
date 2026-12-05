@@ -5,13 +5,32 @@ import { toast } from "react-toastify"
  * toast, never as in-page status text. The toastId de-duplicates, so the
  * same message raised by the API client and by a page shows only once.
  */
+/**
+ * The same outcome often arrives twice: from the page that is waiting on
+ * it and as a live notification (bell). Whichever comes first is shown;
+ * the same text again within a few seconds is dropped.
+ */
+const recent = new Map<string, number>()
+const SAME_WINDOW_MS = 8_000
+export const alreadyShown = (text?: string) => {
+    const key = (text || "").trim().toLowerCase()
+    if (!key) return false
+    const now = Date.now()
+    for (const [k, at] of recent) if (now - at > SAME_WINDOW_MS) recent.delete(k)
+    if (recent.has(key)) return true
+    recent.set(key, now)
+    return false
+}
+
 export const notifyError = (msg?: string) => {
     const text = (msg || "Something went wrong. Please try again.").trim()
+    if (alreadyShown(text)) return
     toast.error(text, { toastId: `err:${text}` })
 }
 
 export const notifySuccess = (msg?: string) => {
     const text = (msg || "Done").trim()
+    if (alreadyShown(text)) return
     toast.success(text, { toastId: `ok:${text}` })
 }
 
