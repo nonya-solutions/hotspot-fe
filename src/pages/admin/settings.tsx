@@ -404,7 +404,8 @@ const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) =>
     const ugx = (v?: string) => `${getCurrency()} ${Number(v || 0).toLocaleString()}`
     const mmFee = settings["disbursements.mobileMoneyFeePercent"]
     const rows: [string, string][] = [
-        ["Platform commission", `${settings["payments.commissionPercent"] ?? "10"}% of each sale`],
+        ["Platform commission", `${settings["payments.commissionPercent"] ?? "10"}% of each Mobile Money sale`],
+        ["Voucher sale fee", `${settings["payments.voucherFeePercent"] ?? "3"}% of the price, taken from your wallet when a printed, agent or dashboard voucher is first used`],
         ["SMS rate", `${ugx(settings["sms.ratePerMessage"] ?? "35")} per message`],
         ["Mobile Money payout fee", mmFee ? `${mmFee}% of the amount` : `${bandRange(settings["disbursements.mobileMoneyFeeBands"]) || "By amount"}, by amount (MTN tariff)`],
         ["Bank transfer payout fee", ugx(settings["disbursements.bankTransferFee"] ?? "5000")],
