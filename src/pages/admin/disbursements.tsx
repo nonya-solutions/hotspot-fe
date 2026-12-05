@@ -113,7 +113,7 @@ const StatusPill = ({ status }: { status: string }) => {
     )
 }
 
-const formatUGX = (num: number) => `UGX ${num.toLocaleString()}`
+const formatUGX = (num: number) => `${getCurrency()} ${num.toLocaleString()}`
 
 export default function Disbursements() {
     const navigate = useNavigate()
