@@ -141,7 +141,7 @@ export default function UsageAnalytics() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="rounded-lg p-4 bg-text/[0.04]">
+                <div className="rounded-xl p-4 bg-pale">
                     <p className="text-sm font-medium mb-3">New logins by package</p>
                     {a?.packages.length ? (
                         <ul className="flex flex-col gap-3">
@@ -153,7 +153,7 @@ export default function UsageAnalytics() {
                                             <span className="truncate">{p.package}</span>
                                             <span className="text-text/60">{p.logins}</span>
                                         </div>
-                                        <div className="h-2 rounded-lg bg-pale overflow-hidden">
+                                        <div className="h-2 rounded-lg bg-text/[0.08] overflow-hidden">
                                             <div className="h-full bg-primary rounded-lg" style={{ width: `${pct}%` }} />
                                         </div>
                                     </li>
@@ -165,7 +165,7 @@ export default function UsageAnalytics() {
                     )}
                 </div>
 
-                <div className="rounded-lg lg:col-span-2 bg-text/[0.04]">
+                <div className="rounded-xl lg:col-span-2 bg-pale">
                     <div className="flex items-center justify-between px-4 py-3">
                         <p className="text-sm font-medium">Live sessions · top data users</p>
                         <span className="text-xs text-text/40">{a?.online ? `${a.sessions.length} online` : "unavailable"}</span>

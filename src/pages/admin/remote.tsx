@@ -153,7 +153,7 @@ export default function RemoteAccessPage() {
 
 
             {tab === "status" && (
-                <div className="rounded-xl bg-text/[0.04]">
+                <div className="rounded-xl bg-pale">
                     <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
                         <div className="flex items-center gap-3">
                             <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${open ? "bg-orange-300/10 text-orange-400" : "bg-primary/10 text-primary"}`}>
@@ -202,7 +202,7 @@ export default function RemoteAccessPage() {
             )}
 
             {tab === "install" && (
-                <div className="rounded-xl p-5 flex flex-col gap-5 bg-text/[0.04]">
+                <div className="rounded-xl p-5 flex flex-col gap-5 bg-pale">
                     <p className="text-sm text-text/70">
                         Winbox is MikroTik's free desktop tool for managing RouterOS. You only need it when you
                         want to change the router by hand; the dashboard doesn't need it.
@@ -234,9 +234,9 @@ export default function RemoteAccessPage() {
             )}
 
             {tab === "connect" && (
-                <div className="rounded-xl p-5 flex flex-col gap-5 bg-text/[0.04]">
+                <div className="rounded-xl p-5 flex flex-col gap-5 bg-pale">
                     {!open && (
-                        <div className="rounded-lg bg-pale p-4 text-sm text-text/70 flex flex-wrap items-center justify-between gap-3">
+                        <div className="rounded-lg bg-text/[0.05] p-4 text-sm text-text/70 flex flex-wrap items-center justify-between gap-3">
                             <span>Ports are closed. Open them first, then connect.</span>
                             <button
                                 type="button"
@@ -253,7 +253,7 @@ export default function RemoteAccessPage() {
                             In Winbox, enter this in <strong>Connect To</strong>:
                             <div className="mt-2 flex gap-2">
                                 <input readOnly value={winboxTarget || "Router address unavailable (router offline)"} className="h-10 px-3 rounded-lg bg-field outline-none font-mono text-sm w-full max-w-xs" />
-                                <button type="button" disabled={!winboxTarget} onClick={() => copy(winboxTarget)} className="h-10 px-3 rounded-lg bg-pale text-sm disabled:opacity-50">Copy</button>
+                                <button type="button" disabled={!winboxTarget} onClick={() => copy(winboxTarget)} className="h-10 px-3 rounded-lg bg-text/[0.06] text-sm disabled:opacity-50">Copy</button>
                             </div>
                         </Step>
                         <Step n={2}>

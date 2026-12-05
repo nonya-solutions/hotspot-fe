@@ -194,7 +194,7 @@ const Routers = () => {
 
             {/* Not connected: show how to connect this router */}
             {dashboard && !connected && (
-                <div className="rounded-lg p-4 sm:p-5 bg-text/[0.04]">
+                <div className="rounded-xl p-4 sm:p-5 bg-pale">
                     <AddRouterFlow key={activeRouterId ?? 0} start="connect" poll={false} onConnected={() => dashboardQuery.refetch()} />
                 </div>
             )}

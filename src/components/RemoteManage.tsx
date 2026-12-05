@@ -70,7 +70,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
     }
 
     return (
-        <section className="rounded-xl bg-text/[0.04] p-5 flex flex-col gap-5">
+        <section className="rounded-xl bg-pale p-5 flex flex-col gap-5">
             <div>
                 <h2 className="font-semibold">Manage this router</h2>
                 <p className="text-sm text-text/55">

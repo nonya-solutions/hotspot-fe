@@ -41,11 +41,11 @@ const TABS: TabDef[] = [
 ]
 
 const SectionCard = ({ children }: { children: React.ReactNode }) => (
-    <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">{children}</div>
+    <div className="rounded-xl p-5 flex flex-col gap-4 bg-pale">{children}</div>
 )
 
 const Pill = ({ label, icon }: { label: string; icon?: React.ReactNode }) => (
-    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-pale text-sm font-medium">
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-text/[0.05] text-sm font-medium">
         {icon}{label}
     </span>
 )
@@ -81,7 +81,7 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
             </div>
             <div className="flex flex-col gap-1">
                 <label className="text-sm text-text/60">Timezone</label>
-                <div className="bg-pale rounded-lg h-12 flex items-center px-4 text-sm text-text/70">
+                <div className="bg-text/[0.05] rounded-lg h-12 flex items-center px-4 text-sm text-text/70">
                     {settings["general.timezone"] ?? "Africa/Kampala"}
                 </div>
             </div>
@@ -129,7 +129,7 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
                 <h3 className="font-semibold">Router defaults</h3>
                 <p className="text-sm text-text/40">Default behavior applied to newly connected routers.</p>
             </div>
-            <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
+            <div className="flex items-center justify-between bg-text/[0.05] rounded-lg px-4 py-3">
                 <div>
                     <p className="text-sm font-medium">Auto-approve new routers</p>
                     <p className="text-xs text-text/40">Skip manual approval when a router first connects.</p>
@@ -139,7 +139,7 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
                     onChange={v => save("routers.autoApprove", String(v))}
                 />
             </div>
-            <div className="flex items-center justify-between bg-pale rounded-lg px-4 py-3">
+            <div className="flex items-center justify-between bg-text/[0.05] rounded-lg px-4 py-3">
                 <div>
                     <p className="text-sm font-medium">Default RADIUS mode</p>
                     <p className="text-xs text-text/40">Applied to routers without an explicit override.</p>
@@ -166,7 +166,7 @@ const MobileMoneyCard = ({ settings, save }: { settings: Record<string, string>;
                 <h3 className="font-semibold">Mobile Money sales</h3>
                 <p className="text-sm text-text/40">Let customers buy vouchers themselves on the hotspot login page.</p>
             </div>
-            <div className="flex items-center justify-between gap-4 bg-pale rounded-lg px-4 py-3">
+            <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
                 <div className="flex items-start gap-3">
                     <span className="text-text/50 mt-0.5"><DeviceMobileIcon size={18} /></span>
                     <div>
@@ -194,7 +194,7 @@ const TrialCard = ({ settings, save }: { settings: Record<string, string>; save:
                 <h3 className="font-semibold">Free trial</h3>
                 <p className="text-sm text-text/40">Optional. Shows "Try free" on the hotspot login page so customers can test the WiFi before buying.</p>
             </div>
-            <div className="flex items-center justify-between gap-4 bg-pale rounded-lg px-4 py-3">
+            <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
                 <div className="flex items-start gap-3">
                     <span className="text-text/50 mt-0.5"><WifiHighIcon size={18} /></span>
                     <div>
@@ -359,7 +359,7 @@ const InstallCommandCard = () => {
             {!loading && !cmd && <p className="text-sm text-text/40">No router registered yet. Add a router first.</p>}
             {cmd && (
                 <>
-                    <div className="relative bg-pale rounded-lg p-4 font-mono text-sm leading-relaxed">
+                    <div className="relative bg-text/[0.05] rounded-lg p-4 font-mono text-sm leading-relaxed">
                         <code className="break-all">{revealed ? cmd : masked}</code>
                     </div>
                     <div className="flex gap-3">

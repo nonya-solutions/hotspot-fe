@@ -76,7 +76,7 @@ const Policy = () => {
             {isLoading && <SkeletonForm fields={6} />}
 
             {Object.entries(groups).map(([group, defs]) => (
-                <section key={group} className="rounded-lg bg-text/[0.04]">
+                <section key={group} className="rounded-xl bg-pale">
                     <div className="px-4 py-3">
                         <p className="font-medium">{GROUPS[group]?.title ?? group}</p>
                         <p className="text-xs text-text/40">{GROUPS[group]?.caption}</p>

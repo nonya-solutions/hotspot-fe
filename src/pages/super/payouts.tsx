@@ -77,7 +77,7 @@ const Payouts = () => {
                 {isLoading && <SkeletonList rows={4} />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">Nothing here</p>}
                 {rows.map(p => (
-                    <div key={p.id} className="rounded-lg p-4 flex flex-col gap-3 bg-text/[0.04]">
+                    <div key={p.id} className="rounded-xl p-4 flex flex-col gap-3 bg-pale">
                         <div className="flex items-start gap-3">
                             <DestLogo p={p} size={36} />
                             <div className="flex-1 min-w-0">
@@ -102,7 +102,7 @@ const Payouts = () => {
                 ))}
             </div>
 
-            <div className="hidden md:block rounded-lg overflow-x-auto bg-text/[0.04]">
+            <div className="hidden md:block rounded-xl overflow-x-auto bg-pale">
                 <table className="w-full text-sm">
                     <thead className="text-left text-xs text-text/40">
                         <tr>

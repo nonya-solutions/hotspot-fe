@@ -59,6 +59,16 @@ interface SupportOverview {
     loginSeries: TimeSeriesPoint[]
 }
 
+/** Human name for a sale channel as stored by the API. */
+const channelLabel = (c?: string) => ({
+    voucher_gateway: "Printed voucher",
+    "mobile-money": "Mobile Money",
+    mobile_money: "Mobile Money",
+    agent: "Agent",
+    manual: "Manual",
+    online: "Mobile Money",
+} as Record<string, string>)[c ?? ""] ?? (c || "Voucher")
+
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
@@ -128,7 +138,7 @@ const SupportHub = () => {
             </div>}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">
+                <div className="rounded-xl p-5 flex flex-col gap-4 bg-pale">
                     <div>
                         <h3 className="text-lg font-semibold">Search</h3>
                         <p className="text-sm text-text/40">Find recent history first for faster resolution.</p>
@@ -155,13 +165,13 @@ const SupportHub = () => {
                             <button
                                 type="button"
                                 key={item.id}
-                                className="flex items-center justify-between py-3 text-left hover:bg-pale/50 -mx-1 px-1 rounded-lg"
+                                className="flex items-center justify-between py-3 text-left hover:bg-text/[0.04] -mx-1 px-1 rounded-lg"
                             >
                                 <div className="flex flex-col gap-1">
                                     <div className="flex items-center gap-2">
                                         <span className="text-sm font-medium">{item.code}</span>
                                         <span className="text-[11px] px-2 py-0.5 rounded-lg bg-text/10 text-text/60">
-                                            {item.paymentMethod}
+                                            {channelLabel(item.paymentMethod)}
                                         </span>
                                     </div>
                                     <div className="text-sm text-text/60">{item.customerName}</div>
@@ -180,7 +190,7 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="rounded-lg p-5 flex flex-col gap-4 bg-text/[0.04]">
+                <div className="rounded-xl p-5 flex flex-col gap-4 bg-pale">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="text-danger">⚠</span>
@@ -283,7 +293,7 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="md:w-48 bg-pale/50 md:border-t-0 md:border-l p-5 flex flex-col justify-center gap-1">
+                <div className="md:w-48 bg-text/[0.03] border-t border-text/10 md:border-t-0 md:border-l p-5 flex flex-col justify-center gap-1">
                     <span className="text-xs text-text/40">30-day average</span>
                     <span className="text-3xl font-semibold">{stats?.avgLoginTimeLabel ?? "--"}</span>
                 </div>

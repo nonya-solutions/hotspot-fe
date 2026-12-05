@@ -85,14 +85,14 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                             ["Wallet balance", formatUGX(t.balance)],
                             ["Routers", `${t.onlineRouters} / ${t.routers} online`],
                         ].map(([k, v]) => (
-                            <div key={k} className="rounded-lg bg-pale px-3 py-2">
+                            <div key={k} className="rounded-lg bg-text/[0.05] px-3 py-2">
                                 <p className="text-xs text-text/50">{k}</p>
                                 <p className="font-medium">{v}</p>
                             </div>
                         ))}
                     </div>
 
-                    <section className="rounded-lg bg-text/[0.04]">
+                    <section className="rounded-xl bg-pale">
                         <div className="px-4 py-3 flex items-center justify-between gap-2">
                             <div>
                                 <p className="font-medium text-sm">Policy for this tenant</p>
@@ -149,7 +149,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                         </div>
                     </section>
 
-                    <section className="rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-text/[0.04]">
+                    <section className="rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-pale">
                         <div>
                             <p className="text-sm font-medium">{t.suspended ? "Reinstate tenant" : "Suspend tenant"}</p>
                             <p className="text-xs text-text/50">
@@ -244,7 +244,7 @@ const Tenants = () => {
                 ))}
             </div>
 
-            <div className="hidden md:block rounded-lg overflow-x-auto bg-text/[0.04]">
+            <div className="hidden md:block rounded-xl overflow-x-auto bg-pale">
                 <table className="w-full text-sm">
                     <thead className="text-left text-xs text-text/40">
                         <tr>
