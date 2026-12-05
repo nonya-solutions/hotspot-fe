@@ -16,7 +16,7 @@ export interface Role extends Base {
 
 // const chartTooltipStyle = {
 //     contentStyle: { background: "transparent", border: "none", padding: 0 },
-//     wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
+//     wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 // }
 
 const Roles = () => {
@@ -92,7 +92,7 @@ const Roles = () => {
             </div> */}
 
             {/* <div className="flex flex-col lg:flex-row gap-4"> */}
-            {/* <div className="rounded-lg p-4 flex-1 text-text bg-text/[0.04]">
+            {/* <div className="rounded-xl p-4 flex-1 text-text bg-pale">
                     <p className="text-sm text-text/60 mb-2">Permissions granted by resource</p>
                     <ResponsiveContainer width="100%" height={200}>
                         <BarChart data={permissionsByResource}>
@@ -104,7 +104,7 @@ const Roles = () => {
                     </ResponsiveContainer>
                 </div> */}
 
-            {/* <div className="rounded-lg p-4 w-full lg:w-64 text-text bg-text/[0.04]">
+            {/* <div className="rounded-xl p-4 w-full lg:w-64 text-text bg-pale">
                     <p className="text-sm text-text/60 mb-2">System vs custom</p>
                     <ResponsiveContainer width="100%" height={200}>
                         <PieChart>

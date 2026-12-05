@@ -62,7 +62,7 @@ interface SupportOverview {
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const SupportHub = () => {
@@ -236,7 +236,7 @@ const SupportHub = () => {
                 </div>
             </div>
 
-            <div className="rounded-lg flex flex-col md:flex-row overflow-hidden bg-text/[0.04]">
+            <div className="rounded-xl flex flex-col md:flex-row overflow-hidden bg-pale">
                 <div className="flex-1 p-5">
                     <div className="flex items-center gap-2 mb-1">
                         <Clock size={16} className="text-text/60" />

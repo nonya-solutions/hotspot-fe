@@ -45,7 +45,7 @@ const PIE_COLORS = ["var(--chart-1)", "var(--chart-track)"]
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const Packages = () => {
@@ -257,7 +257,7 @@ const Packages = () => {
 
             {/* Charts */}
             <div className="flex flex-col lg:flex-row gap-4">
-                <div className="flex-1 min-w-0 rounded-lg p-4 text-text bg-text/[0.04]">
+                <div className="flex-1 min-w-0 rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">Price by package</p>
                     <div className="h-56">
                         {loading ? <SkeletonChart height={"100%"} /> : (
@@ -279,7 +279,7 @@ const Packages = () => {
                     </div>
                 </div>
 
-                <div className="w-full lg:w-72 shrink-0 rounded-lg p-4 text-text bg-text/[0.04]">
+                <div className="w-full lg:w-72 shrink-0 rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">Active vs inactive</p>
                     <div className="h-56">
                         {loading ? <SkeletonChart height={"100%"} /> : (

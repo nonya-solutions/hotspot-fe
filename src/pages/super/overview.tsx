@@ -52,7 +52,7 @@ const Overview = () => {
                         />
                     </div>
 
-                    <div className="rounded-lg p-4 text-text bg-text/[0.04]">
+                    <div className="rounded-xl p-4 text-text bg-pale">
                         <p className="text-sm font-medium mb-3">Sales and commission, last 30 days</p>
                         <ResponsiveContainer width="100%" height={260}>
                             <AreaChart data={data.series}>

@@ -25,7 +25,7 @@ import { notifyError, notifySuccess } from "../../utils/notify"
 
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 }
 
 const StatusPill = ({ connected, online }: { connected: boolean; online: boolean }) => {
@@ -213,7 +213,7 @@ const Routers = () => {
 
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-lg p-4 text-text bg-text/[0.04]">
+                <div className="rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">CPU & memory (last 30 min)</p>
                     {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
@@ -242,7 +242,7 @@ const Routers = () => {
                     </div>
                 </div>
 
-                <div className="rounded-lg p-4 text-text bg-text/[0.04]">
+                <div className="rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">Hotspot traffic rate</p>
                     {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
@@ -262,7 +262,7 @@ const Routers = () => {
                 </div>
             </div>
 
-            <div className="rounded-lg p-4 text-text bg-text/[0.04]">
+            <div className="rounded-xl p-4 text-text bg-pale">
                 <p className="text-sm font-medium mb-3">Active users over time</p>
                 {dashboardQuery.isLoading ? <SkeletonChart height={220} /> : (
                     <ResponsiveContainer width="100%" height={220}>

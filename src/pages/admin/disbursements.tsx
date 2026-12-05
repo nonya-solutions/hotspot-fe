@@ -95,7 +95,7 @@ const tabToFilters = (tab: Tab): FilterColumn[] => {
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const StatusPill = ({ status }: { status: string }) => {
@@ -313,7 +313,7 @@ export default function Disbursements() {
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4 text-text">
-                <div className="flex-1 rounded-lg p-4 min-h-[240px] bg-text/[0.04]">
+                <div className="flex-1 rounded-xl p-4 min-h-[240px] bg-pale">
                     <h3 className="text-sm text-text/60 mb-4">Volume (7d)</h3>
                     {loading ? <SkeletonChart height={240} /> : (
                         <ResponsiveContainer width="100%" height={240}>

@@ -63,7 +63,7 @@ const PAGE_SIZE = 10
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const formatRevenue = (revenue: { currency: string; total: number }[] | undefined) => {
@@ -209,7 +209,7 @@ export default function SalesTrash() {
                 <StatCard loading={loading} icon={<Receipt size={18} weight="fill" />} label="Records" title={String(totalSales)} caption="Matching current filters" />
             </div>
 
-            <div className="h-56 rounded-lg p-4 text-text bg-text/[0.04]">
+            <div className="h-56 rounded-xl p-4 text-text bg-pale">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
                 {loading && !stats ? <SkeletonChart height="100%" /> : chartData.length === 0 ? (
                     <div className="h-full flex items-center justify-center text-sm text-text/40">No sales data yet</div>

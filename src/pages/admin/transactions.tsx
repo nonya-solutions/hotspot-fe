@@ -84,7 +84,7 @@ const tabToFilters = (tab: Tab): FilterColumn[] => {
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const OperationPill = ({ operation }: { operation: string }) => {
@@ -237,7 +237,7 @@ export default function Transactions() {
         <StatCard loading={loading} icon={<ArrowsClockwise size={18} weight="fill" />} to="/admin/disbursements" label="Total Deductions" title={formatUGX(stats.totalDeduct)} caption="Sum of deductions (this page)" />
       </div>
 
-      <div className=" rounded-lg p-4 text-text bg-text/[0.04]">
+      <div className=" rounded-xl p-4 text-text bg-pale">
         <h3 className="text-sm text-text/60 mb-4">Transaction Activity (7d)</h3>
         {loading ? <SkeletonChart height={220} /> : (
             <ResponsiveContainer width="100%" height={220}>

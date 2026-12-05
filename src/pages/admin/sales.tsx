@@ -80,7 +80,7 @@ const PAGE_SIZE = 10
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
 const formatRevenue = (revenue: RevenueByCurrency[] | undefined) => {
@@ -280,7 +280,7 @@ export default function Sales() {
             </div>
 
             {/* Chart: fixed-height wrapper so ResponsiveContainer can resolve 100% height */}
-            <div className="rounded-lg p-3 sm:p-4 text-text bg-text/[0.04]">
+            <div className="rounded-xl p-3 sm:p-4 text-text bg-pale">
                 <h3 className="text-sm text-text/60 mb-4">Sales Performance (7d)</h3>
                 <div className="h-[240px] sm:h-[320px] lg:h-[40vh] lg:min-h-[320px] w-full">
                     {loading && !stats ? <SkeletonChart height="100%" /> : chartData.length === 0 ? (

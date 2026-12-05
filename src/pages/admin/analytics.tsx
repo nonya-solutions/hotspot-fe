@@ -17,7 +17,7 @@ const RANGES = [
 
 const tooltip = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
-    wrapperClassName: "!bg-pale !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
+    wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 }
 
 /**
@@ -94,7 +94,7 @@ export default function UsageAnalytics() {
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-lg p-4 bg-text/[0.04]">
+                <div className="rounded-xl p-4 bg-pale">
                     <p className="text-sm font-medium mb-3">Data per hour</p>
                     {q.isLoading ? <SkeletonChart height={240} /> : hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
@@ -117,7 +117,7 @@ export default function UsageAnalytics() {
                     </div>
                 </div>
 
-                <div className="rounded-lg p-4 bg-text/[0.04]">
+                <div className="rounded-xl p-4 bg-pale">
                     <p className="text-sm font-medium mb-3">Peak users per hour</p>
                     {q.isLoading ? <SkeletonChart height={240} /> : hasSamples ? (
                         <ResponsiveContainer width="100%" height={240}>
