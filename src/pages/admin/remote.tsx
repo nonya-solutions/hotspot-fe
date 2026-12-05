@@ -65,7 +65,7 @@ export default function RemoteAccessPage() {
         onSuccess: (next) => {
             queryClient.setQueryData(key, next)
             queryClient.invalidateQueries({ queryKey: ["routers", "list"] })
-            notifySuccess(next.enabled ? "Management ports opened" : "Management ports closed")
+            notifySuccess(next.enabled ? "WinBox can now reach the router from the internet" : "Router closed to the internet again")
         },
         onError: (e: Error) => notifyError(e.message),
     })
@@ -92,7 +92,7 @@ export default function RemoteAccessPage() {
                 <span className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium ${open
                     ? "bg-orange-300/10 text-orange-400"
                     : "bg-primary/10 text-primary"}`}>
-                    {open ? "Ports open" : "Ports closed"}
+                    {open ? "Open to internet" : "Closed (safe)"}
                 </span>
             </div>
 
@@ -100,7 +100,7 @@ export default function RemoteAccessPage() {
 
             <div>
                 <h2 className="font-semibold">Direct WinBox on the router's internet address</h2>
-                <p className="text-sm text-text/50">Older method: opens WinBox on the router's own WAN. Prefer the options above - they need no open ports.</p>
+                <p className="text-sm text-text/50">Only if the options above don't work for you. This opens the router to the internet, so close it when you're done.</p>
             </div>
 
             {/* While ports are open this stays on every tab, with the way to close them. */}
@@ -109,9 +109,9 @@ export default function RemoteAccessPage() {
                     <div className="flex items-start gap-3 flex-1 min-w-0">
                         <WarningIcon size={20} className="mt-0.5 shrink-0 text-orange-400" />
                         <p className="text-sm leading-relaxed text-orange-400">
-                            <span className="font-semibold">Ports are open. </span>
-                            Anyone on the internet can try to log into this router until you close them.
-                            {!connected && " The router is offline right now; close them as soon as it's back."}
+                            <span className="font-semibold">Your router is open to the internet. </span>
+                            Strangers can try to log in to it. Close it as soon as you're done.
+                            {!connected && " The router is offline now; close it when it comes back."}
                         </p>
                     </div>
                     <button
@@ -120,15 +120,15 @@ export default function RemoteAccessPage() {
                         onClick={() => toggle.mutate(false)}
                         className="h-10 px-4 rounded-lg bg-danger text-paper text-sm font-semibold whitespace-nowrap disabled:opacity-50 shrink-0"
                     >
-                        {toggle.isPending ? "Closing…" : "Close ports"}
+                        {toggle.isPending ? "Closing…" : "Close now"}
                     </button>
                 </div>
             ) : showReminder && (
                 <div className="flex items-start gap-3 rounded-xl bg-orange-300/10 px-4 py-3">
                     <WarningIcon size={20} className="mt-0.5 shrink-0 text-orange-400" />
                     <p className="text-sm leading-relaxed text-orange-400">
-                        <span className="font-semibold">Security reminder — </span>
-                        Only open the ports while you need Winbox, and close them when you're done.
+                        <span className="font-semibold">Tip: </span>
+                        Only open this while you're using WinBox, and close it when you finish.
                     </p>
                     <button type="button" onClick={() => setShowReminder(false)} aria-label="Dismiss" className="ml-auto shrink-0 text-orange-400/70 hover:text-orange-400">
                         <XIcon size={16} />
@@ -160,9 +160,9 @@ export default function RemoteAccessPage() {
                                 <ShieldCheckIcon size={20} weight="fill" />
                             </span>
                             <div>
-                                <p className="font-semibold">Winbox 8291 · API 8728 — {open ? "open" : "closed"}</p>
+                                <p className="font-semibold">{open ? "Open to the internet" : "Closed to the internet"}</p>
                                 <p className="text-sm text-text/60">
-                                    {!connected ? "Router is offline, so ports can't be changed" : open ? "Reachable from the router's WAN (ether1)" : "Only reachable through the management VPN"}
+                                    {!connected ? "The router is offline, so this can't be changed now" : open ? "WinBox can connect from anywhere using the internet address below" : "Only NonyFi can reach the router. This is the safe setting."}
                                 </p>
                             </div>
                         </div>
@@ -180,7 +180,7 @@ export default function RemoteAccessPage() {
                                 onClick={() => toggle.mutate(!open)}
                                 className={`h-10 px-4 rounded-lg text-sm font-semibold disabled:opacity-50 ${open ? "bg-danger/10 text-danger" : "bg-primary text-paper"}`}
                             >
-                                {toggle.isPending ? "Applying…" : open ? "Close ports" : "Open ports"}
+                                {toggle.isPending ? "Please wait…" : open ? "Close" : "Open"}
                             </button>
                         </div>
                     </div>
@@ -190,11 +190,11 @@ export default function RemoteAccessPage() {
                         ) : (
                             <>
                                 <Row label="Router" value={connected ? "Online" : s?.connected ? "Offline" : "Not connected"} />
-                                <Row label="WAN address (ether1)" value={s?.wanAddress ?? ""} mono onCopy />
-                                <Row label="Management VPN address" value={s?.vpnAddress ?? ""} mono onCopy />
+                                <Row label="Internet address" value={s?.wanAddress ?? ""} mono onCopy />
+                                <Row label="NonyFi tunnel address" value={s?.vpnAddress ?? ""} mono onCopy />
                                 <Row label="Router uptime" value={s?.uptimeSeconds ? formatUptime(s.uptimeSeconds) : ""} />
-                                <Row label="Last telemetry sample" value={s?.lastSeen ?? "Never"} />
-                                <Row label="Checked" value={s?.checkedAt ?? ""} />
+                                <Row label="Last heard from" value={s?.lastSeen ?? "Never"} />
+                                <Row label="Checked at" value={s?.checkedAt ?? ""} />
                             </>
                         )}
                     </div>

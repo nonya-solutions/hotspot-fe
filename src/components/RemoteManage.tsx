@@ -31,7 +31,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
             }
         } catch (e) {
             tab?.close()
-            notifyError(e instanceof Error ? e.message : "Couldn't open the router")
+            notifyError(e instanceof Error ? e.message : "Couldn't open the router. Try again.")
         } finally {
             setOpening(false)
         }
@@ -53,7 +53,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
         try {
             await unwrap(routerApi.closeWinBox(routerId))
             setRelay(null)
-            notifySuccess("WinBox relay closed")
+            notifySuccess("WinBox address closed")
         } catch {
             /* toast shown by the client */
         } finally {
@@ -74,7 +74,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
             <div>
                 <h2 className="font-semibold">Manage this router</h2>
                 <p className="text-sm text-text/55">
-                    The router's own WebFig and WinBox, through NonyFi's secure tunnel. Nothing is opened on the router itself.
+                    Open your router's settings safely through NonyFi. Your router stays closed to the internet.
                 </p>
             </div>
 
@@ -84,7 +84,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                         <span className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><BrowserIcon size={20} /></span>
                         <div>
                             <p className="font-medium">WebFig in your browser</p>
-                            <p className="text-xs text-text/50">Every menu, in a new tab. Works on phones too.</p>
+                            <p className="text-xs text-text/50">All router settings in a new tab. Works on phones too.</p>
                         </div>
                     </div>
                     <button
@@ -102,7 +102,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                         <span className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><DesktopIcon size={20} /></span>
                         <div>
                             <p className="font-medium">WinBox app</p>
-                            <p className="text-xs text-text/50">A private address for WinBox, only from this computer's network.</p>
+                            <p className="text-xs text-text/50">Get an address to use in WinBox. It only works from your current internet connection.</p>
                         </div>
                     </div>
                     {relay ? (
@@ -112,12 +112,12 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                                 <button type="button" onClick={() => copy(relay.address)} className="h-11 w-11 rounded-lg bg-text/[0.06] flex items-center justify-center" aria-label="Copy address">
                                     {copied ? <CheckIcon size={16} className="text-primary" /> : <CopyIcon size={16} />}
                                 </button>
-                                <button type="button" onClick={closeRelay} disabled={relayBusy} className="h-11 w-11 rounded-lg bg-danger/10 text-danger flex items-center justify-center" aria-label="Close relay">
+                                <button type="button" onClick={closeRelay} disabled={relayBusy} className="h-11 w-11 rounded-lg bg-danger/10 text-danger flex items-center justify-center" aria-label="Close WinBox address">
                                     <XIcon size={16} />
                                 </button>
                             </div>
                             <p className="text-xs text-text/50">
-                                Paste into WinBox's <strong>Connect To</strong>. Only {relay.allowedIp} can use it; it stays open for 24 hours{relay.expiresAt ? ` (until ${new Date(relay.expiresAt).toLocaleString()})` : ""}.
+                                Copy this into WinBox where it says <strong>Connect To</strong>. It works only from your current internet connection and closes after 24 hours{relay.expiresAt ? ` (until ${new Date(relay.expiresAt).toLocaleString()})` : ""}.
                             </p>
                         </div>
                     ) : (
@@ -135,8 +135,8 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
 
             <p className="flex items-start gap-2 text-xs text-text/50">
                 <LockKeyIcon size={14} className="mt-0.5 shrink-0" />
-                Sign in with the router's own admin account. Sessions are recorded and end on their own; signing out of NonyFi everywhere ends them too.
-                {!online && " The router is offline right now."}
+                Log in with your router's username and password. Access closes on its own after a while.
+                {!online && " The router is offline now, so these won't work until it's back."}
             </p>
         </section>
     )
