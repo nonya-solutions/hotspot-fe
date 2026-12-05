@@ -122,24 +122,31 @@ const tabToFilters = (tab: Tab): FilterColumn[] => {
 }
 
 // --- Shared Chart Constants ---
-const PIE_COLORS = ["var(--chart-1)", "var(--chart-7)", "var(--chart-5)"]
+// Unused, Used, Expired: the same colours as the status pills.
+const PIE_COLORS = ["#0ea5e9", "var(--color-primary)", "#f59e0b"]
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
     wrapperStyle: { maxWidth: "min(90vw, 280px)", whiteSpace: "normal" },
     wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md !max-w-[min(90vw,280px)]",
 }
 
-const StatusPill = ({ status, disabled }: { status: string; disabled?: boolean }) => (
-    disabled ? (
-        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-danger/10 text-danger text-xs font-medium">
-            DEACTIVATED
-        </span>
-    ) : (
-        <span className="inline-flex items-center px-3 py-1 rounded-lg bg-text/[0.06] text-text text-xs font-medium">
-            {status}
+// Each voucher state has its own colour, shared with the status chart.
+const STATUS_STYLE: Record<string, { label: string; cls: string; dot: string }> = {
+    PROVISIONED: { label: "Unused", cls: "bg-sky-500/10 text-sky-500", dot: "bg-sky-500" },
+    USED: { label: "Used", cls: "bg-primary/10 text-primary", dot: "bg-primary" },
+    EXPIRED: { label: "Expired", cls: "bg-amber-500/10 text-amber-500", dot: "bg-amber-500" },
+    DEACTIVATED: { label: "Deactivated", cls: "bg-danger/10 text-danger", dot: "bg-danger" },
+}
+
+const StatusPill = ({ status, disabled }: { status: string; disabled?: boolean }) => {
+    const st = STATUS_STYLE[disabled ? "DEACTIVATED" : status.toUpperCase()] ?? { label: status, cls: "bg-text/[0.06] text-text", dot: "bg-text/40" }
+    return (
+        <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium ${st.cls}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} />
+            {st.label}
         </span>
     )
-)
+}
 
 // One label/value row inside the voucher details modal. `mono` renders the
 // value in a monospace font — used for the voucher code/username, which is

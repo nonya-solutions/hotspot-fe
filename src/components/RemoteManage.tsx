@@ -117,7 +117,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                                 </button>
                             </div>
                             <p className="text-xs text-text/50">
-                                Paste into WinBox's <strong>Connect To</strong>. Only {relay.allowedIp} can use it; it closes after {relay.idleMins} minutes unused.
+                                Paste into WinBox's <strong>Connect To</strong>. Only {relay.allowedIp} can use it; it stays open for 24 hours{relay.expiresAt ? ` (until ${new Date(relay.expiresAt).toLocaleString()})` : ""}.
                             </p>
                         </div>
                     ) : (
