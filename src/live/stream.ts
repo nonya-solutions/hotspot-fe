@@ -67,15 +67,25 @@ export const isLive = () => status === "open"
 // (one refetch per key per burst), and only queries on screen refetch.
 
 const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
-    router: [["router"], ["routers"], ["platform"]],
+    router: [["router"], ["routers"], ["platform"], ["agent", "routers"]],
     payment: [["dashboard"]],
     wallet: [["dashboard"], ["wallet"]],
     transaction: [["dashboard"]],
     payout: [["dashboard"], ["platform"]],
-    voucher: [["dashboard"]],
-    sale: [["dashboard"]],
+    // Vouchers/sales/packages also reach the owner's agents (the server
+    // fans these out to the team), so their caches refresh too.
+    voucher: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
+    sale: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
+    "agent-sale": [["agent", "sales"], ["agent", "me"]],
+    package: [["dashboard"], ["agent", "packages"]],
+    // A trial starting/ending changes the router's live session counts.
+    trial: [["router", "dashboard"]],
     support: [["platform"]],
 }
+
+// The router switcher shows online state from ["routers","list"]; stats
+// arrive every poll, so refresh that list at most once a minute.
+let lastListRefresh = 0
 
 const pendingKeys = new Map<string, unknown[]>()
 let flushTimer: ReturnType<typeof setTimeout> | null = null
@@ -96,7 +106,11 @@ const hydrate = (ev: LiveEvent) => {
     // Router stats arrive every poll; those only matter for the router
     // pages, which listen themselves - skip the broad invalidation.
     if (ev.topic === "router" && ev.action === "stats") {
-        queueInvalidate([["router", "dashboard"]])
+        const now = Date.now()
+        if (now - lastListRefresh > 60_000) {
+            lastListRefresh = now
+            queueInvalidate([["router", "dashboard"], ["routers", "list"]])
+        } else queueInvalidate([["router", "dashboard"]])
         return
     }
     queueInvalidate(keys)

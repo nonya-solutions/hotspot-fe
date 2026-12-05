@@ -21,6 +21,7 @@ import { ValueType } from "recharts/types/component/DefaultTooltipContent"
 import { seriesColor } from "../../utils/chart"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
+import { useLive } from "../../live/stream"
 
 export interface Package extends Base {
     name: string
@@ -56,8 +57,8 @@ const Packages = () => {
     const [selectedPackages, setSelectedPackages] = useState<Package[]>([])
     const [submitting, setSubmitting] = useState(false)
 
-    const loadPackages = async () => {
-        setLoading(true)
+    const loadPackages = async (quiet = false) => {
+        if (!quiet) setLoading(true)
         try {
             const res = await Get<PackageListResponse>("packages")
             if (res.status < 400) {
@@ -73,6 +74,8 @@ const Packages = () => {
     useEffect(() => {
         loadPackages()
     }, [])
+    // Another tab/admin changed packages: refresh in the background.
+    useLive(["package"], () => { void loadPackages(true) })
 
     const filteredPackages = packages.filter(p =>
         p.name.toLowerCase().includes(search.toLowerCase())
