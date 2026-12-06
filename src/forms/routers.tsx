@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
+import LocationPicker from "../components/map/LocationPicker"
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -32,7 +33,10 @@ const TextField = ({ label, value, onChange, placeholder }: {
     </div>
 )
 
-const empty: Required<RouterUpdate> = { name: "", brand: "MikroTik", model: "", location: "", notes: "", isActive: true }
+const empty: Required<RouterUpdate> = {
+    name: "", brand: "MikroTik", model: "", location: "", notes: "", isActive: true,
+    latitude: null, longitude: null, clearCoordinates: false,
+}
 
 const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: RouterFormModalProps) => {
     const [form, setForm] = useState<Required<RouterUpdate>>(empty)
@@ -46,6 +50,9 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 location: initialValue.location,
                 notes: initialValue.notes,
                 isActive: initialValue.isActive,
+                latitude: initialValue.latitude ?? null,
+                longitude: initialValue.longitude ?? null,
+                clearCoordinates: false,
             })
         }
     }, [open, initialValue])
@@ -83,6 +90,22 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 <TextField label="Name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Kansanga Branch" />
 
                 <TextField label="Location" value={form.location} onChange={v => update("location", v)} placeholder="e.g. Plot 12, Ggaba Road" />
+
+                <div>
+                    <label className={labelClass}>Pin on the map</label>
+                    {/* Only mounted while open: Leaflet needs a visible, sized box. */}
+                    {open && (
+                        <LocationPicker
+                            value={form.latitude != null && form.longitude != null ? { lat: form.latitude, lng: form.longitude } : null}
+                            onChange={p => setForm(prev => ({
+                                ...prev,
+                                latitude: p?.lat ?? null,
+                                longitude: p?.lng ?? null,
+                                clearCoordinates: p === null,
+                            }))}
+                        />
+                    )}
+                </div>
 
                 <div>
                     <label className={labelClass}>Notes</label>

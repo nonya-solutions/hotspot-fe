@@ -3,7 +3,7 @@ import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
 import { Navigate, NavLink, useNavigate } from "react-router"
 import {
-    BuildingsIcon, ChartLineUpIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
+    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
 import PageTransition from "./PageTransition"
@@ -19,6 +19,7 @@ const links = [
     { to: "/super/tenants", label: "Tenants", icon: <BuildingsIcon weight="fill" size={18} /> },
     { to: "/super/payouts", label: "Payouts", icon: <MoneyWavyIcon weight="fill" size={18} /> },
     { to: "/super/routers", label: "Routers", icon: <NetworkIcon weight="fill" size={18} /> },
+    { to: "/super/map", label: "Map", icon: <MapTrifoldIcon weight="fill" size={18} /> },
     { to: "/super/support", label: "Support", icon: <LifebuoyIcon weight="fill" size={18} /> },
     { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
 ]

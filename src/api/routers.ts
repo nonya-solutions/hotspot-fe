@@ -11,6 +11,8 @@ export interface RouterListItem {
     brand: string
     model: string
     location: string
+    latitude?: number | null
+    longitude?: number | null
     notes: string
     isActive: boolean
     remoteAccess: boolean
@@ -77,6 +79,11 @@ export interface RouterUpdate {
     location?: string
     notes?: string
     isActive?: boolean
+    /** Set together; null with clearCoordinates false = unchanged. */
+    latitude?: number | null
+    longitude?: number | null
+    /** Remove the map pin. */
+    clearCoordinates?: boolean
 }
 
 export interface ActiveSession {

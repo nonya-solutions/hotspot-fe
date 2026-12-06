@@ -74,88 +74,128 @@ const useIsNarrow = () => {
     return narrow
 }
 
+/**
+ * Picks are a draft until Apply: only Apply writes the range to the page
+ * (one fetch, not one per click) and closes the picker. Clicking outside,
+ * Escape and presets leave it open; Cancel discards the draft.
+ */
 const DatePicker = (p: Props) => {
     const narrow = useIsNarrow()
+    const [open, setOpen] = useState(false)
+    const [draft, setDraft] = useState<DateRange | undefined>(undefined)
+
     const from = fromISO(p.start)
     const to = fromISO(p.end)
-    const selected: DateRange | undefined = from ? { from, to } : undefined
 
-    const setRange = (r: DateRange | undefined) => {
+    const show = () => {
+        setDraft(from ? { from, to } : undefined)
+        setOpen(true)
+    }
+
+    const commit = (r: DateRange | undefined) => {
         p.setStart(r?.from ? toISO(r.from) : "")
         p.setEnd(r?.to ? toISO(r.to) : "")
     }
 
+    const apply = () => {
+        commit(draft)
+        p.onSubmit?.()
+        setOpen(false)
+    }
+
     return (
         <Popover className="relative inline-block text-left w-full sm:w-auto">
-            {({ close }) => (
-                <>
-                    <PopoverButton className="flex h-10 w-full sm:w-auto items-center justify-between gap-2 rounded-lg bg-field px-3.5 text-sm text-text outline-none transition hover:bg-text/[0.08] data-[open]:ring-2 data-[open]:ring-primary/30 data-[focus]:ring-2 data-[focus]:ring-primary/30">
-                        <span className={p.start ? "text-text" : "text-text/50"}>
-                            {p.start ? `${fmt(from)} ~ ${p.end ? fmt(to) : "?"}` : "Select date range"}
+            <PopoverButton
+                as="div"
+                role="button"
+                tabIndex={0}
+                aria-expanded={open}
+                onClick={() => (open ? setOpen(false) : show())}
+                onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        if (open) setOpen(false)
+                        else show()
+                    }
+                }}
+                data-open={open ? "" : undefined}
+                className="flex h-10 w-full sm:w-auto cursor-pointer items-center justify-between gap-2 rounded-lg bg-field px-3.5 text-sm text-text outline-none transition hover:bg-text/[0.08] data-[open]:ring-2 data-[open]:ring-primary/30 focus-visible:ring-2 focus-visible:ring-primary/30"
+            >
+                <span className={p.start ? "text-text" : "text-text/50"}>
+                    {p.start ? `${fmt(from)} ~ ${p.end ? fmt(to) : "?"}` : "Select date range"}
+                </span>
+                <span className="flex items-center gap-1.5">
+                    {p.start && !open && (
+                        <span
+                            role="button"
+                            tabIndex={-1}
+                            aria-label="Clear dates"
+                            onClick={e => {
+                                e.stopPropagation()
+                                commit(undefined)
+                                p.onSubmit?.()
+                            }}
+                            className="text-text/50 hover:text-text"
+                        >
+                            <XIcon size={14} />
                         </span>
-                        <span className="flex items-center gap-1.5">
-                            {p.start && (
-                                <span
-                                    role="button"
-                                    tabIndex={-1}
-                                    aria-label="Clear dates"
-                                    onClick={e => {
-                                        e.stopPropagation()
-                                        setRange(undefined)
-                                    }}
-                                    className="text-text/50 hover:text-text"
-                                >
-                                    <XIcon size={14} />
-                                </span>
-                            )}
-                            <CalendarIcon size={16} />
-                        </span>
-                    </PopoverButton>
+                    )}
+                    <CalendarIcon size={16} />
+                </span>
+            </PopoverButton>
 
-                    <PopoverPanel
-                        anchor={{ to: "bottom end", gap: 6, padding: 8 }}
-                        transition
-                        className="z-[100] max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-overlay shadow-lg transition duration-100 ease-out data-[closed]:opacity-0 data-[closed]:-translate-y-1"
-                    >
-                        <div className="flex flex-col sm:flex-row">
-                            <div className="flex sm:flex-col gap-0.5 overflow-x-auto bg-pale/70 p-2 sm:w-32 shrink-0">
-                                {PRESETS.map(r => (
+            {/* static: shown only while `open`, so Headless UI's own
+                outside-click / Escape closing has no effect. */}
+            {open && (
+                <PopoverPanel
+                    static
+                    anchor={{ to: "bottom end", gap: 6, padding: 8 }}
+                    className="z-[100] max-w-[calc(100vw-16px)] overflow-hidden rounded-xl bg-overlay shadow-lg"
+                >
+                    <div className="flex flex-col sm:flex-row">
+                        <div className="flex sm:flex-col gap-0.5 overflow-x-auto bg-pale/70 p-2 sm:w-32 shrink-0">
+                            {PRESETS.map(r => {
+                                const [s, e] = r.range()
+                                const active = draft?.from && draft.to && toISO(draft.from) === toISO(s) && toISO(draft.to) === toISO(e)
+                                return (
                                     <button
                                         key={r.label}
                                         type="button"
-                                        onClick={() => {
-                                            const [s, e] = r.range()
-                                            setRange({ from: s, to: e })
-                                            close()
-                                        }}
-                                        className="whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-text/75 transition hover:bg-paper hover:text-primary"
+                                        onClick={() => setDraft({ from: s, to: e })}
+                                        className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition ${active ? "bg-paper text-primary" : "text-text/75 hover:bg-paper hover:text-primary"}`}
                                     >
                                         {r.label}
                                     </button>
-                                ))}
-                            </div>
+                                )
+                            })}
+                        </div>
 
-                            <div className="p-3 pb-2">
-                                <DayPicker
-                                    mode="range"
-                                    selected={selected}
-                                    onSelect={setRange}
-                                    numberOfMonths={narrow ? 1 : 2}
-                                    defaultMonth={from ?? (narrow ? today() : daysAgo(30))}
-                                    showOutsideDays={false}
-                                    weekStartsOn={1}
-                                />
-                                <div className="mt-1 flex items-center justify-between gap-3 pt-1">
-                                    <span className="whitespace-nowrap text-xs text-text/60">
-                                        {p.start ? fmt(from) : "Start"} ~ {p.end ? fmt(to) : "End"}
-                                    </span>
+                        <div className="p-3 pb-2">
+                            <DayPicker
+                                mode="range"
+                                selected={draft}
+                                onSelect={setDraft}
+                                numberOfMonths={narrow ? 1 : 2}
+                                defaultMonth={draft?.from ?? (narrow ? today() : daysAgo(30))}
+                                showOutsideDays={false}
+                                weekStartsOn={1}
+                            />
+                            <div className="mt-1 flex items-center justify-between gap-3 pt-1">
+                                <span className="whitespace-nowrap text-xs text-text/60">
+                                    {draft?.from ? fmt(draft.from) : "Start"} ~ {draft?.to ? fmt(draft.to) : "End"}
+                                </span>
+                                <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => {
-                                            p.onSubmit?.()
-                                            close()
-                                        }}
-                                        disabled={!p.start || !p.end}
+                                        onClick={() => setOpen(false)}
+                                        className="h-8 rounded-lg px-3 text-xs font-medium text-text/60 transition hover:bg-text/[0.06] hover:text-text"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={apply}
+                                        disabled={!draft?.from || !draft?.to}
                                         className="h-8 rounded-lg bg-primary px-4 text-xs font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-pale disabled:text-text/40"
                                     >
                                         Apply
@@ -163,8 +203,8 @@ const DatePicker = (p: Props) => {
                                 </div>
                             </div>
                         </div>
-                    </PopoverPanel>
-                </>
+                    </div>
+                </PopoverPanel>
             )}
         </Popover>
     )

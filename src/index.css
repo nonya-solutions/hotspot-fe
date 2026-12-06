@@ -485,3 +485,26 @@ textarea::placeholder {
   from { transform: translateY(24px); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
+
+/* Leaflet maps (components/map): dark mode inverts the OSM tiles so the
+   map matches the dark surfaces; pins and popups are left as they are. */
+.map-dark .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9) saturate(0.6);
+}
+.leaflet-container {
+  font: inherit;
+  background: var(--color-pale, #e5e7eb);
+}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-overlay, #fff);
+  color: var(--color-text, #111);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--color-text, #111);
+  opacity: 0.5;
+}

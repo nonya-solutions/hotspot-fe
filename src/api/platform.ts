@@ -143,12 +143,31 @@ export const publicApi = {
         unwrap(Post<{ id: number }, SupportRequestCreate>("public/support-requests", body)),
 }
 
+export interface MapRouter {
+    id: number
+    name: string
+    location: string
+    model: string
+    latitude: number | null
+    longitude: number | null
+    isActive: boolean
+    tenantId: number
+    tenantName: string
+    online: boolean
+    lastSeen: string
+    activeUsers: number
+    sales30d: number
+    /** currency -> total, e.g. { UGX: 150000 } */
+    revenue30d: Record<string, number> | null
+}
+
 export const platformKeys = {
     overview: ["platform", "overview"] as const,
     policy: ["platform", "policy"] as const,
     tenants: (search = "") => ["platform", "tenants", search] as const,
     tenant: (id: number) => ["platform", "tenant", id] as const,
     routers: ["platform", "routers"] as const,
+    routerMap: ["platform", "routers", "map"] as const,
     payouts: (status: string) => ["platform", "payouts", status] as const,
     support: (status: string) => ["platform", "support", status] as const,
     contact: ["public", "contact"] as const,
@@ -167,6 +186,7 @@ export const platformApi = {
     saveTenantPolicy: (id: number, values: Record<string, string | null>) =>
         unwrap(Put<unknown, { values: Record<string, string | null> }>(`platform/tenants/${id}/policy`, { values })),
     routers: () => unwrap(Get<PlatformRouter[]>("platform/routers")),
+    routerMap: () => unwrap(Get<MapRouter[]>("platform/routers/map")),
     payouts: (status: string) =>
         unwrap(Get<Payout[]>(`platform/disbursements${status ? `?status=${status}` : ""}`)),
     supportRequests: (status: string) =>

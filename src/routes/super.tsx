@@ -4,6 +4,7 @@ import Overview from "../pages/super/overview"
 import Tenants from "../pages/super/tenants"
 import Payouts from "../pages/super/payouts"
 import Routers from "../pages/super/routers"
+import RouterMap from "../pages/super/map"
 import Policy from "../pages/super/policy"
 import Support from "../pages/super/support"
 import NotFound from "../pages/base/NotFound"
@@ -16,6 +17,7 @@ const Super = () => (
             <Route path="/tenants" Component={Tenants} />
             <Route path="/payouts" Component={Payouts} />
             <Route path="/routers" Component={Routers} />
+            <Route path="/map" Component={RouterMap} />
             <Route path="/support" Component={Support} />
             <Route path="/policy" Component={Policy} />
             <Route path="/*" Component={NotFound} />
