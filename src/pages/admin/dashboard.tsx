@@ -177,22 +177,30 @@ const RecentSalesSection = ({ sales }: { sales: Sale[] }) => (
                 emptyTitle="No sales yet"
                 emptyCaption="Sales on this router in the selected period will show up here."
                 className="flex flex-col gap-1"
-                render={(sale) => (
-                    <div key={sale.ID} className="flex items-center justify-between p-2 rounded-xl hover:bg-paper/60 transition-colors">
-                        <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-lg bg-paper flex items-center justify-center text-text/70">
+                render={(sale) => {
+                    const raw = sale?.package?.price as unknown as { value?: number } | number | undefined
+                    const amount = Number(typeof raw === "object" ? raw?.value : raw)
+                    const when = sale.soldAt ? new Date(sale.soldAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : ""
+                    const rest = [sale.payerName || sale.payer, when].filter(Boolean).join(" · ")
+                    return (
+                        <div key={sale.ID} className="flex items-center gap-3 p-2 rounded-xl hover:bg-paper/60 transition-colors">
+                            <div className="w-9 h-9 shrink-0 rounded-lg bg-paper flex items-center justify-center text-text/70">
                                 {sale.isVoucher ? <ReceiptIcon size={18} /> : <UserIcon size={18} />}
                             </div>
-                            <div className="min-w-0">
-                                <p className="text-sm font-semibold truncate">{sale.package?.name ?? "Unknown package"}</p>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-baseline justify-between gap-3">
+                                    <p className="text-sm font-semibold truncate">{sale.package?.name || "Voucher sale"}</p>
+                                    <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{Number.isFinite(amount) ? formatUGX(amount) : "—"}</span>
+                                </div>
                                 <p className="text-xs text-text/40 truncate">
-                                    {[sale.payerName || sale.payer, sale.soldAt ? new Date(sale.soldAt).toLocaleString() : ""].filter(Boolean).join(" · ") || sale.username}
+                                    {sale.username && <span className="font-mono text-text/60">{sale.username}</span>}
+                                    {sale.username && rest ? " · " : ""}
+                                    {rest}
                                 </p>
                             </div>
                         </div>
-                        <span className="text-sm font-semibold text-text">{formatUGX(Number(sale?.package?.price?.value ?? sale?.package?.price))}</span>
-                    </div>
-                )}
+                    )
+                }}
             />
         </div>
 
