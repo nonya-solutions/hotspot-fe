@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router"
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import {
     GearIcon,
     DeviceMobileIcon,
@@ -121,25 +121,45 @@ const inkFor = (hex: string) => {
     return (1.05) / (l + 0.05) > (l + 0.05) / 0.0553 ? "#ffffff" : "#06130d"
 }
 
-// The main colour of the hotspot login page. Saved colours reach the
-// routers (and pages open on customers' phones) within seconds.
+// The main colour of the hotspot login page. Saved as soon as it is
+// picked: pages open on customers' phones repaint within a second, and
+// the routers get the new page a few seconds later.
 const PortalColorCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
     const saved = normalizeHex(settings["portal.primaryColor"] ?? "") || DEFAULT_PORTAL_COLOR
     const [color, setColor] = useState(saved)
     const [text, setText] = useState(saved)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const sent = useRef(saved)
 
-    useEffect(() => { setColor(saved); setText(saved) }, [saved])
+    // Follow the stored value only when it changed elsewhere (first load),
+    // not when it is the echo of what this card just saved.
+    useEffect(() => {
+        if (saved !== sent.current) { sent.current = saved; setColor(saved); setText(saved) }
+    }, [saved])
+    useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
 
-    const pick = (hex: string) => { setColor(hex); setText(hex) }
+    const commit = (hex: string) => {
+        if (timer.current) { clearTimeout(timer.current); timer.current = null }
+        if (hex === sent.current) return
+        sent.current = hex
+        save("portal.primaryColor", hex)
+    }
+    // Swatches save at once; the picker and typing save once the colour
+    // stops changing, so dragging across the picker is one save.
+    const pick = (hex: string, now = false) => {
+        setColor(hex); setText(hex)
+        if (now) { commit(hex); return }
+        if (timer.current) clearTimeout(timer.current)
+        timer.current = setTimeout(() => commit(hex), 350)
+    }
     const valid = normalizeHex(text)
-    const dirty = color !== saved
     const ink = inkFor(color)
 
     return (
         <SectionCard>
             <div>
                 <h3 className="font-semibold">Portal colour</h3>
-                <p className="text-sm text-text/40">The main colour of your hotspot login page: buttons, prices and highlights. Changes show on your routers within seconds.</p>
+                <p className="text-sm text-text/40">The main colour of your hotspot login page: buttons, prices and highlights. Changes apply instantly, including on pages already open on customers' phones.</p>
             </div>
 
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preset colours">
@@ -150,7 +170,7 @@ const PortalColorCard = ({ settings, save }: { settings: Record<string, string>;
                         role="radio"
                         aria-checked={color === c}
                         aria-label={c}
-                        onClick={() => pick(c)}
+                        onClick={() => pick(c, true)}
                         className={`size-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 ${color === c ? "ring-2 ring-offset-2 ring-text/40 ring-offset-pale" : ""}`}
                         style={{ background: c }}
                     >
@@ -178,8 +198,9 @@ const PortalColorCard = ({ settings, save }: { settings: Record<string, string>;
                             value={text}
                             maxLength={7}
                             spellCheck={false}
-                            onChange={e => { setText(e.target.value); const h = normalizeHex(e.target.value); if (h) setColor(h) }}
-                            onBlur={() => setText(color)}
+                            onChange={e => { setText(e.target.value); const h = normalizeHex(e.target.value); if (h && e.target.value.replace("#", "").length === 6) pick(h) }}
+                            onBlur={() => { const h = normalizeHex(text); if (h) pick(h, true); else setText(color) }}
+                            onKeyDown={e => { if (e.key === "Enter") { const h = normalizeHex(text); if (h) pick(h, true) } }}
                             placeholder="#4CC38A"
                         />
                     </div>
@@ -193,19 +214,13 @@ const PortalColorCard = ({ settings, save }: { settings: Record<string, string>;
                 </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2">
-                {saved !== DEFAULT_PORTAL_COLOR && !dirty && (
-                    <button type="button" onClick={() => save("portal.primaryColor", DEFAULT_PORTAL_COLOR)} className="h-10 px-4 rounded-lg text-sm text-text/60 hover:text-text">
+            {color !== DEFAULT_PORTAL_COLOR && (
+                <div className="flex justify-end">
+                    <button type="button" onClick={() => pick(DEFAULT_PORTAL_COLOR, true)} className="h-10 px-4 rounded-lg text-sm text-text/60 hover:text-text">
                         Reset to default
                     </button>
-                )}
-                {dirty && (
-                    <>
-                        <button type="button" onClick={() => pick(saved)} className="h-10 px-4 rounded-lg text-sm text-text/60 hover:text-text">Cancel</button>
-                        <button type="button" onClick={() => save("portal.primaryColor", color)} className="h-10 px-5 rounded-lg bg-primary text-paper text-sm">Save colour</button>
-                    </>
-                )}
-            </div>
+                </div>
+            )}
         </SectionCard>
     )
 }
