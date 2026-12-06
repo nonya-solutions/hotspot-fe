@@ -103,14 +103,15 @@ export const RowActionsMenu = ({
     const [open, setOpen] = useState(false)
 
     return (
-        <div>
+        <div className="flex">
             <button
                 type="button"
-                className="min-w-max"
+                className="h-8 w-8 shrink-0 flex items-center justify-center rounded-lg text-text/60 transition-colors hover:bg-text/10 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 onClick={() => setOpen(o => !o)}
                 aria-label="Row menu"
+                title="More actions"
             >
-                <DotsThreeOutline size={20} weight="fill" />
+                <DotsThreeOutline size={18} weight="fill" />
             </button>
 
             <Modal
@@ -458,47 +459,59 @@ const Table = <T extends object>({
                 ))}
             </div>
 
-            {/* Desktop: table */}
+            {/* Desktop: a real table, so each column is as wide as its widest
+                cell. Cells that must not wrap (dates, amounts) widen their
+                column instead of spilling into the next one or the actions. */}
             <div className="hidden md:block overflow-x-auto w-full">
-                <div className="min-w-full" style={{ minWidth: `${visibleColumns.length * 140 + 64}px` }}>
-                    <div className="flex pb-2 mb-2 items-center w-full text-sm text-text/50">
-                        <div className="w-8 shrink-0 flex items-center justify-center">
-                            <CheckboxComponent
-                                checked={allSelected}
-                                indeterminate={someSelected}
-                                onChange={toggleAll}
-                                aria-label="Select all rows"
-                            />
-                        </div>
-                        {visibleColumns.map((column, index) => (
-                            <div className="flex-1 min-w-[120px] px-2" key={index}>{label(column)}</div>
-                        ))}
-                        {renderRowActions && <div className="w-8 shrink-0" />}
-                    </div>
-
-                    {rows.map((row, rowIndex) => (
-                        <div
-                            key={rowIndex}
-                            className="flex items-center w-full py-2 min-h-12 rounded-lg transition-colors hover:bg-text/[0.04]"
-                        >
-                            <div className="w-8 shrink-0 flex items-center justify-center">
+                <table className="w-full border-separate border-spacing-0 text-left">
+                    <thead>
+                        <tr className="text-sm text-text/50">
+                            <th scope="col" className="w-10 pb-3 pl-2 font-normal align-middle">
                                 <CheckboxComponent
-                                    checked={selected.has(rowIndex)}
-                                    onChange={() => toggleRow(rowIndex)}
-                                    aria-label={`Select row ${rowIndex + 1}`}
+                                    checked={allSelected}
+                                    indeterminate={someSelected}
+                                    onChange={toggleAll}
+                                    aria-label="Select all rows"
                                 />
-                            </div>
-                            {visibleColumns.map((column, columnIndex) => (
-                                <div className="flex-1 min-w-[120px] px-2 flex items-center" key={columnIndex}>
-                                    {renderCell(row, column)}
-                                </div>
+                            </th>
+                            {visibleColumns.map((column, index) => (
+                                <th scope="col" key={index} className="min-w-[120px] px-3 pb-3 font-normal whitespace-nowrap align-middle">
+                                    {label(column)}
+                                </th>
                             ))}
-                            {renderRowActions && (
-                                <div className="w-8 shrink-0 flex items-center justify-center">{renderRowActions(row, rowIndex)}</div>
-                            )}
-                        </div>
-                    ))}
-                </div>
+                            {renderRowActions && <th scope="col" className="w-12 pb-3"><span className="sr-only">Actions</span></th>}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row, rowIndex) => (
+                            <tr
+                                key={rowIndex}
+                                className={`group/row transition-colors ${selected.has(rowIndex) ? "bg-primary/10" : "hover:bg-text/[0.04]"}`}
+                            >
+                                <td className="w-10 py-3 pl-2 align-middle rounded-l-lg">
+                                    <CheckboxComponent
+                                        checked={selected.has(rowIndex)}
+                                        onChange={() => toggleRow(rowIndex)}
+                                        aria-label={`Select row ${rowIndex + 1}`}
+                                    />
+                                </td>
+                                {visibleColumns.map((column, columnIndex) => (
+                                    <td
+                                        key={columnIndex}
+                                        className={`px-3 py-3 align-middle ${!renderRowActions && columnIndex === visibleColumns.length - 1 ? "rounded-r-lg" : ""}`}
+                                    >
+                                        {renderCell(row, column)}
+                                    </td>
+                                ))}
+                                {renderRowActions && (
+                                    <td className="w-12 py-3 pr-2 align-middle rounded-r-lg">
+                                        <div className="flex items-center justify-end">{renderRowActions(row, rowIndex)}</div>
+                                    </td>
+                                )}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
             </div>
 
             {pagination && pagination.totalPages > 1 && (

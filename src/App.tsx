@@ -1,3 +1,4 @@
+import ReceiptModal from "./components/ReceiptModal"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { MotionConfig } from "framer-motion"
 import { Fragment, useEffect, useState, type ReactNode } from "react"
@@ -66,6 +67,7 @@ const App = () => {
       <ToastContainer theme="app" closeButton={false} />
       <OfflineScreen />
       <InstallModal />
+      <ReceiptModal />
       </MotionConfig>
     </QueryClientProvider>
 

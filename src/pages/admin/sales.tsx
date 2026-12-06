@@ -37,6 +37,7 @@ export interface Sale extends Base {
     soldAt: string | null
     firstLogin?: string
     macAddress?: string
+    deviceName?: string
 }
 
 interface FilterColumn {
@@ -238,7 +239,7 @@ export default function Sales() {
         },
         soldAt: {
             label: "Sold on",
-            render: (v) => <span className="flex min-w-max items-center gap-1"><CalendarIcon />{formatDateTime(v)}</span>
+            render: (v) => <span className="flex items-center gap-1.5 whitespace-nowrap"><CalendarIcon className="text-text/40 shrink-0" />{formatDateTime(v)}</span>
         },
     } as Partial<Record<keyof Sale, ColumnOverride<Sale>>>
 
@@ -251,7 +252,8 @@ export default function Sales() {
             { label: "Customer", value: [viewingItem.payerName, viewingItem.payer].filter(Boolean).join(" · ") || "—" },
             { label: "Sold on", value: formatDateTime(viewingItem.soldAt ?? viewingItem.CreatedAt) },
             { label: "First used", value: viewingItem.firstLogin || "Not used yet" },
-            { label: "Device (MAC)", value: viewingItem.macAddress || "—", className: "font-mono" },
+            { label: "Device", value: viewingItem.deviceName || "—" },
+            { label: "MAC address", value: viewingItem.macAddress || "—", className: "font-mono" },
         ]
         : []
 
@@ -267,7 +269,8 @@ export default function Sales() {
             { label: "Phone", value: v.payer, mono: true },
             { label: "Sold on", value: formatDateTime(v.soldAt ?? v.CreatedAt) },
             { label: "First used", value: v.firstLogin },
-            { label: "Device", value: v.macAddress, mono: true },
+            { label: "Device", value: v.deviceName },
+            { label: "MAC address", value: v.macAddress, mono: true },
         ],
     })
 
@@ -358,7 +361,7 @@ export default function Sales() {
                                 type="button"
                                 onClick={() => exportToCSV(sales.map(v => ({
                                     voucher: v.username, package: v.package?.name ?? "", amount: price(v), soldVia: channelLabel(v.channel),
-                                    customer: v.payerName, phone: v.payer, soldOn: formatDateTime(v.soldAt ?? v.CreatedAt), device: v.macAddress ?? "",
+                                    customer: v.payerName, phone: v.payer, soldOn: formatDateTime(v.soldAt ?? v.CreatedAt), device: v.deviceName ?? "", macAddress: v.macAddress ?? "",
                                 })), "sales.csv")}
                                 className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]"
                             >

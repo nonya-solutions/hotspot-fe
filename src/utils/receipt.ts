@@ -1,3 +1,4 @@
+import { create } from "zustand"
 import { Get } from "../api/index"
 
 export interface ReceiptLine {
@@ -33,23 +34,35 @@ const loadBusiness = async () => {
     return businessName
 }
 
+/** The receipt shown in the preview modal (null when closed). */
+export const useReceiptPreview = create<{ receipt: Receipt | null; close: () => void }>(set => ({
+    receipt: null,
+    close: () => set({ receipt: null }),
+}))
+
 /**
- * Opens a print window with a till-style receipt (fits 80 mm paper and
- * A4). Only the given lines are shown, so no database fields leak onto it.
+ * Shows a till-style receipt (fits 80 mm paper and A4) in a preview
+ * modal with a Print button, like the voucher preview. Only the given
+ * lines are shown, so no database fields leak onto it.
  */
-export async function printReceipt(r: Receipt) {
-    // Open the window first (inside the click) so pop-up blockers allow it.
-    const win = window.open("", "_blank", "width=420,height=640")
-    if (!win) return
-    const business = await loadBusiness()
+export function printReceipt(r: Receipt) {
+    useReceiptPreview.setState({ receipt: r })
+}
+
+/** The business name printed at the top of every receipt. */
+export const receiptBusinessName = loadBusiness
+
+/** The receipt as a standalone HTML document (for the preview iframe). */
+export function receiptHtml(r: Receipt, business: string) {
     const printed = new Date().toLocaleString(undefined, { year: "numeric", month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit" })
     const rows = r.lines
         .filter(l => l.value !== null && l.value !== undefined && String(l.value).trim() !== "")
         .map(l => `<div class="row"><span>${esc(l.label)}</span><b class="${l.mono ? "mono" : ""}">${esc(l.value)}</b></div>`)
         .join("")
-    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(r.title)}</title>
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(r.title)}</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+html{color-scheme:light}
 body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#111;background:#fff;padding:24px 16px}
 .r{max-width:320px;margin:0 auto}
 .head{text-align:center;padding-bottom:14px;border-bottom:1px dashed #bbb}
@@ -71,6 +84,5 @@ body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:
 ${r.amount ? `<div class="amt"><b>${esc(r.amount)}</b>${r.amountCaption ? `<span>${esc(r.amountCaption)}</span>` : ""}</div>` : ""}
 <div class="lines">${rows}</div>
 <div class="foot">Printed ${esc(printed)}<br>Thank you</div>
-</div><script>window.onload=function(){window.print()}</script></body></html>`)
-    win.document.close()
+</div></body></html>`
 }

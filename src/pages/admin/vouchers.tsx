@@ -50,6 +50,7 @@ export interface Voucher extends Base {
     payer?: string
     payerName?: string
     macAddress?: string
+    deviceName?: string
 }
 
 // --- Shared request/response envelope (from `base` package) ---
@@ -691,7 +692,8 @@ export default function Vouchers() {
                             <DetailRow label="Customer" value={[detailsVoucher.payerName, detailsVoucher.payer].filter(Boolean).join(" · ")} />
                         )}
                         <DetailRow label="First used" value={detailsVoucher.firstLogin || "Not yet"} />
-                        {detailsVoucher.macAddress && <DetailRow label="Device (MAC)" value={<span className="font-mono">{detailsVoucher.macAddress}</span>} />}
+                        {detailsVoucher.deviceName && <DetailRow label="Device" value={detailsVoucher.deviceName} />}
+                        {detailsVoucher.macAddress && <DetailRow label="MAC address" value={<span className="font-mono">{detailsVoucher.macAddress}</span>} />}
                         <DetailRow label="Expires" value={detailsVoucher.expiresOn || "—"} />
                         {detailsVoucher.agentName && <DetailRow label="Agent" value={detailsVoucher.agentName} />}
                     </div>

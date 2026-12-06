@@ -4,6 +4,7 @@ import { ReceiptIcon, SignOutIcon, StorefrontIcon, UserCircleIcon } from "@phosp
 import { useQuery } from "@tanstack/react-query"
 import Logo from "./Logo"
 import NotificationBell from "./NotificationBell"
+import ThemeToggle from "./ThemeToggle"
 import { useAuthStore } from "../store/auth"
 import { agentApi, agentKeys } from "../api/agent"
 
@@ -54,6 +55,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
                         <p className="text-xs text-text/45 truncate">{me.data?.name ? `Signed in as ${me.data.name}` : "Agent"}</p>
                     </div>
                     <nav className="hidden md:flex items-center gap-1">{TABS.map(t => tab(t, false))}</nav>
+                    <ThemeToggle />
                     <NotificationBell />
                     <button type="button" onClick={signOut} className="h-10 w-10 flex items-center justify-center rounded-lg text-text/60 hover:bg-text/[0.05]" aria-label="Sign out">
                         <SignOutIcon size={20} />

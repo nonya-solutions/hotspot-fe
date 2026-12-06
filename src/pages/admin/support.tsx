@@ -26,6 +26,8 @@ interface SearchResultItem {
     paymentMethod: string
     customerName: string
     phone?: string
+    macAddress?: string
+    deviceName?: string
     packageLabel: string
     relativeTime: string
     loggedIn: boolean
@@ -89,7 +91,7 @@ const SupportHub = () => {
         if (!query) return results
         const q = query.toLowerCase()
         return results.filter(r =>
-            [r.code, r.customerName, r.phone].some(f => (f ?? "").toLowerCase().includes(q))
+            [r.code, r.customerName, r.phone, r.deviceName, r.macAddress].some(f => (f ?? "").toLowerCase().includes(q))
         )
     }, [query, results])
 
@@ -170,6 +172,12 @@ const SupportHub = () => {
                                     <div className="text-xs text-text/40">
                                         {item.packageLabel} · {item.relativeTime}
                                     </div>
+                                    {(item.deviceName || item.macAddress) && (
+                                        <div className="text-xs text-text/40 truncate">
+                                            {item.deviceName}{item.deviceName && item.macAddress && " · "}
+                                            {item.macAddress && <span className="font-mono">{item.macAddress}</span>}
+                                        </div>
+                                    )}
                                 </div>
                                 <span className={`shrink-0 text-xs px-2 py-1 rounded-lg whitespace-nowrap ${item.loggedIn ? "bg-primary/10 text-primary" : "bg-text/[0.06] text-text/50"}`}>
                                     {item.loggedIn ? "Logged in" : "Not logged in"}
