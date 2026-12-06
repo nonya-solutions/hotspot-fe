@@ -158,15 +158,15 @@ const RouterMapPage = () => {
                     </BaseMap>
 
                     {/* Legend */}
-                    <div className="absolute bottom-3 left-3 z-[500] flex flex-wrap items-center gap-3 rounded-lg bg-overlay/95 px-3 py-2 text-xs shadow">
+                    <div className="absolute bottom-3 left-3 z-[500] flex flex-wrap items-center gap-3 rounded-lg bg-white/95 text-gray-900 px-3 py-2 text-xs shadow">
                         {[["Online", "var(--color-primary)"], ["Offline", "#f59e0b"], ["Inactive", "#9ca3af"]].map(([l, c]) => (
                             <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />{l}</span>
                         ))}
-                        <span className="text-text/50">Bigger = more users online</span>
+                        <span className="text-gray-500">Bigger = more users online</span>
                     </div>
                     {data && placed.length === 0 && (
                         <div className="absolute inset-0 z-[500] flex items-center justify-center pointer-events-none">
-                            <p className="rounded-lg bg-overlay/95 px-4 py-3 text-sm text-text/70 shadow">No router has been placed on the map yet.</p>
+                            <p className="rounded-lg bg-white/95 px-4 py-3 text-sm text-gray-700 shadow">No router has been placed on the map yet.</p>
                         </div>
                     )}
                 </div>
