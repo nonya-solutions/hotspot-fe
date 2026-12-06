@@ -102,7 +102,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                         <span className="h-10 w-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><DesktopIcon size={20} /></span>
                         <div>
                             <p className="font-medium">WinBox app</p>
-                            <p className="text-xs text-text/50">Get an address to use in WinBox. It only works from your current internet connection.</p>
+                            <p className="text-xs text-text/50">Get an address to type into WinBox's <strong>Connect To</strong> box (not the 10.10.x.x tunnel address). It only works from your current internet connection.</p>
                         </div>
                     </div>
                     {relay ? (

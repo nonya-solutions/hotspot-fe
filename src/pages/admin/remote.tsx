@@ -191,7 +191,9 @@ export default function RemoteAccessPage() {
                             <>
                                 <Row label="Router" value={connected ? "Online" : s?.connected ? "Offline" : "Not connected"} />
                                 <Row label="Internet address" value={s?.wanAddress ?? ""} mono onCopy />
-                                <Row label="NonyFi tunnel address" value={s?.vpnAddress ?? ""} mono onCopy />
+                                {/* Not copyable: only the NonyFi server can reach this address.
+                                    Typing it into WinBox just hangs on "Connecting". */}
+                                <Row label="NonyFi tunnel address" value={s?.vpnAddress ? `${s.vpnAddress} (server only)` : ""} mono />
                                 <Row label="Router uptime" value={s?.uptimeSeconds ? formatUptime(s.uptimeSeconds) : ""} />
                                 <Row label="Last heard from" value={s?.lastSeen ?? "Never"} />
                                 <Row label="Checked at" value={s?.checkedAt ?? ""} />

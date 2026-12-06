@@ -94,12 +94,9 @@ const Profile = () => {
     return (
         <div className="flex flex-col gap-5 sm:gap-6 w-full max-w-5xl pb-10">
             {/* Identity */}
-            <section className="relative overflow-hidden rounded-2xl bg-pale">
-                <div aria-hidden className="absolute inset-x-0 top-0 h-24 sm:h-28 bg-gradient-to-br from-primary/25 via-primary/10 to-transparent" />
-                <div className="relative px-4 sm:px-8 pt-12 sm:pt-14 pb-6 flex flex-col sm:flex-row sm:items-end gap-4 sm:gap-6">
-                    <div className="rounded-full ring-4 ring-pale w-fit">
-                        <Avatar variant="lg" />
-                    </div>
+            <section className="rounded-2xl bg-pale px-4 sm:px-8 py-6">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
+                    <Avatar variant="lg" />
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl sm:text-2xl font-bold break-words">{user?.name || "Your profile"}</h2>
                         <p className="text-sm text-text/60 break-all">{user?.email}</p>
