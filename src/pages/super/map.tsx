@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
-import { MapPinSimpleSlashIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
+import { MapPinPlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
 import BaseMap, { dotIcon } from "../../components/map/base"
 import { platformApi, platformKeys, type MapRouter } from "../../api/platform"
 import { SkeletonList } from "../../components/Skeleton"
@@ -197,7 +197,7 @@ const RouterMapPage = () => {
                     {unplaced.length > 0 && (
                         <section className="rounded-xl bg-pale p-4 flex flex-col gap-3">
                             <h4 className="text-sm font-semibold flex items-center gap-2">
-                                <MapPinSimpleSlashIcon size={16} className="text-text/50" /> Not on the map ({unplaced.length})
+                                <MapPinPlusIcon size={16} className="text-text/50" /> Not on the map ({unplaced.length})
                             </h4>
                             <p className="text-xs text-text/45 -mt-1">Owners place a router from Router → Edit.</p>
                             <ul className="flex flex-col gap-1 max-h-64 overflow-y-auto">
