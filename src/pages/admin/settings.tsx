@@ -95,8 +95,118 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
                 </button>
             )}
         </SectionCard>
+        <PortalColorCard settings={settings} save={save} />
         <InterfaceCard />
         </div>
+    )
+}
+
+// ---------- Portal colour ----------
+
+const DEFAULT_PORTAL_COLOR = "#4cc38a"
+const PORTAL_SWATCHES = ["#4cc38a", "#1e8c78", "#2563eb", "#7c3aed", "#db2777", "#dc2626", "#ea580c", "#f5b400", "#0f766e", "#334155"]
+
+/** "#abc" / "abc" / "#AABBCC" → "#aabbcc", or "" when not a hex colour. */
+const normalizeHex = (v: string) => {
+    let h = v.trim().replace(/^#/, "").toLowerCase()
+    if (/^[0-9a-f]{3}$/.test(h)) h = h.split("").map(c => c + c).join("")
+    return /^[0-9a-f]{6}$/.test(h) ? `#${h}` : ""
+}
+
+/** Near-black or white, whichever reads better on the colour. */
+const inkFor = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16)
+    const lin = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }
+    const l = 0.2126 * lin(n >> 16 & 255) + 0.7152 * lin(n >> 8 & 255) + 0.0722 * lin(n & 255)
+    return (1.05) / (l + 0.05) > (l + 0.05) / 0.0553 ? "#ffffff" : "#06130d"
+}
+
+// The main colour of the hotspot login page. Saved colours reach the
+// routers (and pages open on customers' phones) within seconds.
+const PortalColorCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    const saved = normalizeHex(settings["portal.primaryColor"] ?? "") || DEFAULT_PORTAL_COLOR
+    const [color, setColor] = useState(saved)
+    const [text, setText] = useState(saved)
+
+    useEffect(() => { setColor(saved); setText(saved) }, [saved])
+
+    const pick = (hex: string) => { setColor(hex); setText(hex) }
+    const valid = normalizeHex(text)
+    const dirty = color !== saved
+    const ink = inkFor(color)
+
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Portal colour</h3>
+                <p className="text-sm text-text/40">The main colour of your hotspot login page: buttons, prices and highlights. Changes show on your routers within seconds.</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Preset colours">
+                {PORTAL_SWATCHES.map(c => (
+                    <button
+                        key={c}
+                        type="button"
+                        role="radio"
+                        aria-checked={color === c}
+                        aria-label={c}
+                        onClick={() => pick(c)}
+                        className={`size-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 ${color === c ? "ring-2 ring-offset-2 ring-text/40 ring-offset-pale" : ""}`}
+                        style={{ background: c }}
+                    >
+                        {color === c && <CheckCircleIcon size={16} weight="fill" color={inkFor(c)} />}
+                    </button>
+                ))}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                    <label className="text-sm text-text/60" htmlFor="portal-color-hex">Custom colour</label>
+                    <div className="bg-field rounded-lg h-12 flex items-center gap-3 pl-2 pr-4 focus-within:ring-2 focus-within:ring-primary/30">
+                        <label className="relative size-8 shrink-0 rounded-md overflow-hidden cursor-pointer" style={{ background: color }} title="Pick a colour">
+                            <input
+                                type="color"
+                                value={color}
+                                onChange={e => pick(e.target.value.toLowerCase())}
+                                className="absolute inset-0 opacity-0 cursor-pointer"
+                                aria-label="Pick a colour"
+                            />
+                        </label>
+                        <input
+                            id="portal-color-hex"
+                            className="bg-transparent outline-none w-full h-full text-sm font-mono uppercase"
+                            value={text}
+                            maxLength={7}
+                            spellCheck={false}
+                            onChange={e => { setText(e.target.value); const h = normalizeHex(e.target.value); if (h) setColor(h) }}
+                            onBlur={() => setText(color)}
+                            placeholder="#4CC38A"
+                        />
+                    </div>
+                    {text && !valid && <p className="text-xs text-red-500">Enter a hex colour like #4CC38A.</p>}
+                </div>
+
+                {/* Preview on the portal's own dark surface */}
+                <div className="rounded-lg bg-[#0b0f14] p-3 flex items-center gap-3 sm:w-64">
+                    <span className="flex-1 h-9 rounded-md flex items-center justify-center text-xs font-semibold" style={{ background: color, color: ink }}>Connect</span>
+                    <span className="text-xs font-bold" style={{ color }}>UGX 1,000</span>
+                </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+                {saved !== DEFAULT_PORTAL_COLOR && !dirty && (
+                    <button type="button" onClick={() => save("portal.primaryColor", DEFAULT_PORTAL_COLOR)} className="h-10 px-4 rounded-lg text-sm text-text/60 hover:text-text">
+                        Reset to default
+                    </button>
+                )}
+                {dirty && (
+                    <>
+                        <button type="button" onClick={() => pick(saved)} className="h-10 px-4 rounded-lg text-sm text-text/60 hover:text-text">Cancel</button>
+                        <button type="button" onClick={() => save("portal.primaryColor", color)} className="h-10 px-5 rounded-lg bg-primary text-paper text-sm">Save colour</button>
+                    </>
+                )}
+            </div>
+        </SectionCard>
     )
 }
 
