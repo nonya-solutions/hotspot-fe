@@ -212,7 +212,8 @@ export default function Sales() {
         return `${p.currency} ${Number(p.value).toLocaleString()}`
     }
 
-    const overrides: Partial<Record<keyof Sale, ColumnOverride<Sale>>> = {
+    // "price" is a virtual column (rendered from row.package), not a field of Sale.
+    const overrides: Partial<Record<keyof Sale | "price", ColumnOverride<Sale>>> = {
         username: {
             label: "Voucher",
             render: (v) => <span className="font-mono text-sm"><TextCrop text={String(v)} maxWidth="max-w-[140px]" /></span>
@@ -223,7 +224,7 @@ export default function Sales() {
         },
         price: {
             label: "Amount",
-            render: (_v, row) => <span className="whitespace-nowrap">{price(row)}</span>
+            render: (_v: unknown, row: Sale) => <span className="whitespace-nowrap">{price(row)}</span>
         },
         channel: {
             label: "Sold via",

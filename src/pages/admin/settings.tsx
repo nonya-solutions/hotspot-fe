@@ -413,7 +413,7 @@ const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) =>
     )
 }
 
-const AdvancedTab = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => (
+const AdvancedTab = ({ settings }: { settings: Record<string, string> }) => (
     <div className="flex flex-col gap-4">
         <PlatformFeesCard settings={settings} />
         <InstallCommandCard />
@@ -455,7 +455,7 @@ const Settings = () => {
             case "general": return <GeneralTab settings={settings} save={save} />
             case "routers": return <RoutersTab settings={settings} save={save} />
             case "sms": return <SmsTab settings={settings} save={save} />
-            case "advanced": return <AdvancedTab settings={settings} save={save} />
+            case "advanced": return <AdvancedTab settings={settings} />
         }
     }
 
