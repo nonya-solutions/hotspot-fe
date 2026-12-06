@@ -1,6 +1,8 @@
 import { ReactNode, useState } from "react"
 import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
+import AccountSheet from "./AccountSheet"
+import Avatar from "./Avatar"
 import { Navigate, NavLink, useNavigate } from "react-router"
 import {
     BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
@@ -60,6 +62,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
     const { token, user, logout } = useAuthStore()
     const navigate = useNavigate()
     const [menu, setMenu] = useState(false)
+    const [sheet, setSheet] = useState(false)
     const [confirmLogout, setConfirmLogout] = useState(false)
 
     if (!token) return <Navigate to="/auth/login" replace />
@@ -79,23 +82,28 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
 
             <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
                 <header className="h-[8vh] min-h-12 flex w-full shrink-0 items-center">
-                    <div className="md:hidden h-full flex items-center gap-3 px-4 shrink-0">
+                    <div className="md:hidden h-full flex items-center gap-2.5 pl-3 pr-1 shrink-0">
                         <button className="text-text/70" onClick={() => setMenu(true)} aria-label="Open menu">
                             <ListIcon size={22} weight="bold" />
                         </button>
                         <Logo size={22} />
                     </div>
-                    <div className="flex flex-1 items-center justify-between px-4 gap-3 min-w-0">
-                        <span className="rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary whitespace-nowrap">
+                    <div className="flex flex-1 items-center justify-between pl-2 pr-3 sm:px-4 gap-2 sm:gap-3 min-w-0">
+                        <span className="hidden sm:inline rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary whitespace-nowrap">
                             Platform console
                         </span>
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="ml-auto flex items-center gap-2 sm:gap-3 min-w-0">
                             <span className="hidden sm:block text-sm text-text/60 truncate">{user?.email}</span>
-                            <ThemeToggle />
+                            {/* Phones: theme and sign-out live in the account sheet. */}
+                            <span className="hidden sm:contents"><ThemeToggle /></span>
                             <NotificationBell />
-                            <button onClick={() => setConfirmLogout(true)} aria-label="Log out" className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text">
+                            <button onClick={() => setConfirmLogout(true)} aria-label="Log out" className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text">
                                 <PowerIcon size={18} />
                             </button>
+                            <button type="button" onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden rounded-full active:opacity-80">
+                                <Avatar />
+                            </button>
+                            <AccountSheet open={sheet} onClose={() => setSheet(false)} onSignOut={() => setConfirmLogout(true)} links={[]} />
                         </div>
                     </div>
                 </header>

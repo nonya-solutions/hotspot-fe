@@ -5,7 +5,7 @@ import { createPortal } from "react-dom"
 
 export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
     open?: boolean
-    position?: "center" | "right" | "left"
+    position?: "center" | "right" | "left" | "bottom"
     actions?: ReactNode
     onClose?: () => void
 }
@@ -45,10 +45,40 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                     transition={overlayTransition}
                     onPointerDown={handleClose}
                     ref={overlayRef}
-                    className={`fixed inset-0 z-50 flex ${overlayStyles} ${position === "right" ? "items-stretch justify-end" : position === "left" ? "items-stretch justify-start" : "items-center justify-center"}`}>
+                    className={`fixed inset-0 z-50 flex ${overlayStyles} ${position === "right" ? "items-stretch justify-end" : position === "left" ? "items-stretch justify-start" : position === "bottom" ? "items-end justify-center" : "items-center justify-center"}`}>
 
                     {/* content  */}
                     {
+                        position === "bottom"
+                            ?
+                            // bottom sheet (phones): slides up, closes by tapping outside
+                            <motion.div
+                                key="modal-bottom-sheet"
+                                initial={{ y: "100%" }}
+                                animate={{ y: 0 }}
+                                exit={{ y: "100%" }}
+                                transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                                drag="y"
+                                dragConstraints={{ top: 0, bottom: 0 }}
+                                dragElastic={{ top: 0, bottom: 0.6 }}
+                                onDragEnd={(_, info) => { if (info.offset.y > 80 || info.velocity.y > 500) onClose?.() }}
+                                onClick={(e) => e.stopPropagation()}
+                                className={`w-full max-w-lg max-h-[85dvh] flex flex-col rounded-t-2xl bg-overlay shadow-2xl ring-1 ring-text/[0.06] px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] ${className ?? ""}`}
+                            >
+                                {/* drag handle */}
+                                <div className="flex justify-center py-2 shrink-0 cursor-grab active:cursor-grabbing" aria-hidden>
+                                    <span className="h-1.5 w-10 rounded-full bg-text/20" />
+                                </div>
+                                <div className="flex-grow overflow-y-auto min-h-0">
+                                    {children}
+                                </div>
+                                {actions && (
+                                    <div className="shrink-0 mt-5 gap-3 flex flex-wrap justify-end">
+                                        {actions}
+                                    </div>
+                                )}
+                            </motion.div>
+                            :
                         position == "center"
                             ?
                             // center modal

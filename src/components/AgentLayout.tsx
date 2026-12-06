@@ -1,10 +1,12 @@
-import { ReactNode } from "react"
+import { ReactNode, useState } from "react"
 import { NavLink, useNavigate } from "react-router"
 import { ReceiptIcon, SignOutIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import Logo from "./Logo"
 import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
+import AccountSheet from "./AccountSheet"
+import Avatar from "./Avatar"
 import { useAuthStore } from "../store/auth"
 import { agentApi, agentKeys } from "../api/agent"
 
@@ -24,6 +26,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
     const logout = useAuthStore(s => s.logout)
     const me = useQuery({ queryKey: agentKeys.me, queryFn: agentApi.me, staleTime: 5 * 60_000 })
 
+    const [sheet, setSheet] = useState(false)
     const signOut = () => {
         logout()
         navigate("/auth/login", { replace: true })
@@ -55,15 +58,26 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
                         <p className="text-xs text-text/45 truncate">{me.data?.name ? `Signed in as ${me.data.name}` : "Agent"}</p>
                     </div>
                     <nav className="hidden md:flex items-center gap-1">{TABS.map(t => tab(t, false))}</nav>
-                    <ThemeToggle />
+                    {/* Phones: theme and sign-out live in the account sheet. */}
+                    <span className="hidden sm:contents"><ThemeToggle /></span>
                     <NotificationBell />
-                    <button type="button" onClick={signOut} className="h-10 w-10 flex items-center justify-center rounded-lg text-text/60 hover:bg-text/[0.05]" aria-label="Sign out">
+                    <button type="button" onClick={signOut} className="hidden sm:flex h-10 w-10 items-center justify-center rounded-lg text-text/60 hover:bg-text/[0.05]" aria-label="Sign out">
                         <SignOutIcon size={20} />
+                    </button>
+                    <button type="button" onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden rounded-full active:opacity-80">
+                        <Avatar />
                     </button>
                 </div>
             </header>
 
             <main className="max-w-5xl mx-auto px-4 py-6 pb-28 md:pb-10">{children}</main>
+
+            <AccountSheet
+                open={sheet}
+                onClose={() => setSheet(false)}
+                onSignOut={signOut}
+                links={[{ to: "/agent/account", label: "Account", icon: <UserCircleIcon size={18} /> }]}
+            />
 
             <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-paper border-t border-text/5 flex pb-[env(safe-area-inset-bottom)]">
                 {TABS.map(t => tab(t, true))}
