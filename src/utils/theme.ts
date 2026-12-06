@@ -1,3 +1,5 @@
+import { create } from "zustand"
+
 /**
  * Light/dark theme. index.css keys everything off <html data-theme>, and
  * falls back to the system setting when the attribute is absent.
@@ -6,15 +8,6 @@
 export type Theme = "light" | "dark"
 
 const KEY = "nonyfi.theme"
-
-export const savedTheme = (): Theme | null => {
-    try {
-        const t = localStorage.getItem(KEY)
-        return t === "light" || t === "dark" ? t : null
-    } catch {
-        return null
-    }
-}
 
 /** The theme on screen now: the saved choice, else the system's. */
 export const currentTheme = (): Theme => {
@@ -26,4 +19,11 @@ export const currentTheme = (): Theme => {
 export const applyTheme = (t: Theme) => {
     document.documentElement.setAttribute("data-theme", t)
     try { localStorage.setItem(KEY, t) } catch { /* private mode: still applies for this visit */ }
+    useTheme.setState({ theme: t })
 }
+
+/** Shared so the header toggle and the profile page stay in step. */
+export const useTheme = create<{ theme: Theme; setTheme: (t: Theme) => void }>(() => ({
+    theme: currentTheme(),
+    setTheme: applyTheme,
+}))
