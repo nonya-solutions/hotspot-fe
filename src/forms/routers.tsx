@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
+import { MapTrifoldIcon } from "@phosphor-icons/react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
 import LocationPicker from "../components/map/LocationPicker"
+import PlaceSearch from "../components/map/PlaceSearch"
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -40,8 +42,10 @@ const empty: Required<RouterUpdate> = {
 
 const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: RouterFormModalProps) => {
     const [form, setForm] = useState<Required<RouterUpdate>>(empty)
+    const [showMap, setShowMap] = useState(false)
 
     useEffect(() => {
+        if (open) setShowMap(false)
         if (open && initialValue) {
             setForm({
                 name: initialValue.name,
@@ -89,22 +93,53 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
 
                 <TextField label="Name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Kansanga Branch" />
 
-                <TextField label="Location" value={form.location} onChange={v => update("location", v)} placeholder="e.g. Plot 12, Ggaba Road" />
-
-                <div>
-                    <label className={labelClass}>Pin on the map</label>
-                    {/* Only mounted while open: Leaflet needs a visible, sized box. */}
-                    {open && (
-                        <LocationPicker
-                            value={form.latitude != null && form.longitude != null ? { lat: form.latitude, lng: form.longitude } : null}
-                            onChange={p => setForm(prev => ({
-                                ...prev,
-                                latitude: p?.lat ?? null,
-                                longitude: p?.lng ?? null,
-                                clearCoordinates: p === null,
-                            }))}
-                        />
-                    )}
+                <div className="flex flex-col gap-2">
+                    <label className={labelClass + " !mb-0"}>Location</label>
+                    <PlaceSearch
+                        value={form.location}
+                        placeholder="Search a place, e.g. Kisasi"
+                        // Typed by hand: the old pin no longer matches; the
+                        // server pins the closest match when you save.
+                        onType={v => setForm(prev => ({ ...prev, location: v, latitude: null, longitude: null, clearCoordinates: false }))}
+                        onPick={p => setForm(prev => ({
+                            ...prev,
+                            location: p.detail ? `${p.label}, ${p.detail.split(", ")[0]}` : p.label,
+                            latitude: p.lat,
+                            longitude: p.lng,
+                            clearCoordinates: false,
+                        }))}
+                    />
+                    {(() => {
+                        const pinned = form.latitude != null && form.longitude != null
+                        return (
+                            <>
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                    <span className="text-text/50">
+                                        {pinned
+                                            ? "Placed on the map."
+                                            : form.location.trim()
+                                                ? "We'll place it at the closest match when you save."
+                                                : "Pick a suggestion to place it on the map."}
+                                    </span>
+                                    <button type="button" onClick={() => setShowMap(m => !m)} className="flex items-center gap-1.5 text-primary hover:underline">
+                                        <MapTrifoldIcon size={14} /> {showMap ? "Hide map" : pinned ? "Adjust on map" : "Place on map"}
+                                    </button>
+                                </div>
+                                {/* Leaflet needs a visible, sized box: mounted only when shown. */}
+                                {open && showMap && (
+                                    <LocationPicker
+                                        value={pinned ? { lat: form.latitude!, lng: form.longitude! } : null}
+                                        onChange={p => setForm(prev => ({
+                                            ...prev,
+                                            latitude: p?.lat ?? null,
+                                            longitude: p?.lng ?? null,
+                                            clearCoordinates: p === null,
+                                        }))}
+                                    />
+                                )}
+                            </>
+                        )
+                    })()}
                 </div>
 
                 <div>
