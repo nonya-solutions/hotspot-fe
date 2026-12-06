@@ -187,7 +187,7 @@ const NotificationBell = () => {
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -6 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 top-11 z-50 w-[min(92vw,380px)] rounded-xl bg-paper shadow-xl ring-1 ring-text/10 overflow-hidden"
+                        className="fixed inset-x-3 top-[max(8vh,3rem)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 z-50 sm:w-[380px] rounded-xl bg-paper shadow-xl ring-1 ring-text/10 overflow-hidden"
                     >
                         <div className="flex items-center justify-between px-4 h-12">
                             <span className="text-sm font-semibold">Notifications</span>

@@ -25,6 +25,7 @@ interface SearchResultItem {
     code: string
     paymentMethod: string
     customerName: string
+    phone?: string
     packageLabel: string
     relativeTime: string
     loggedIn: boolean
@@ -87,18 +88,18 @@ const SupportHub = () => {
     const filteredResults = useMemo(() => {
         if (!query) return results
         const q = query.toLowerCase()
-        return results.filter(
-            r => r.code.includes(q) || r.customerName.toLowerCase().includes(q)
+        return results.filter(r =>
+            [r.code, r.customerName, r.phone].some(f => (f ?? "").toLowerCase().includes(q))
         )
     }, [query, results])
 
     const urgentAlerts = alerts.filter(a => a.hoursSincePurchase > 24).length
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex items-start justify-between">
-                <h3 className="text-lg font-bold">Support Intelligence Hub</h3>
-                <p className="text-sm text-text/40 mt-1">Monitor and manage customer support operations</p>
+        <div className="flex flex-col gap-5 sm:gap-6">
+            <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+                <h3 className="text-xl font-bold">Support Intelligence Hub</h3>
+                <p className="text-sm text-text/50">Monitor and manage customer support operations</p>
             </div>
 
             {loading && !stats ? <SkeletonStats /> : <div className="flex flex-wrap gap-3">
@@ -129,10 +130,10 @@ const SupportHub = () => {
             </div>}
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div className="rounded-xl p-5 flex flex-col gap-4 bg-pale">
+                <div className="rounded-xl p-4 sm:p-5 flex flex-col gap-4 bg-pale">
                     <div>
-                        <h3 className="text-lg font-semibold">Search</h3>
-                        <p className="text-sm text-text/40">Find recent history first for faster resolution.</p>
+                        <h3 className="text-base sm:text-lg font-semibold">Search</h3>
+                        <p className="text-sm text-text/50">Find recent history first for faster resolution.</p>
                     </div>
 
                     <div className="bg-field rounded-lg h-12 flex items-center px-4 gap-2 focus-within:ring-2 focus-within:ring-primary/30">
@@ -156,21 +157,21 @@ const SupportHub = () => {
                             <button
                                 type="button"
                                 key={item.id}
-                                className="flex items-center justify-between py-3 text-left hover:bg-text/[0.04] -mx-1 px-1 rounded-lg"
+                                className="flex items-start justify-between gap-3 py-3 text-left hover:bg-text/[0.04] -mx-1 px-1 rounded-lg"
                             >
-                                <div className="flex flex-col gap-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className="text-sm font-medium">{item.code}</span>
+                                <div className="flex flex-col gap-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="text-sm font-medium font-mono break-all">{item.code}</span>
                                         <span className="text-[11px] px-2 py-0.5 rounded-lg bg-text/10 text-text/60">
                                             {channelLabel(item.paymentMethod)}
                                         </span>
                                     </div>
-                                    <div className="text-sm text-text/60">{item.customerName}</div>
+                                    {item.customerName && <div className="text-sm text-text/70 truncate">{item.customerName}</div>}
                                     <div className="text-xs text-text/40">
                                         {item.packageLabel} · {item.relativeTime}
                                     </div>
                                 </div>
-                                <span className={item.loggedIn ? "text-primary text-sm" : "text-text/40 text-sm"}>
+                                <span className={`shrink-0 text-xs px-2 py-1 rounded-lg whitespace-nowrap ${item.loggedIn ? "bg-primary/10 text-primary" : "bg-text/[0.06] text-text/50"}`}>
                                     {item.loggedIn ? "Logged in" : "Not logged in"}
                                 </span>
                             </button>
@@ -181,22 +182,22 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="rounded-xl p-5 flex flex-col gap-4 bg-pale">
-                    <div className="flex items-center justify-between">
+                <div className="rounded-xl p-4 sm:p-5 flex flex-col gap-4 bg-pale">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <span className="text-danger">⚠</span>
-                            <h3 className="text-lg font-semibold">Paid, Never Connected</h3>
+                            <h3 className="text-base sm:text-lg font-semibold">Paid, Never Connected</h3>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-text/10 text-text/60">
                                 {alerts.length} total
                             </span>
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-danger/10 text-danger">
-                                {urgentAlerts}&gt;24h
+                                {urgentAlerts} &gt;24h
                             </span>
                         </div>
                     </div>
-                    <p className="text-sm text-text/40 -mt-3">
+                    <p className="text-sm text-text/50 -mt-2">
                         System vouchers purchased but never used. Click a row for details.
                     </p>
 
@@ -208,15 +209,19 @@ const SupportHub = () => {
                                 <button
                                     type="button"
                                     key={item.id}
-                                    className="flex items-center justify-between p-4 rounded-lg bg-danger/5 hover:bg-danger/10 text-left"
+                                    className="flex items-start p-3 sm:p-4 rounded-lg bg-danger/5 hover:bg-danger/10 text-left"
                                 >
-                                    <div className="flex items-start gap-3">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
                                         <WifiSlash size={16} className="text-danger mt-1 shrink-0" />
-                                        <div className="flex flex-col gap-1">
-                                            <div className="text-sm font-medium">
-                                                {item.name} <span className="text-text/40 font-normal">{item.phone}</span>
+                                        <div className="flex flex-col gap-1 min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                                                <span className="text-sm font-medium">
+                                                    {item.name || item.phone || "Unknown customer"}
+                                                    {item.name && item.phone && <span className="text-text/50 font-normal"> · {item.phone}</span>}
+                                                </span>
+                                                <span className="text-xs text-text/50 font-mono">{item.code}</span>
                                             </div>
-                                            <div className="flex items-center gap-2 text-xs text-text/50">
+                                            <div className="flex flex-wrap items-center gap-2 text-xs text-text/50">
                                                 <span>{item.packageLabel}</span>
                                                 <span>·</span>
                                                 <span className="px-2 py-0.5 rounded-lg bg-text/10">{channelLabel(item.paymentMethod)}</span>
@@ -226,7 +231,6 @@ const SupportHub = () => {
                                             </div>
                                         </div>
                                     </div>
-                                    <span className="text-xs text-text/40 shrink-0">{item.code}</span>
                                 </button>
                             )
                         })}
@@ -238,7 +242,7 @@ const SupportHub = () => {
             </div>
 
             <div className="rounded-xl flex flex-col md:flex-row overflow-hidden bg-pale">
-                <div className="flex-1 p-5">
+                <div className="flex-1 min-w-0 p-4 sm:p-5">
                     <div className="flex items-center gap-2 mb-1">
                         <Clock size={16} className="text-text/60" />
                         <h3 className="font-semibold">Avg. Time to First Login</h3>
@@ -247,8 +251,8 @@ const SupportHub = () => {
 
                     <div className="text-danger">
                         {loading && !overview ? <SkeletonChart height={240} /> : (
-                            <ResponsiveContainer width="100%" height={240}>
-                                <AreaChart data={loginSeries}>
+                            <ResponsiveContainer width="100%" height={220}>
+                                <AreaChart data={loginSeries} margin={{ left: -16, right: 8, top: 8 }}>
                                     <defs>
                                         <linearGradient id="dangerFill" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
@@ -284,9 +288,9 @@ const SupportHub = () => {
                     </div>
                 </div>
 
-                <div className="md:w-48 bg-text/[0.03] border-t border-text/10 md:border-t-0 md:border-l p-5 flex flex-col justify-center gap-1">
+                <div className="md:w-48 bg-text/[0.03] border-t border-text/10 md:border-t-0 md:border-l px-4 py-3 sm:p-5 flex flex-row items-baseline justify-between md:flex-col md:items-start md:justify-center gap-1">
                     <span className="text-xs text-text/40">30-day average</span>
-                    <span className="text-3xl font-semibold">{stats?.avgLoginTimeLabel ?? "--"}</span>
+                    <span className="text-2xl md:text-3xl font-semibold">{stats?.avgLoginTimeLabel ?? "--"}</span>
                 </div>
             </div>
         </div>
