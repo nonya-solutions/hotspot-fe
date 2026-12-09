@@ -1,4 +1,6 @@
 import { useMemo } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { loadBusiness } from "../utils/receipt"
 import { PDFDownloadLink, PDFViewer, pdf } from "@react-pdf/renderer"
 import { DownloadSimple } from "@phosphor-icons/react"
 import Modal from "./Modal"
@@ -23,7 +25,10 @@ const fileNameFor = (meta: VoucherPdfMeta) => {
 }
 
 export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: VoucherPreviewModalProps) {
-    const doc = useMemo(() => <VoucherPdfDocument vouchers={vouchers} meta={meta} />, [vouchers, meta])
+    // The business name tells customers which WiFi to join.
+    const business = useQuery({ queryKey: ["settings", "business-name"], queryFn: loadBusiness, staleTime: 10 * 60_000 }).data
+    const full = useMemo(() => ({ ...meta, business: meta.business ?? business ?? "" }), [meta, business])
+    const doc = useMemo(() => <VoucherPdfDocument vouchers={vouchers} meta={full} />, [vouchers, full])
     const fileName = useMemo(() => fileNameFor(meta), [meta])
 
     return (
@@ -70,6 +75,7 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
  * success) instead of via PDFDownloadLink.
  */
 export async function voucherPdfBlobUrl(vouchers: Voucher[], meta: VoucherPdfMeta) {
-    const blob = await pdf(<VoucherPdfDocument vouchers={vouchers} meta={meta} />).toBlob()
+    const business = meta.business ?? await loadBusiness()
+    const blob = await pdf(<VoucherPdfDocument vouchers={vouchers} meta={{ ...meta, business }} />).toBlob()
     return URL.createObjectURL(blob)
 }

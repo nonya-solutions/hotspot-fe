@@ -38,6 +38,8 @@ export interface Voucher extends Base {
     expiresOn: string
     packagePrice?: string
     packageDuration?: string
+    /** Data allowance, e.g. "1GB" (blank = unlimited). */
+    packageData?: string
     useCase: string
     note: string
     format: string

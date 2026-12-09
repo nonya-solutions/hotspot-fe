@@ -23,7 +23,7 @@ const esc = (v: unknown) =>
     String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string))
 
 let businessName: string | null = null
-const loadBusiness = async () => {
+export const loadBusiness = async () => {
     if (businessName !== null) return businessName
     try {
         const res = await Get<{ settings: Record<string, string> }>("settings")
