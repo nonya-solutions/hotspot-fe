@@ -59,7 +59,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
         <div className="w-full h-dvh flex overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
             {/* sidebar with the logo on top (md+) */}
             <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
-                <div className="h-16 md:h-[8vh] md:min-h-14 flex items-center px-5 shrink-0">
+                <div className="h-[4.5rem] md:h-[9vh] md:min-h-16 flex items-center px-5 shrink-0">
                     <Logo size={22} />
                 </div>
                 <div className="flex-1 min-h-0 overflow-auto">
@@ -68,7 +68,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
             </aside>
 
             <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
-                <header className="h-16 md:h-[8vh] md:min-h-14 flex w-full shrink-0 items-center">
+                <header className="h-[4.5rem] md:h-[9vh] md:min-h-16 flex w-full shrink-0 items-center">
                     <div className="md:hidden h-full flex items-center gap-1.5 pl-3 pr-1 shrink-0">
                         <button className="-ml-2 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 active:bg-text/[0.06]" onClick={() => setMenu(true)} aria-label="Open menu">
                             <ListIcon size={22} weight="bold" />
