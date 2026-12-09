@@ -3,11 +3,14 @@ import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/r
 import { AnimatePresence, motion } from "framer-motion"
 import { useNavigate } from "react-router"
 import { toast } from "react-toastify"
-import { BellIcon, CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon } from "@phosphor-icons/react"
+import { createPortal } from "react-dom"
+import { BellIcon, CheckCircleIcon, InfoIcon, WarningIcon, XCircleIcon, XIcon } from "@phosphor-icons/react"
 import { Get, Post } from "../api/index"
 import { onLive, useLiveStatus } from "../live/stream"
 import { alreadyShown } from "../utils/notify"
 import { SkeletonList } from "./Skeleton"
+import { useIsNarrow } from "../hooks/narrow"
+import { useBackToClose } from "../hooks/backClose"
 
 /**
  * Header bell: unread badge, a paged list of notifications, and a toast
@@ -64,6 +67,9 @@ const NotificationBell = () => {
     const qc = useQueryClient()
     const navigate = useNavigate()
     const live = useLiveStatus()
+    const narrow = useIsNarrow()
+    const close = () => setOpen(false)
+    useBackToClose(open, close)
 
     const q = useInfiniteQuery({
         queryKey: KEY,
@@ -134,12 +140,20 @@ const NotificationBell = () => {
     // Close on outside click / Escape.
     useEffect(() => {
         if (!open) return
+        if (narrow) {
+            // Full screen on phones: keep the page behind from scrolling.
+            const prev = document.body.style.overflow
+            document.body.style.overflow = "hidden"
+            const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
+            document.addEventListener("keydown", onKey)
+            return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey) }
+        }
         const onDown = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
         const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false) }
         document.addEventListener("mousedown", onDown)
         document.addEventListener("keydown", onKey)
         return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey) }
-    }, [open])
+    }, [open, narrow])
 
     const markRead = async (ids: number[] | "all") => {
         const now = new Date().toISOString()
@@ -163,6 +177,61 @@ const NotificationBell = () => {
         if (n.link) navigate(n.link)
     }
 
+    const panel = (
+        <>
+            <div className={`flex items-center justify-between gap-2 px-4 shrink-0 ${narrow ? "h-16" : "h-12"}`}>
+                <span className={narrow ? "text-lg font-semibold" : "text-sm font-semibold"}>Notifications</span>
+                <span className="flex items-center gap-1">
+                    {unread > 0 && (
+                        <button onClick={() => markRead("all")} className={`text-primary hover:underline ${narrow ? "h-11 px-2 text-sm" : "text-xs"}`}>
+                            Mark all as read
+                        </button>
+                    )}
+                    {narrow && (
+                        <button onClick={close} aria-label="Close notifications" className="-mr-2 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 active:bg-text/[0.08]">
+                            <XIcon size={20} />
+                        </button>
+                    )}
+                </span>
+            </div>
+            <div className={narrow ? "flex-1 min-h-0 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]" : "max-h-[60vh] overflow-y-auto"}>
+                {q.isLoading && <SkeletonList rows={4} className="px-4 py-4" />}
+                {!q.isLoading && items.length === 0 && (
+                    <div className="px-4 py-10 flex flex-col items-center gap-2 text-text/40">
+                        <BellIcon size={28} />
+                        <p className="text-sm">You're all caught up</p>
+                    </div>
+                )}
+                {items.map(n => (
+                    <button
+                        key={n.id}
+                        onClick={() => openItem(n)}
+                        className={`w-full text-left flex gap-3 px-4 py-3 hover:bg-pale transition ${n.readAt ? "" : "bg-primary/[0.04]"}`}
+                    >
+                        <KindIcon kind={n.kind} />
+                        <span className="flex-1 min-w-0">
+                            <span className="flex items-center gap-2">
+                                <span className={`text-sm truncate ${n.readAt ? "text-text/70" : "font-medium"}`}>{n.title}</span>
+                                {!n.readAt && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
+                            </span>
+                            {n.body && <span className="block text-xs text-text/50 mt-0.5 line-clamp-2">{n.body}</span>}
+                            <span className="block text-[11px] text-text/35 mt-1">{ago(n.createdAt)}</span>
+                        </span>
+                    </button>
+                ))}
+                {q.hasNextPage && (
+                    <button
+                        onClick={() => q.fetchNextPage()}
+                        disabled={q.isFetchingNextPage}
+                        className="w-full h-11 text-xs text-text/60 hover:bg-pale disabled:opacity-50"
+                    >
+                        {q.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </button>
+                )}
+            </div>
+        </>
+    )
+
     return (
         <div className="relative" ref={box}>
             <button
@@ -173,68 +242,49 @@ const NotificationBell = () => {
             >
                 <BellIcon size={18} weight={unread ? "fill" : "regular"} />
                 {unread > 0 && (
-                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-paper text-[10px] font-semibold flex items-center justify-center tabular-nums">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-paper text-[10px] font-semibold flex items-center justify-center tabular-nums">
                         {unread > 99 ? "99+" : unread}
                     </span>
                 )}
                 {live === "retrying" && <span className="absolute bottom-0.5 right-0.5 h-1.5 w-1.5 rounded-full bg-orange-400" />}
             </button>
 
-            <AnimatePresence>
-                {open && (
-                    <motion.div
-                        initial={{ opacity: 0, y: -6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -6 }}
-                        transition={{ duration: 0.15 }}
-                        className="fixed inset-x-3 top-[max(8vh,3rem)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 z-50 sm:w-[380px] rounded-xl bg-paper shadow-xl ring-1 ring-text/10 overflow-hidden"
-                    >
-                        <div className="flex items-center justify-between px-4 h-12">
-                            <span className="text-sm font-semibold">Notifications</span>
-                            {unread > 0 && (
-                                <button onClick={() => markRead("all")} className="text-xs text-primary hover:underline">
-                                    Mark all as read
-                                </button>
-                            )}
-                        </div>
-                        <div className="max-h-[60vh] overflow-y-auto">
-                            {q.isLoading && <SkeletonList rows={4} className="px-4 py-4" />}
-                            {!q.isLoading && items.length === 0 && (
-                                <div className="px-4 py-10 flex flex-col items-center gap-2 text-text/40">
-                                    <BellIcon size={28} />
-                                    <p className="text-sm">You're all caught up</p>
-                                </div>
-                            )}
-                            {items.map(n => (
-                                <button
-                                    key={n.id}
-                                    onClick={() => openItem(n)}
-                                    className={`w-full text-left flex gap-3 px-4 py-3 hover:bg-pale transition ${n.readAt ? "" : "bg-primary/[0.04]"}`}
-                                >
-                                    <KindIcon kind={n.kind} />
-                                    <span className="flex-1 min-w-0">
-                                        <span className="flex items-center gap-2">
-                                            <span className={`text-sm truncate ${n.readAt ? "text-text/70" : "font-medium"}`}>{n.title}</span>
-                                            {!n.readAt && <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />}
-                                        </span>
-                                        {n.body && <span className="block text-xs text-text/50 mt-0.5 line-clamp-2">{n.body}</span>}
-                                        <span className="block text-[11px] text-text/35 mt-1">{ago(n.createdAt)}</span>
-                                    </span>
-                                </button>
-                            ))}
-                            {q.hasNextPage && (
-                                <button
-                                    onClick={() => q.fetchNextPage()}
-                                    disabled={q.isFetchingNextPage}
-                                    className="w-full h-11 text-xs text-text/60 hover:bg-pale disabled:opacity-50"
-                                >
-                                    {q.isFetchingNextPage ? "Loading…" : "Load more"}
-                                </button>
-                            )}
-                        </div>
-                    </motion.div>
+            {narrow
+                ? typeof document !== "undefined" && createPortal(
+                    <AnimatePresence>
+                        {open && (
+                            <motion.div
+                                key="notifications-sheet"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-label="Notifications"
+                                initial={{ y: "100%" }}
+                                animate={{ y: 0 }}
+                                exit={{ y: "100%" }}
+                                transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                                className="fixed inset-0 z-[60] flex flex-col bg-paper pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
+                            >
+                                {panel}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>,
+                    document.body,
+                )
+                : (
+                    <AnimatePresence>
+                        {open && (
+                            <motion.div
+                                initial={{ opacity: 0, y: -6 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.15 }}
+                                className="absolute right-0 top-11 z-50 w-[380px] rounded-xl bg-paper shadow-xl ring-1 ring-text/10 overflow-hidden"
+                            >
+                                {panel}
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 )}
-            </AnimatePresence>
         </div>
     )
 }

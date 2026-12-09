@@ -16,8 +16,16 @@ export const currentTheme = (): Theme => {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
+/** Phone status bar / app bars: the page's own background, not the brand colour. */
+export const THEME_BAR = { light: "#ffffff", dark: "#111318" } as const
+
+export const syncThemeBar = (t: Theme = currentTheme()) => {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BAR[t])
+}
+
 export const applyTheme = (t: Theme) => {
     document.documentElement.setAttribute("data-theme", t)
+    syncThemeBar(t)
     try { localStorage.setItem(KEY, t) } catch { /* private mode: still applies for this visit */ }
     useTheme.setState({ theme: t })
 }
@@ -27,3 +35,13 @@ export const useTheme = create<{ theme: Theme; setTheme: (t: Theme) => void }>((
     theme: currentTheme(),
     setTheme: applyTheme,
 }))
+
+// No saved choice: follow the system as it switches between light and dark.
+if (typeof window !== "undefined") {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+        if (document.documentElement.getAttribute("data-theme")) return
+        const t = currentTheme()
+        syncThemeBar(t)
+        useTheme.setState({ theme: t })
+    })
+}

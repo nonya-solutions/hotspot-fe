@@ -2,6 +2,8 @@
 import './pwa/install'
 // Then: new app versions (and picking up the screen after an update).
 import './pwa/update'
+// Phones: submitting puts the keyboard away.
+import './pwa/keyboard'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

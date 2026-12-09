@@ -1,9 +1,10 @@
 import { CalendarIcon, XIcon } from "@phosphor-icons/react"
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { DayPicker, type DateRange } from "react-day-picker"
 import "react-day-picker/style.css"
 import Modal from "./Modal"
+import { useIsNarrow } from "../hooks/narrow"
 
 /**
  * Date-range picker: calendar from react-day-picker (keyboard support,
@@ -62,18 +63,6 @@ const PRESETS: { label: string; range: () => [Date, Date] }[] = [
         },
     },
 ]
-
-const useIsNarrow = () => {
-    const query = "(max-width: 640px)"
-    const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches)
-    useEffect(() => {
-        const mq = window.matchMedia(query)
-        const on = () => setNarrow(mq.matches)
-        mq.addEventListener("change", on)
-        return () => mq.removeEventListener("change", on)
-    }, [])
-    return narrow
-}
 
 /**
  * Picks are a draft until Apply: only Apply writes the range to the page

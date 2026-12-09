@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { SkeletonForm } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
@@ -23,8 +23,18 @@ const Policy = () => {
     const { data, isLoading } = useQuery({ queryKey: platformKeys.policy, queryFn: platformApi.policy })
     const [draft, setDraft] = useState<Record<string, string>>({})
 
+    // Fresh values from the server replace the draft, except fields being
+    // edited (a switch saving on its own must not wipe them).
+    const seen = useRef<Record<string, string> | null>(null)
     useEffect(() => {
-        if (data) setDraft(data.values)
+        if (!data) return
+        const prev = seen.current
+        seen.current = data.values
+        setDraft(d => {
+            const out = { ...data.values }
+            if (prev) for (const [k, v] of Object.entries(d)) if ((prev[k] ?? "") !== v) out[k] = v
+            return out
+        })
     }, [data])
 
     const changed = useMemo(() => {
@@ -40,6 +50,23 @@ const Policy = () => {
             qc.invalidateQueries({ queryKey: ["platform"] })
         },
         onError: (e: Error) => notifyError(e.message),
+    })
+
+    // On/off settings take effect the moment they are switched: a switch
+    // that only "looks" off until Save is easy to leave unsaved.
+    const toggle = useMutation({
+        mutationFn: ({ key, value }: { key: string; value: string }) => platformApi.savePolicy({ [key]: value }),
+        onMutate: ({ key, value }) => setDraft(d => ({ ...d, [key]: value })),
+        onSuccess: (_, { key, value }) => {
+            const label = data?.catalogue.find(d => d.key === key)?.label ?? "Setting"
+            notifySuccess(`${label}: ${value === "true" ? "on" : "off"}`)
+            qc.setQueryData<typeof data>(platformKeys.policy, old => old && { ...old, values: { ...old.values, [key]: value } })
+            qc.invalidateQueries({ queryKey: ["platform"] })
+        },
+        onError: (e: Error, { key }) => {
+            setDraft(d => ({ ...d, [key]: data?.values[key] ?? "" }))
+            notifyError(e.message)
+        },
     })
 
 
@@ -91,7 +118,12 @@ const Policy = () => {
                                     </p>
                                     <p className="text-xs text-text/50 max-w-md">{def.description}</p>
                                 </div>
-                                <PolicyInput def={def} value={draft[def.key] ?? ""} onChange={v => setDraft(d => ({ ...d, [def.key]: v }))} />
+                                <PolicyInput
+                                    def={def}
+                                    value={draft[def.key] ?? ""}
+                                    disabled={def.type === "boolean" && toggle.isPending && toggle.variables?.key === def.key}
+                                    onChange={v => def.type === "boolean" ? toggle.mutate({ key: def.key, value: v }) : setDraft(d => ({ ...d, [def.key]: v }))}
+                                />
                             </div>
                         ))}
                     </div>

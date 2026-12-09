@@ -1,5 +1,6 @@
 import Switch from "./Switch"
 import BandsEditor from "./BandsEditor"
+import DateField from "./DateField"
 import type { PolicyDefinition } from "../api/platform"
 import { getCurrency } from "../utils/currency"
 
@@ -23,10 +24,14 @@ const PolicyInput = ({
         return <Switch checked={value === "true"} onChange={v => onChange(String(v))} disabled={disabled} aria-label={def.label} />
     }
 
-    if (def.type === "text" || def.type === "email" || def.type === "phone" || def.type === "date") {
+    if (def.type === "date") {
+        return <DateField value={value} onChange={onChange} disabled={disabled} placeholder={def.default || "Choose a date"} />
+    }
+
+    if (def.type === "text" || def.type === "email" || def.type === "phone") {
         return (
             <input
-                type={def.type === "date" ? "date" : def.type === "email" ? "email" : def.type === "phone" ? "tel" : "text"}
+                type={def.type === "email" ? "email" : def.type === "phone" ? "tel" : "text"}
                 className="bg-field rounded-lg h-11 w-full sm:w-72 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-50"
                 value={value}
                 disabled={disabled}

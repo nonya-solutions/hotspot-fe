@@ -28,7 +28,7 @@ const Layout = ({ children }: Props) => {
         <div className="w-full h-dvh flex overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
             {/* sidebar — one continuous column with the logo on top (md+) */}
             <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
-                <div className="h-14 md:h-[8vh] md:min-h-14 flex items-center px-5 shrink-0">
+                <div className="h-16 md:h-[8vh] md:min-h-14 flex items-center px-5 shrink-0">
                     <Logo size={22} />
                 </div>
                 <div className="flex-1 min-h-0 overflow-auto">
@@ -38,7 +38,7 @@ const Layout = ({ children }: Props) => {
 
             <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
             {/* header */}
-            <div className="h-14 md:h-[8vh] md:min-h-14 flex w-full shrink-0">
+            <div className="h-16 md:h-[8vh] md:min-h-14 flex w-full shrink-0">
                 <Header onMenuClick={() => setSidebarOpen(o => !o)} />
             </div>
 

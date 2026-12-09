@@ -24,6 +24,7 @@ import {
 } from "@phosphor-icons/react"
 import Logo, { LogoMark } from "../components/Logo"
 import { useAuthStore } from "../store/auth"
+import { useBackToClose } from "../hooks/backClose"
 import { useContact } from "../api/platform"
 import { bandRange } from "../utils/fees"
 import { getCurrency } from "../utils/currency"
@@ -359,6 +360,7 @@ const ShotCard = ({ shot, onOpen }: { shot: Shot; onOpen: () => void }) => {
 }
 
 const Lightbox = ({ shot, onClose, onStep }: { shot: Shot; onClose: () => void; onStep: (d: 1 | -1) => void }) => {
+    useBackToClose(true, onClose)
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose()

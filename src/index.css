@@ -81,6 +81,12 @@
     color-scheme: dark;
 }
 
+/* The page colour fills the phone's notch / home-bar areas and overscroll. */
+html,
+body {
+  background-color: var(--color-paper);
+}
+
 /* ---------- Chart palette ----------
    Eight hues around the teal primary: cool neighbours (emerald, cyan,
    indigo, violet) and warm accents (orange, pink, amber) for contrast.
@@ -535,23 +541,21 @@ textarea::placeholder {
   textarea {
     touch-action: manipulation; /* no double-tap zoom delay */
   }
-  button:is(.h-8, .h-9, .h-10),
+  button:not([role="switch"]):is(.h-8, .h-9, .h-10),
   a:is(.h-8, .h-9, .h-10),
   [role="button"]:is(.h-8, .h-9, .h-10),
   input:is(.h-8, .h-9, .h-10),
   select:is(.h-8, .h-9, .h-10) {
     height: 2.75rem;
   }
-  button:is(.w-8, .w-9, .w-10),
+  button:not([role="switch"]):is(.w-8, .w-9, .w-10),
   a:is(.w-8, .w-9, .w-10),
   [role="button"]:is(.w-8, .w-9, .w-10) {
     width: 2.75rem;
   }
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea {
-    font-size: max(16px, 1em);
-  }
+  /* Field text and placeholders stay the size of the text around them.
+     (iOS zooms into fields under 16px; index.html turns that zoom off
+     instead, pinch-zoom still works.) */
   /* Text links and bare icon buttons ("Mark all as read", copy icons):
      an invisible, larger tap area around them, without moving anything. */
   button:not([class*="h-"]):not([class*="p-"]):not([class*="py-"]):not([class*="w-full"]) {

@@ -2,6 +2,7 @@ import { XIcon } from "@phosphor-icons/react"
 import { AnimatePresence, motion } from "framer-motion"
 import { HTMLAttributes, ReactNode, useRef } from "react"
 import { createPortal } from "react-dom"
+import { useBackToClose } from "../hooks/backClose"
 
 export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
     open?: boolean
@@ -13,6 +14,7 @@ export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
 const Modal = ({ position = "center", onClose, children, className, open, actions }: ModalProps) => {
 
     const overlayRef = useRef(null)
+    useBackToClose(open, onClose)
     // const { mode } = useThemeStore()
 
     // const handleClose = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {

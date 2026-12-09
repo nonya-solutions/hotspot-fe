@@ -6,7 +6,7 @@
     <link rel="alternate icon" type="image/png" href="/icons/favicon-64.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1e8c78" />
+    <meta name="theme-color" content="#ffffff" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -38,7 +38,9 @@
     <link rel="dns-prefetch" href="https://nfi-api.bvrdesign.africa" />
     <title>NonyFi - Sell WiFi. Get paid. Stay in control.</title>
     <!-- Apply the saved light/dark choice before first paint (see src/utils/theme.ts) -->
-    <script>try{var t=localStorage.getItem("nonyfi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <script>try{var t=localStorage.getItem("nonyfi.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;document.querySelector('meta[name="theme-color"]').setAttribute("content",d?"#111318":"#ffffff")}catch(e){}</script>
+    <!-- iPhone: no zoom-in when a field is tapped (pinch zoom still works), so fields can use the same text size as the page -->
+    <script>if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var v=document.querySelector('meta[name="viewport"]');v&&v.setAttribute("content",v.getAttribute("content")+", maximum-scale=1")}</script>
   </head>
   <body>
     <div id="root"></div>

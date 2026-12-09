@@ -1,6 +1,7 @@
 import { useEffect } from "react"
 import { createPortal } from "react-dom"
 import { LockSimpleIcon, XIcon } from "@phosphor-icons/react"
+import { useBackToClose } from "../hooks/backClose"
 
 /**
  * A payment provider's hosted page in a full-screen window with macOS-style
@@ -10,6 +11,7 @@ import { LockSimpleIcon, XIcon } from "@phosphor-icons/react"
  * status line keeps the payer informed while the page is up.
  */
 const CheckoutWindow = ({ url, open, onClose, status }: { url: string; open: boolean; onClose: () => void; status?: string }) => {
+    useBackToClose(open, onClose)
     useEffect(() => {
         if (!open) return
         const prev = document.body.style.overflow
