@@ -11,6 +11,7 @@ import {
     WifiHighIcon,
     NetworkIcon, ChatTextIcon } from "@phosphor-icons/react"
 import Switch from "../../components/Switch"
+import { AppPermissions } from "../../components/PermissionPrompt"
 import Dropdown from "../../components/Dropdown"
 import { useUiPrefs } from "../../store/ui"
 import { bandRange, parseBands } from "../../utils/fees"
@@ -25,7 +26,7 @@ const TRIAL_MINUTES = (current?: string) => {
     return current && !opts.includes(current) ? [...opts, current].sort((a, b) => Number(a) - Number(b)) : opts
 }
 
-type TabKey = "general" | "routers" | "sms" | "advanced"
+type TabKey = "general" | "routers" | "sms" | "advanced" | "device"
 
 interface TabDef {
     key: TabKey
@@ -38,6 +39,7 @@ const TABS: TabDef[] = [
     { key: "routers", label: "Routers", icon: <NetworkIcon size={16} /> },
     { key: "sms", label: "SMS", icon: <ChatCircleIcon size={16} /> },
     { key: "advanced", label: "Advanced", icon: <SlidersIcon size={16} /> },
+    { key: "device", label: "This device", icon: <DeviceMobileIcon size={16} /> },
 ]
 
 const SectionCard = ({ children }: { children: React.ReactNode }) => (
@@ -266,8 +268,8 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
             </div>
             <div className="flex items-center justify-between bg-text/[0.05] rounded-lg px-4 py-3">
                 <div>
-                    <p className="text-sm font-medium">Default RADIUS mode</p>
-                    <p className="text-xs text-text/40">Applied to routers without an explicit override.</p>
+                    <p className="text-sm font-medium">Manage logins from NonyFi</p>
+                    <p className="text-xs text-text/40">Voucher logins are checked by NonyFi instead of the router. Applies to routers you haven't set yourself.</p>
                 </div>
                 <Switch
                     checked={settings["routers.defaultRadiusMode"] !== "false"}
@@ -477,7 +479,7 @@ const WinboxCommandCard = () => {
             <div>
                 <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-semibold">Remote Winbox access</h3>
-                    <Pill label="VPN" icon={<WifiHighIcon size={12} />} />
+                    <Pill label="Secure" icon={<WifiHighIcon size={12} />} />
                 </div>
                 <p className="text-sm text-text/40 mt-1">
                     Temporarily open Winbox on the selected router, see its address, and close it again.
@@ -581,6 +583,7 @@ const Settings = () => {
             case "routers": return <RoutersTab settings={settings} save={save} />
             case "sms": return <SmsTab settings={settings} save={save} />
             case "advanced": return <AdvancedTab settings={settings} />
+            case "device": return <AppPermissions />
         }
     }
 

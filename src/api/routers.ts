@@ -27,6 +27,8 @@ export interface RouterListItem {
     lastSeen: string
     provisioned: number
     lastStatAt: string | null
+    /** False when platform policy stops the owner removing routers. */
+    canRemove?: boolean
 }
 
 export interface RouterStatus {

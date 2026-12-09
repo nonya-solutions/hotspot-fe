@@ -155,7 +155,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                             <p className="text-xs text-text/50">
                                 {t.suspended
                                     ? "The owner and their team can sign in and use the dashboard again."
-                                    : "Blocks the owner and every team member from the API until reinstated. Their routers keep running."}
+                                    : "Stops the owner and every team member from signing in until reinstated. Their routers keep running."}
                             </p>
                         </div>
                         <button
@@ -186,7 +186,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                 }
             >
                 <h3 className="text-lg font-semibold mb-2">Suspend {t?.name || t?.email}?</h3>
-                <p className="text-sm text-text/60">They and their team are signed out of the API immediately.</p>
+                <p className="text-sm text-text/60">They and their team are signed out straight away.</p>
             </Modal>
         </div>
     )

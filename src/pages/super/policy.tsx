@@ -8,7 +8,7 @@ import { notifyError, notifySuccess } from "../../utils/notify"
 const GROUPS: Record<string, { title: string; caption: string }> = {
     revenue: { title: "Revenue", caption: "What the platform earns from every tenant" },
     payouts: { title: "Payouts", caption: "What tenants pay to withdraw, and who approves it" },
-    tenants: { title: "Tenants", caption: "Who can join the platform" },
+    tenants: { title: "Tenants", caption: "Who can join the platform, and what owners may do" },
     contact: { title: "Contact", caption: "Shown on the sign-in help form; support requests are answered from here" },
     legal: { title: "Legal", caption: "Used on the Terms of Service and Privacy Policy pages" },
 }

@@ -97,7 +97,7 @@ export default function SaleFormModal({ open, onClose, onSubmit, submitting = fa
             <div className="flex flex-col gap-4 p-1">
                 <div className="mb-2">
                     <h2 className="text-lg font-semibold">Record Sale</h2>
-                    <p className="text-sm text-text/60">Sell a provisioned voucher</p>
+                    <p className="text-sm text-text/60">Sell a voucher that is ready to use</p>
                 </div>
 
                 <div>
@@ -151,7 +151,7 @@ export default function SaleFormModal({ open, onClose, onSubmit, submitting = fa
 
                 {routers.length > 0 && (
                     <Dropdown
-                        label="Provision on router (optional)"
+                        label="Put it on a router (optional)"
                         value={selectedRouterName}
                         onChange={val => {
                             const match = routers.find(r => r.name === val)

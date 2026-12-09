@@ -22,8 +22,21 @@ export const alreadyShown = (text?: string) => {
     return false
 }
 
+/**
+ * Browser-level failures arrive as technical text ("Failed to fetch",
+ * "Load failed"); say what happened in plain words instead.
+ */
+const plainError = (msg: string) => {
+    const low = msg.toLowerCase()
+    if (/failed to fetch|load failed|networkerror|network error|network request failed/.test(low))
+        return "We couldn't reach NonyFi. Check your internet connection and try again."
+    if (/timeout|timed out|aborted/.test(low)) return "That took too long. Please try again."
+    if (/unexpected token|json/.test(low)) return "Something went wrong on our side. Please try again."
+    return msg
+}
+
 export const notifyError = (msg?: string) => {
-    const text = (msg || "Something went wrong. Please try again.").trim()
+    const text = plainError((msg || "Something went wrong. Please try again.").trim())
     if (alreadyShown(text)) return
     toast.error(text, { toastId: `err:${text}` })
 }

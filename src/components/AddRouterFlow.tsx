@@ -251,8 +251,8 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
 
                     <div className="p-4 bg-pale/60 rounded-lg flex flex-col gap-2">
                         <p className="text-sm text-text/60">
-                            2. Download and apply the configuration. It sets up the VPN, hotspot and firewall and
-                            reports back here.
+                            2. Download and apply the configuration. It connects the router securely to NonyFi, sets up the hotspot
+                            and lets us know here when it's done.
                         </p>
                         <CommandField label="Connection command" value={cmd} />
                     </div>

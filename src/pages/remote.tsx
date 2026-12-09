@@ -142,7 +142,7 @@ const Remote = () => {
                 ) : error ? (
                     <Notice title="Couldn't open the router" body={error} action={() => open(current.id)} />
                 ) : !src ? (
-                    <Notice title="Connecting to the router…" body="Preparing a private session through the tunnel." />
+                    <Notice title="Connecting to the router…" body="Opening a private, secure connection." />
                 ) : (
                     <iframe
                         ref={frame}

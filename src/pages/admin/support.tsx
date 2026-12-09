@@ -115,7 +115,7 @@ const SupportHub = () => {
                     icon={<ChartLineUp size={16} weight="fill" />}
                     to="/admin/analytics" label="Login Rate"
                     title={stats ? `${stats.loginRate}%` : "--"}
-                    caption="Provisioned vouchers utilized in the last 30 days"
+                    caption="Vouchers used in the last 30 days"
                 />
                 <StatCard
                     icon={<WarningCircle size={16} weight="fill" />}

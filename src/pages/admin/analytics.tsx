@@ -38,7 +38,7 @@ export default function UsageAnalytics() {
     const a = q.data
     // Session read failures are reported as a toast, not inline.
     useEffect(() => {
-        if (a?.sessionsError) notifyError(`Couldn't read live sessions: ${a.sessionsError}`)
+        if (a?.sessionsError) notifyError("Couldn't load who is online right now. Try again in a moment.")
     }, [a?.sessionsError])
 
     const series = (a?.series ?? []).map(b => ({ ...b, label: b.time.slice(-5) }))
@@ -75,8 +75,8 @@ export default function UsageAnalytics() {
             {a && !a.online && (
                 <div className="rounded-lg bg-pale/50 p-4 text-sm text-text/70">
                     {a.connected
-                        ? "The backend can't reach this router right now, so live sessions are unavailable."
-                        : "This router isn't connected yet, so there are no live sessions."}{" "}
+                        ? "We can't reach this router right now, so we can't show who is online."
+                        : "This router hasn't been set up yet, so there is no one online to show."}{" "}
                     History below covers any time it was online.
                 </div>
             )}
@@ -108,7 +108,7 @@ export default function UsageAnalytics() {
                         </ResponsiveContainer>
                     ) : (
                         <p className="h-60 flex items-center justify-center text-sm text-text/40 text-center px-6">
-                            No telemetry in this window yet. The backend samples connected routers every 30 seconds.
+                            No data for this period yet. We check your routers every 30 seconds.
                         </p>
                     )}
                     <div className="flex justify-center gap-6 pt-2 text-xs text-text/70">
@@ -135,7 +135,7 @@ export default function UsageAnalytics() {
                             </AreaChart>
                         </ResponsiveContainer>
                     ) : (
-                        <p className="h-60 flex items-center justify-center text-sm text-text/40">No telemetry in this window yet.</p>
+                        <p className="h-60 flex items-center justify-center text-sm text-text/40">No data for this period yet.</p>
                     )}
                 </div>
             </div>

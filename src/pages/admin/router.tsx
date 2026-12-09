@@ -110,8 +110,8 @@ const Routers = () => {
         mutationFn: () => unwrap(routerApi.syncVouchers(activeRouterId!)),
         onSuccess: (d) => {
             notifySuccess(d.pending > 0
-                ? `${d.provisioned} voucher(s) pushed, ${d.pending} still pending`
-                : `${d.provisioned} voucher(s) pushed — all vouchers are on the router`)
+                ? `${d.provisioned} voucher(s) sent to the router, ${d.pending} still waiting`
+                : `${d.provisioned} voucher(s) sent — all your vouchers are on the router`)
             invalidate()
         },
         onError: (e: Error) => notifyError(e.message),
@@ -138,7 +138,7 @@ const Routers = () => {
                     </div>
                     <p className="text-sm text-text/40 mt-1">
                         {[activeItem?.location].filter(Boolean).join(" · ") || "Live health and traffic for the selected router"}
-                        {dashboard?.lastSeen && ` · last sample ${dashboard.lastSeen}`}
+                        {dashboard?.lastSeen && ` · last checked in ${dashboard.lastSeen}`}
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -151,7 +151,7 @@ const Routers = () => {
                     <button
                         onClick={() => sync.mutate()}
                         disabled={!connected || sync.isPending}
-                        title={connected ? "Push vouchers generated for this router onto it now" : "Router must be connected"}
+                        title={connected ? "Send any vouchers made for this router to it now" : "The router needs to be online for this"}
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
                     >
                         <TicketIcon size={16} /> {sync.isPending ? "Syncing…" : "Sync vouchers"}
@@ -159,7 +159,7 @@ const Routers = () => {
                     <button
                         onClick={() => pushPortal.mutate()}
                         disabled={!connected || pushPortal.isPending}
-                        title={connected ? "Install the latest login page, walled garden and free-trial setting on this router now" : "Router must be connected"}
+                        title={connected ? "Put the latest login page and free-trial setting on this router now" : "The router needs to be online for this"}
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
                     >
                         <BrowserIcon size={16} /> {pushPortal.isPending ? "Updating…" : "Update portal"}
@@ -171,13 +171,15 @@ const Routers = () => {
                     >
                         <PencilSimpleIcon size={16} /> Edit
                     </button>
-                    <button
-                        onClick={() => setConfirmDelete(true)}
-                        disabled={!activeItem}
-                        className="h-10 px-3 rounded-lg bg-danger/10 text-danger flex items-center gap-2 text-sm disabled:opacity-50"
-                    >
-                        <TrashIcon size={16} /> Remove
-                    </button>
+                    {activeItem?.canRemove !== false && (
+                        <button
+                            onClick={() => setConfirmDelete(true)}
+                            disabled={!activeItem}
+                            className="h-10 px-3 rounded-lg bg-danger/10 text-danger flex items-center gap-2 text-sm disabled:opacity-50"
+                        >
+                            <TrashIcon size={16} /> Remove
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -185,10 +187,9 @@ const Routers = () => {
             {/* Set up, but the backend can't reach it right now */}
             {dashboard && connected && !dashboard.online && (
                 <div className="rounded-lg bg-orange-400/10 p-4 text-sm text-orange-400">
-                    The backend hasn't reached this router since {dashboard.lastSeen ?? "it was set up"}. Check that it is
-                    powered on and has internet, and that its WireGuard peer has a recent handshake
-                    (<code>/interface wireguard peers print</code>). If the API restarted on macOS, make sure it runs as root
-                    so the <code>utun9</code> tunnel is back up. Figures below are from the last sample.
+                    We haven't heard from this router since {dashboard.lastSeen ?? "it was set up"}. Make sure it is
+                    switched on and connected to the internet, then wait a minute. If it stays offline, restart the
+                    router. The numbers below are from the last time it checked in.
                 </div>
             )}
 
@@ -206,8 +207,8 @@ const Routers = () => {
                 <div className="flex flex-wrap gap-3">
                     <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={formatUptime(uptime)} caption={dashboard?.online ? "Since the router last booted" : "Router offline"} />
                     <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/analytics" label="Active users" title={String(latest.activeUsers)} caption="Logged into the hotspot now" />
-                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={`${Math.round(latest.cpu)}%`} caption="Latest sample" />
-                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={`${latest.memory.toFixed(1)}%`} caption="RAM in use" />
+                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={`${Math.round(latest.cpu)}%`} caption="Right now" />
+                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={`${latest.memory.toFixed(1)}%`} caption="Memory in use" />
                 </div>
             )}
 
