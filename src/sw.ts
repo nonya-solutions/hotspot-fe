@@ -2,9 +2,8 @@
  * NonyFi service worker (built by vite-plugin-pwa, injectManifest).
  *
  * - Precaches the app shell so the installed app opens instantly.
- * - Waits to take over until the page says so (SKIP_WAITING), so an
- *   update never reloads someone in the middle of a form; see
- *   src/pwa/update.ts.
+ * - Takes over as soon as a new version is installed; open pages switch
+ *   over at a calm moment (src/pwa/update.tsx).
  * - Shows push notifications (phones and computers) sent by the API for
  *   the same events as the bell, and opens the right page when tapped.
  */
@@ -18,29 +17,12 @@ precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/api\//] }))
 
+// A new version takes over at once (and claims open tabs), so a normal
+// refresh or reopen always gets it. Open pages decide when to switch what
+// they show (src/pwa/update.tsx), so nobody loses a half-filled form.
+self.addEventListener("install", () => { self.skipWaiting() })
 self.addEventListener("message", event => {
     if (event.data?.type === "SKIP_WAITING") self.skipWaiting()
-})
-
-// Tabs opened before this worker existed reload themselves when a new
-// version takes over, but never ask for it. Ask every open tab whether it
-// handles updates (src/pwa/update.ts answers); if any does not, take
-// over now, as the old worker did.
-const answers = (client: Client) =>
-    new Promise<boolean>(resolve => {
-        const channel = new MessageChannel()
-        const timer = setTimeout(() => resolve(false), 1500)
-        channel.port1.onmessage = () => { clearTimeout(timer); resolve(true) }
-        client.postMessage({ type: "UPDATE_AWARE?" }, [channel.port2])
-    })
-
-self.addEventListener("install", event => {
-    event.waitUntil((async () => {
-        const windows = await self.clients.matchAll({ type: "window" })
-        if (windows.length === 0) return
-        const aware = await Promise.all(windows.map(answers))
-        if (aware.some(a => !a)) await self.skipWaiting()
-    })())
 })
 clientsClaim()
 
