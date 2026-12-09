@@ -15,23 +15,6 @@ export interface AgentMe {
     supportPhone: string
 }
 
-export interface AgentPackage {
-    id: number
-    name: string
-    price: number
-    currency: string
-    duration: string
-    dataLimit: string
-    speedLimit: string
-    /** Printed vouchers of this package not sold yet. */
-    stock: number
-}
-
-export interface AgentRouter {
-    id: number
-    name: string
-}
-
 export interface SoldVoucher {
     id: number
     code: string
@@ -45,24 +28,38 @@ export interface SoldVoucher {
     soldAt: string
 }
 
+export interface AgentDayPoint {
+    /** YYYY-MM-DD */
+    date: string
+    count: number
+    amount: number
+}
+
 export interface AgentSalesPage {
     items: SoldVoucher[]
     total: number
     page: number
     limit: number
+    /** The range used, YYYY-MM-DD (inclusive). */
+    from: string
+    to: string
+    rangeCount: number
+    rangeAmount: number
     todayCount: number
     todayAmount: number
     allCount: number
     allAmount: number
+    /** Vouchers given to this agent that nobody has used yet. */
+    onHand: number
+    series: AgentDayPoint[]
     currency: string
 }
 
-export interface SellRequest {
-    packageId?: number
-    voucherCode?: string
-    phone?: string
-    name?: string
-    routerId?: number
+export interface AgentSalesQuery {
+    page: number
+    q?: string
+    from?: string
+    to?: string
 }
 
 const unwrap = async <T,>(p: Promise<{ status: number; data: T; msg: string }>): Promise<T> => {
@@ -73,11 +70,13 @@ const unwrap = async <T,>(p: Promise<{ status: number; data: T; msg: string }>):
 
 export const agentApi = {
     me: () => unwrap(Get<AgentMe>("agent/me", { silent: true })),
-    packages: () => unwrap(Get<AgentPackage[]>("agent/packages")),
-    routers: () => unwrap(Get<AgentRouter[]>("agent/routers")),
-    sell: (body: SellRequest) => unwrap(Post<SoldVoucher, SellRequest>("agent/sell", body)),
-    sales: (page: number, q = "") =>
-        unwrap(Get<AgentSalesPage>(`agent/sales?page=${page}&limit=20${q ? `&q=${encodeURIComponent(q)}` : ""}`)),
+    sales: ({ page, q = "", from = "", to = "" }: AgentSalesQuery) => {
+        const params = new URLSearchParams({ page: String(page), limit: "20" })
+        if (q) params.set("q", q)
+        if (from) params.set("from", from)
+        if (to) params.set("to", to)
+        return unwrap(Get<AgentSalesPage>(`agent/sales?${params}`))
+    },
     /** Returns a fresh session: every other device is signed out. */
     changePassword: (body: { currentPassword?: string; newPassword: string }) =>
         Post<{ token: string; expiresAt: number }, { currentPassword?: string; newPassword: string }>("auth/password", body),
@@ -85,9 +84,7 @@ export const agentApi = {
 
 export const agentKeys = {
     me: ["agent", "me"] as const,
-    packages: ["agent", "packages"] as const,
-    routers: ["agent", "routers"] as const,
-    sales: (page: number, q: string) => ["agent", "sales", page, q] as const,
+    sales: (query: AgentSalesQuery) => ["agent", "sales", query] as const,
 }
 
 /** wa.me link: to a number when given (digits only), else the share sheet. */

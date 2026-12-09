@@ -255,7 +255,7 @@ export default function VoucherFormModal({ open, onClose, onSubmit, initialValue
                 </div>
 
                 <Dropdown
-                    label="attach agent (optional)"
+                    label="Give to an agent (optional)"
                     value={selectedAgentName}
                     onChange={(val) => {
                         const match = agentOptions.find(a => a.name === val)
@@ -264,6 +264,9 @@ export default function VoucherFormModal({ open, onClose, onSubmit, initialValue
                     options={agentOptions.map(a => a.name)}
                     placeholder={loadingAgents ? "Loading agents…" : "Select agent"}
                 />
+                <p className="text-xs text-text/45 -mt-2">
+                    Give these vouchers to an agent: each one counts as their sale when a customer first uses it.
+                </p>
             </div>
         </Modal>
     )

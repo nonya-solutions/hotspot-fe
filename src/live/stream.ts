@@ -67,7 +67,7 @@ export const isLive = () => status === "open"
 // (one refetch per key per burst), and only queries on screen refetch.
 
 const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
-    router: [["router"], ["routers"], ["platform"], ["agent", "routers"]],
+    router: [["router"], ["routers"], ["platform"]],
     payment: [["dashboard"]],
     wallet: [["dashboard"], ["wallet"]],
     transaction: [["dashboard"]],
@@ -77,7 +77,7 @@ const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
     voucher: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
     sale: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
     "agent-sale": [["agent", "sales"], ["agent", "me"]],
-    package: [["dashboard"], ["agent", "packages"]],
+    package: [["dashboard"]],
     // A trial starting/ending changes the router's live session counts.
     trial: [["router", "dashboard"]],
     support: [["platform"]],
