@@ -3,7 +3,7 @@ import { useLocation } from "react-router"
 import { AnimatePresence, motion } from "framer-motion"
 import { BellRingingIcon, DownloadSimpleIcon, ExportIcon, LightningIcon, PlusSquareIcon, WifiHighIcon, XIcon } from "@phosphor-icons/react"
 import { LogoMark } from "./Logo"
-import { isIOS, isStandalone, openInstalledApp, promptInstall, shouldOffer, snooze, useInstallAvailable, useInstalledApp } from "../pwa/install"
+import { isAndroid, isIOS, isStandalone, openInstalledApp, promptInstall, shouldOffer, snooze, useInstallAvailable, useInstalledApp } from "../pwa/install"
 import Modal from "./Modal"
 import { useAuthStore } from "../store/auth"
 
@@ -23,23 +23,37 @@ const InstallModal = () => {
     const { pathname } = useLocation()
     const available = useInstallAvailable()
     const [open, setOpen] = useState(false)
+    // Installed already, but this is the browser: switch to the app on
+    // our own (Android allows it when the visit came from a tap, e.g. a
+    // link or bookmark), once per tab. If the browser keeps us here, offer
+    // it as one tap instead, on any page.
+    const installedApp = useInstalledApp()
+    const [openApp, setOpenApp] = useState(false)
+    const [tried, setTried] = useState(false)
+    const stillHere = (then: () => void) =>
+        setTimeout(() => { if (document.visibilityState === "visible") then() }, 1500)
+    useEffect(() => {
+        if (!installedApp || isStandalone() || sessionStorage.getItem("nonyfi.openApp.dismissed")) return
+        if (isAndroid() && !sessionStorage.getItem("nonyfi.openApp.auto")) {
+            sessionStorage.setItem("nonyfi.openApp.auto", "1")
+            if (openInstalledApp()) { stillHere(() => setOpenApp(true)); return }
+        }
+        setOpenApp(true)
+    }, [installedApp])
+    const dismissOpenApp = () => { sessionStorage.setItem("nonyfi.openApp.dismissed", "1"); setOpenApp(false) }
+    const switchToApp = () => {
+        if (openInstalledApp()) stillHere(() => setTried(true))
+    }
+
     const [busy, setBusy] = useState(false)
     const ios = isIOS()
     const inApp = /^\/(admin|agent|super)/.test(pathname)
 
     // Offered as soon as the browser allows installing (no waiting).
     useEffect(() => {
-        if (!signedIn || !inApp || open) return
+        if (!signedIn || !inApp || open || installedApp) return
         if (shouldOffer()) setOpen(true)
-    }, [signedIn, inApp, available, open])
-
-    // Installed already, but this is the browser: offer to switch over.
-    const installedApp = useInstalledApp()
-    const [openApp, setOpenApp] = useState(false)
-    useEffect(() => {
-        if (installedApp && !isStandalone() && inApp && !sessionStorage.getItem("nonyfi.openApp.dismissed")) setOpenApp(true)
-    }, [installedApp, inApp])
-    const dismissOpenApp = () => { sessionStorage.setItem("nonyfi.openApp.dismissed", "1"); setOpenApp(false) }
+    }, [signedIn, inApp, available, open, installedApp])
 
     const close = () => { snooze(); setOpen(false) }
 
@@ -54,7 +68,7 @@ const InstallModal = () => {
     }
 
     if (openApp) {
-        const android = /android/i.test(navigator.userAgent)
+        const android = isAndroid()
         return (
             <Modal open onClose={dismissOpenApp} position="bottom">
                 <div className="flex flex-col gap-5 pb-1">
@@ -63,16 +77,23 @@ const InstallModal = () => {
                             <LogoMark size={34} />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="text-lg font-semibold">NonyFi is installed</h3>
+                            <h3 className="text-lg font-semibold">Open the NonyFi app</h3>
                             <p className="text-sm text-text/55">
-                                {android ? "Continue in the app for notifications and a full-screen view." : "Use \"Open in app\" in your browser's address bar to continue in the app."}
+                                {android
+                                    ? "It's installed on this phone: full screen, with notifications."
+                                    : "It's installed on this computer. Click the \"Open in app\" icon at the right of the address bar."}
                             </p>
                         </div>
                     </div>
+                    {tried && (
+                        <p className="rounded-xl bg-text/[0.04] p-3 text-sm text-text/70">
+                            Didn't switch? Tap <b>⋮</b> at the top of Chrome, then <b>Open in NonyFi</b>. Links to NonyFi from WhatsApp or SMS open the app directly.
+                        </p>
+                    )}
                     <div className="flex gap-3">
-                        <button type="button" onClick={dismissOpenApp} className="h-12 flex-1 rounded-lg bg-text/[0.06] text-text/70">Stay here</button>
+                        <button type="button" onClick={dismissOpenApp} className="h-12 flex-1 rounded-lg bg-text/[0.06] text-text/70">Stay in browser</button>
                         {android && (
-                            <button type="button" onClick={() => { openInstalledApp(); dismissOpenApp() }} className="h-12 flex-[1.4] rounded-lg bg-primary text-paper font-medium">
+                            <button type="button" onClick={switchToApp} className="h-12 flex-[1.4] rounded-lg bg-primary text-paper font-medium">
                                 Open the app
                             </button>
                         )}

@@ -77,28 +77,48 @@ export const useInstallAvailable = () =>
     )
 
 // ---- Already installed? ---------------------------------------------------
-// Chrome/Edge (Android and desktop) can tell the website that the app is
-// installed (manifest related_applications + getInstalledRelatedApps).
+// Two signals, whichever comes first:
+//   - the installed app writes a note when it runs; on Android and
+//     desktop it shares storage with the browser, so the website knows at
+//     once (iPhone keeps them apart - and can't switch to the app anyway);
+//   - Chrome/Edge can say so directly (manifest related_applications +
+//     getInstalledRelatedApps), once the installed app has the manifest
+//     that lists itself.
 
-let installedApp = false
-const installedSubs = new Set<() => void>()
+const APP_SEEN_KEY = "nonyfi.app.seenAt"
+const APP_SEEN_MS = 30 * 24 * 60 * 60 * 1000
 
 export const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent)
 
-if (typeof window !== "undefined" && !isStandalone()) {
-    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> }
-    nav.getInstalledRelatedApps?.()
-        .then(apps => {
-            installedApp = apps.length > 0
-            if (installedApp) {
-                localStorage.setItem(INSTALLED_KEY, "1")
-                installedSubs.forEach(f => f())
-            }
-        })
-        .catch(() => { /* not supported */ })
+let installedApp = false
+const installedSubs = new Set<() => void>()
+const markInstalled = () => {
+    if (installedApp) return
+    installedApp = true
+    installedSubs.forEach(f => f())
 }
 
-/** True when this browser says the NonyFi app is installed on the device. */
+if (typeof window !== "undefined") {
+    if (isStandalone()) {
+        const seen = () => localStorage.setItem(APP_SEEN_KEY, String(Date.now()))
+        seen()
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") seen() })
+    } else if (!isIOS()) {
+        const at = Number(localStorage.getItem(APP_SEEN_KEY) || 0)
+        if (at && Date.now() - at < APP_SEEN_MS) installedApp = true
+        const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> }
+        nav.getInstalledRelatedApps?.()
+            .then(apps => {
+                if (apps.length > 0) {
+                    localStorage.setItem(INSTALLED_KEY, "1")
+                    markInstalled()
+                }
+            })
+            .catch(() => { /* not supported */ })
+    }
+}
+
+/** True when the NonyFi app is installed on this device (and this is the browser). */
 export const useInstalledApp = () =>
     useSyncExternalStore(
         cb => { installedSubs.add(cb); return () => installedSubs.delete(cb) },
@@ -107,15 +127,12 @@ export const useInstalledApp = () =>
     )
 
 /**
- * Opens this page in the installed app. On Android the link is handed to
- * the system, which opens the app; elsewhere the browser offers it from
- * the address bar ("Open in app").
+ * Opens this page in the installed app (Android: hands the link to the
+ * system, which opens the app). Browsers only allow this from a tap.
  */
 export const openInstalledApp = () => {
+    if (!isAndroid()) return false
     const path = location.pathname + location.search
-    if (isAndroid()) {
-        location.href = `intent://${location.host}${path}#Intent;scheme=https;action=android.intent.action.VIEW;end`
-        return true
-    }
-    return false
+    location.href = `intent://${location.host}${path}#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end`
+    return true
 }
