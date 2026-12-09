@@ -34,9 +34,13 @@ export default defineConfig({
         related_applications: [{ platform: "webapp", url: "https://hotspot.bvrdesign.africa/manifest.webmanifest" }],
         prefer_related_applications: false,
         display: "standalone",
-        orientation: "any",
+        // No orientation: the app follows the phone's own rotation setting.
+        // ("any" made Android ignore rotation lock while the app opened.)
+        // Android paints the bottom bar from the manifest colour (the top
+        // bar follows the page's light/dark theme-color), so it matches
+        // the dark app and the launch screen.
         background_color: "#111318",
-        theme_color: "#ffffff",
+        theme_color: "#111318",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
