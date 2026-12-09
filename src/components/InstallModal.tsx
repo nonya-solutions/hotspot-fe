@@ -3,7 +3,8 @@ import { useLocation } from "react-router"
 import { AnimatePresence, motion } from "framer-motion"
 import { BellRingingIcon, DownloadSimpleIcon, ExportIcon, LightningIcon, PlusSquareIcon, WifiHighIcon, XIcon } from "@phosphor-icons/react"
 import { LogoMark } from "./Logo"
-import { isIOS, promptInstall, shouldOffer, snooze, useInstallAvailable } from "../pwa/install"
+import { isIOS, isStandalone, openInstalledApp, promptInstall, shouldOffer, snooze, useInstallAvailable, useInstalledApp } from "../pwa/install"
+import Modal from "./Modal"
 import { useAuthStore } from "../store/auth"
 
 const PERKS = [
@@ -13,9 +14,8 @@ const PERKS = [
 ]
 
 /**
- * "Install NonyFi" - offered once someone is signed in and has used the
- * app for a little while (never on first paint), at most every two
- * weeks if dismissed. Android/desktop Chrome & Edge get the real install
+ * "Install NonyFi" - offered as soon as someone is signed in and the
+ * browser allows installing, at most every two weeks if dismissed. Android/desktop Chrome & Edge get the real install
  * dialog; iPhone/iPad get the Add to Home Screen steps.
  */
 const InstallModal = () => {
@@ -27,11 +27,19 @@ const InstallModal = () => {
     const ios = isIOS()
     const inApp = /^\/(admin|agent|super)/.test(pathname)
 
+    // Offered as soon as the browser allows installing (no waiting).
     useEffect(() => {
         if (!signedIn || !inApp || open) return
-        const t = setTimeout(() => { if (shouldOffer()) setOpen(true) }, 25_000)
-        return () => clearTimeout(t)
+        if (shouldOffer()) setOpen(true)
     }, [signedIn, inApp, available, open])
+
+    // Installed already, but this is the browser: offer to switch over.
+    const installedApp = useInstalledApp()
+    const [openApp, setOpenApp] = useState(false)
+    useEffect(() => {
+        if (installedApp && !isStandalone() && inApp && !sessionStorage.getItem("nonyfi.openApp.dismissed")) setOpenApp(true)
+    }, [installedApp, inApp])
+    const dismissOpenApp = () => { sessionStorage.setItem("nonyfi.openApp.dismissed", "1"); setOpenApp(false) }
 
     const close = () => { snooze(); setOpen(false) }
 
@@ -43,6 +51,35 @@ const InstallModal = () => {
             setBusy(false)
             setOpen(false)
         }
+    }
+
+    if (openApp) {
+        const android = /android/i.test(navigator.userAgent)
+        return (
+            <Modal open onClose={dismissOpenApp} position="bottom">
+                <div className="flex flex-col gap-5 pb-1">
+                    <div className="flex items-center gap-4">
+                        <div className="h-14 w-14 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                            <LogoMark size={34} />
+                        </div>
+                        <div className="min-w-0">
+                            <h3 className="text-lg font-semibold">NonyFi is installed</h3>
+                            <p className="text-sm text-text/55">
+                                {android ? "Continue in the app for notifications and a full-screen view." : "Use \"Open in app\" in your browser's address bar to continue in the app."}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex gap-3">
+                        <button type="button" onClick={dismissOpenApp} className="h-12 flex-1 rounded-lg bg-text/[0.06] text-text/70">Stay here</button>
+                        {android && (
+                            <button type="button" onClick={() => { openInstalledApp(); dismissOpenApp() }} className="h-12 flex-[1.4] rounded-lg bg-primary text-paper font-medium">
+                                Open the app
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </Modal>
+        )
     }
 
     return (

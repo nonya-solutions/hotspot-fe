@@ -55,6 +55,21 @@ export const useAuthStore = create<AuthStoreI>()(
           headers: { "Content-Type": "application/json" },
           body: "{}",
         }).catch(() => { /* offline: the cookie expires on its own */ });
+        // Stop phone notifications for this account on this device (the
+        // next person to sign in here subscribes it for themselves).
+        const token = useAuthStore.getState().token;
+        navigator.serviceWorker?.getRegistration()
+          .then(r => r?.pushManager?.getSubscription())
+          .then(sub => {
+            if (!sub || !token) return;
+            return fetch(`${API_BASE_URL}/push/unsubscribe`, {
+              method: "POST",
+              keepalive: true,
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+              body: JSON.stringify({ endpoint: sub.endpoint }),
+            });
+          })
+          .catch(() => { /* offline: the server forgets it when a push bounces */ });
         abortAll();
         localStorage.removeItem(BASE_KEY);
         useRouterStore.getState().setActiveRouterId(null);

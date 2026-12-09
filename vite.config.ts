@@ -8,18 +8,31 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // Installable PWA: web manifest + a service worker that precaches the
-    // app shell. API calls go to another origin and are never cached, so
-    // data is always live; only the static UI works offline.
+    // Installable PWA: web manifest + our own service worker (src/sw.ts)
+    // that precaches the app shell and shows push notifications. API calls
+    // go to another origin and are never cached, so data is always live.
+    // Updates are applied by src/pwa/update.ts (never mid-task).
     VitePWA({
-      registerType: "autoUpdate",
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
+      registerType: "prompt",
+      injectRegister: "script-defer",
       includeAssets: ["icons/logo.svg", "icons/favicon-64.png", "icons/apple-touch-icon.png"],
       manifest: {
         name: "NonyFi",
         short_name: "NonyFi",
         description: "NonyFi - manage your WiFi hotspots, vouchers, sales and payouts.",
+        id: "/app",
         start_url: "/app",
         scope: "/",
+        // Links to NonyFi open in the installed app where the browser
+        // supports it, reusing the open window.
+        launch_handler: { client_mode: ["navigate-existing", "auto"] },
+        handle_links: "preferred",
+        // Lets the website tell that the app is installed.
+        related_applications: [{ platform: "webapp", url: "https://hotspot.bvrdesign.africa/manifest.webmanifest" }],
+        prefer_related_applications: false,
         display: "standalone",
         orientation: "any",
         background_color: "#111318",
@@ -31,18 +44,12 @@ export default defineConfig({
           { src: "/icons/logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
         ],
       },
-      workbox: {
+      injectManifest: {
         globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
         // The share-preview image is for crawlers, not the offline app.
         globIgnores: ["og.png", "shots/**"],
-        // New versions take over open tabs straight away.
-        clientsClaim: true,
-        skipWaiting: true,
-        cleanupOutdatedCaches: true,
         // The voucher PDF renderer makes the main bundle large.
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-        navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],

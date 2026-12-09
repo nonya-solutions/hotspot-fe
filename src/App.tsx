@@ -9,9 +9,11 @@ import { queryClient } from "./api/queryClient"
 import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
+import PushSync from "./components/PushSync"
 import { getCountry, getCurrency, getMinAmount, setMarket } from "./utils/currency"
 import { useQuery } from "@tanstack/react-query"
 import { API_BASE_URL } from "./api/base"
+import { useAppUpdates } from "./pwa/update"
 
 /** The app's one currency (from APP_COUNTRY on the API, public: the landing
  *  page needs it too). Re-mounts the pages if it changes, so every amount
@@ -40,6 +42,8 @@ const App = () => {
   const animations = useUiPrefs(s => s.animations)
   // One live-updates stream per tab while signed in (see live/stream.ts).
   useLiveConnection()
+  // New app versions: switch over on page change and carry the screen over.
+  useAppUpdates()
   // Lets CSS switch off its own transitions too (see index.css).
   useEffect(() => {
     document.documentElement.setAttribute("data-motion", animations ? "on" : "off")
@@ -67,6 +71,7 @@ const App = () => {
       <ToastContainer theme="app" closeButton={false} />
       <OfflineScreen />
       <InstallModal />
+      <PushSync />
       <ReceiptModal />
       </MotionConfig>
     </QueryClientProvider>

@@ -75,3 +75,47 @@ export const useInstallAvailable = () =>
         () => deferred !== null,
         () => false,
     )
+
+// ---- Already installed? ---------------------------------------------------
+// Chrome/Edge (Android and desktop) can tell the website that the app is
+// installed (manifest related_applications + getInstalledRelatedApps).
+
+let installedApp = false
+const installedSubs = new Set<() => void>()
+
+export const isAndroid = () => typeof navigator !== "undefined" && /android/i.test(navigator.userAgent)
+
+if (typeof window !== "undefined" && !isStandalone()) {
+    const nav = navigator as Navigator & { getInstalledRelatedApps?: () => Promise<unknown[]> }
+    nav.getInstalledRelatedApps?.()
+        .then(apps => {
+            installedApp = apps.length > 0
+            if (installedApp) {
+                localStorage.setItem(INSTALLED_KEY, "1")
+                installedSubs.forEach(f => f())
+            }
+        })
+        .catch(() => { /* not supported */ })
+}
+
+/** True when this browser says the NonyFi app is installed on the device. */
+export const useInstalledApp = () =>
+    useSyncExternalStore(
+        cb => { installedSubs.add(cb); return () => installedSubs.delete(cb) },
+        () => installedApp,
+        () => false,
+    )
+
+/**
+ * Opens this page in the installed app. On Android the link is handed to
+ * the system, which opens the app; elsewhere the browser offers it from
+ * the address bar ("Open in app").
+ */
+export const openInstalledApp = () => {
+    const path = location.pathname + location.search
+    if (isAndroid()) {
+        location.href = `intent://${location.host}${path}#Intent;scheme=https;action=android.intent.action.VIEW;end`
+        return true
+    }
+    return false
+}
