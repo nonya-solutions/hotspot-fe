@@ -69,10 +69,10 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
     if (user?.role !== SUPER_ADMIN) return <Navigate to="/admin" replace />
 
     return (
-        <div className="w-full h-dvh flex overflow-hidden">
+        <div className="w-full h-dvh flex overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
             {/* one continuous sidebar column with the logo on top (md+) */}
             <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
-                <div className="h-[8vh] min-h-12 flex items-center px-5 shrink-0">
+                <div className="h-14 md:h-[8vh] md:min-h-14 flex items-center px-5 shrink-0">
                     <Logo size={22} />
                 </div>
                 <div className="flex flex-1 min-h-0 overflow-auto">
@@ -81,9 +81,9 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
             </aside>
 
             <div className="flex flex-1 min-w-0 flex-col overflow-hidden">
-                <header className="h-[8vh] min-h-12 flex w-full shrink-0 items-center">
-                    <div className="md:hidden h-full flex items-center gap-2.5 pl-3 pr-1 shrink-0">
-                        <button className="text-text/70" onClick={() => setMenu(true)} aria-label="Open menu">
+                <header className="h-14 md:h-[8vh] md:min-h-14 flex w-full shrink-0 items-center">
+                    <div className="md:hidden h-full flex items-center gap-1.5 pl-3 pr-1 shrink-0">
+                        <button className="-ml-2 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 active:bg-text/[0.06]" onClick={() => setMenu(true)} aria-label="Open menu">
                             <ListIcon size={22} weight="bold" />
                         </button>
                         <Logo size={22} />
@@ -92,7 +92,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                         <span className="hidden sm:inline rounded-lg bg-primary/10 px-3 py-1 text-xs font-medium text-primary whitespace-nowrap">
                             Platform console
                         </span>
-                        <div className="ml-auto flex items-center gap-2 sm:gap-3 min-w-0">
+                        <div className="ml-auto flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <span className="hidden sm:block text-sm text-text/60 truncate">{user?.email}</span>
                             {/* Phones: theme and sign-out live in the account sheet. */}
                             <span className="hidden sm:contents"><ThemeToggle /></span>
@@ -100,7 +100,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                             <button onClick={() => setConfirmLogout(true)} aria-label="Log out" className="hidden sm:flex h-9 w-9 items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text">
                                 <PowerIcon size={18} />
                             </button>
-                            <button type="button" onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden rounded-full active:opacity-80">
+                            <button type="button" onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden h-11 w-11 flex items-center justify-center rounded-full active:opacity-80">
                                 <Avatar />
                             </button>
                             <AccountSheet open={sheet} onClose={() => setSheet(false)} onSignOut={() => setConfirmLogout(true)} links={[]} />
@@ -113,7 +113,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                         <Nav onNavigate={() => setMenu(false)} />
                     </Modal>
                 </div>
-                <main className="flex-1 min-w-0 overflow-auto px-3 sm:px-4 pt-4 pb-6"><PageTransition>{children}</PageTransition></main>
+                <main className="flex-1 min-w-0 overflow-auto px-3 sm:px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]"><PageTransition>{children}</PageTransition></main>
             </div>
 
             <Modal

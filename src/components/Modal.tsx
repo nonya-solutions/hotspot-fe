@@ -95,8 +95,8 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 {/* header - fixed at top, not scrollable */}
                                 {
                                     onClose && <div className="flex mb-6 items-center justify-end shrink-0">
-                                        <button onClick={onClose} className="hover:bg-text/5">
-                                            <XIcon />
+                                        <button onClick={onClose} aria-label="Close" className="-m-2.5 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 hover:bg-text/5 active:bg-text/[0.08]">
+                                            <XIcon size={18} />
                                         </button>
                                     </div>
                                 }
@@ -124,12 +124,12 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 exit={{ x: position === "left" ? "-100%" : "100%" }}
                                 transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                                 onClick={(e) => e.stopPropagation()}
-                                className={`h-full max-h-dvh w-full max-w-full flex flex-col bg-overlay/85 backdrop-blur-2xl backdrop-saturate-150 shadow-2xl ring-1 ring-text/[0.06] p-4 sm:p-4 md:max-w-xl sm:max-w-lg ${className ?? ""}`}
+                                className={`h-full max-h-dvh w-full max-w-full flex flex-col bg-overlay/85 backdrop-blur-2xl backdrop-saturate-150 shadow-2xl ring-1 ring-text/[0.06] p-4 sm:p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] md:max-w-xl sm:max-w-lg ${className ?? ""}`}
                             >
                                 {/* header - fixed at top, not scrollable */}
                                 <div className="flex mb-6 items-center justify-end shrink-0">
-                                    <button onClick={onClose} className="hover:bg-text/5">
-                                        <XIcon />
+                                    <button onClick={onClose} aria-label="Close" className="-m-2.5 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 hover:bg-text/5 active:bg-text/[0.08]">
+                                        <XIcon size={18} />
                                     </button>
                                 </div>
 

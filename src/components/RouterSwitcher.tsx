@@ -52,7 +52,7 @@ const RouterSwitcher = () => {
                 onClick={() => setOpen(o => !o)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
-                className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-primary/10 h-9 px-3.5 rounded-lg min-w-0 max-w-full sm:max-w-xs transition hover:bg-primary/15"
+                className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-primary/10 h-11 sm:h-9 px-3.5 rounded-lg min-w-0 max-w-full sm:max-w-xs transition hover:bg-primary/15"
             >
                 <WifiHighIcon size={16} className="shrink-0" />
                 <span className="truncate">

@@ -28,23 +28,23 @@ const Header = ({ onMenuClick }: HeaderProps) => {
 
     return (
         <div className="flex items-center pr-3 sm:pr-4 flex-1 justify-between min-w-0">
-            <div className="md:hidden h-full items-center flex pl-3 pr-1 sm:px-4 gap-2.5 sm:gap-3 shrink-0">
+            <div className="md:hidden h-full items-center flex pl-3 pr-1 sm:px-4 gap-1.5 sm:gap-3 shrink-0">
                 {/* hamburger — mobile only */}
-                <button className="md:hidden text-text/70" onClick={onMenuClick} aria-label="Open menu">
+                <button className="md:hidden -ml-2 h-11 w-11 flex items-center justify-center rounded-lg text-text/70 active:bg-text/[0.06]" onClick={onMenuClick} aria-label="Open menu">
                     <ListIcon size={22} weight="bold" />
                 </button>
                 {/* <h3 className="text-lg font-bold">NonyFI</h3> */}
                 <Logo size={22} />
             </div>
 
-            <div className="flex flex-1 min-w-0 pl-2 sm:pl-4 items-center justify-between gap-2">
+            <div className="flex flex-1 min-w-0 pl-2 sm:pl-4 items-center justify-between gap-3">
                 <RouterSwitcher />
 
-                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                     {/* Phones: theme, profile and sign-out live in the account sheet. */}
                     <span className="hidden sm:contents"><ThemeToggle /></span>
                     <NotificationBell />
-                    <button onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden rounded-full transition active:opacity-80">
+                    <button onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden h-11 w-11 flex items-center justify-center rounded-full transition active:opacity-80">
                         <Avatar />
                     </button>
                     <button onClick={() => navigate("/admin/profile")} aria-label="Profile" className="hidden sm:block rounded-full transition hover:opacity-80">
@@ -69,14 +69,14 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             <Modal
                 actions={
                     <>
-                        <button onClick={() => setOpen(false)} className="bg-pale px-4 py-1 rounded-lg">cancel</button>
-                        <button onClick={handler} className="bg-primary text-paper px-4 py-1 rounded-lg">continue</button>
+                        <button onClick={() => setOpen(false)} className="bg-pale px-4 h-11 sm:h-10 rounded-lg">Cancel</button>
+                        <button onClick={handler} className="bg-primary text-paper px-4 h-11 sm:h-10 rounded-lg">Log out</button>
                     </>
                 }
                 open={open}
                 onClose={() => setOpen(false)}
             >
-                <p>Are you sure you want to logout?</p>
+                <p>Log out of NonyFi on this device?</p>
             </Modal>
         </div>
     )

@@ -15,7 +15,7 @@ const LegalLayout = ({ title, intro, sections }: { title: string; intro: ReactNo
     const legal = useLegal()
     return (
     <div className="min-h-dvh bg-paper text-text">
-        <header className="sticky top-0 z-10 bg-paper/85 backdrop-blur">
+        <header className="sticky top-0 z-10 bg-paper/85 backdrop-blur pt-[env(safe-area-inset-top)]">
             <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
                 <Link to="/" aria-label="NonyFi home"><Logo size={24} /></Link>
                 <nav className="flex items-center gap-5 text-sm text-text/60">

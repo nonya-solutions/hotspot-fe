@@ -241,6 +241,17 @@ html .rdp-root {
   font-size: 0.8125rem;
 }
 
+/* Phones (date sheet): bigger, finger-sized days that fill the sheet. */
+html .rdp-root.rdp-sheet {
+  --rdp-day-height: 44px;
+  --rdp-day-width: min(44px, calc((100vw - 3rem) / 7));
+  --rdp-day_button-height: 40px;
+  --rdp-day_button-width: min(40px, calc((100vw - 3.5rem) / 7));
+  --rdp-nav-height: 40px;
+  --rdp-nav_button-height: 36px;
+  --rdp-nav_button-width: 36px;
+}
+
 html .rdp-root .rdp-caption_label {
   font-size: 0.875rem;
   font-weight: 600;
@@ -504,4 +515,71 @@ textarea::placeholder {
 .leaflet-container a.leaflet-popup-close-button {
   color: #111;
   opacity: 0.5;
+}
+
+/* ---- Touch screens: phone-sized controls ------------------------------
+   Apple and Google both ask for touch targets of at least 44px, and form
+   fields with 16px text (smaller makes iPhone zoom in on focus). Compact
+   desktop controls grow on touch screens only, so desktop stays dense. */
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  button,
+  a,
+  [role="button"],
+  label,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation; /* no double-tap zoom delay */
+  }
+  button:is(.h-8, .h-9, .h-10),
+  a:is(.h-8, .h-9, .h-10),
+  [role="button"]:is(.h-8, .h-9, .h-10),
+  input:is(.h-8, .h-9, .h-10),
+  select:is(.h-8, .h-9, .h-10) {
+    height: 2.75rem;
+  }
+  button:is(.w-8, .w-9, .w-10),
+  a:is(.w-8, .w-9, .w-10),
+  [role="button"]:is(.w-8, .w-9, .w-10) {
+    width: 2.75rem;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  /* Text links and bare icon buttons ("Mark all as read", copy icons):
+     an invisible, larger tap area around them, without moving anything. */
+  button:not([class*="h-"]):not([class*="p-"]):not([class*="py-"]):not([class*="w-full"]) {
+    position: relative;
+  }
+  button:not([class*="h-"]):not([class*="p-"]):not([class*="py-"]):not([class*="w-full"])::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+  /* Scrolling a page or sheet never drags the whole app. */
+  main,
+  .overflow-auto,
+  .overflow-y-auto {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Toasts on phones: below the notch / status bar, with side margins. */
+@media (max-width: 480px) {
+  .Toastify__toast-container {
+    top: calc(env(safe-area-inset-top) + 0.5rem) !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    width: auto !important;
+  }
+  .Toastify__toast {
+    border-radius: 0.75rem !important;
+    margin-bottom: 0.5rem;
+  }
 }

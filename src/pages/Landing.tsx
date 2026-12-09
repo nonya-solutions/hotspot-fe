@@ -165,7 +165,7 @@ const Nav = () => {
     const token = useAuthStore(s => s.token)
     const [open, setOpen] = useState(false)
     return (
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md" style={{ boxShadow: `0 1px 0 ${C.line}` }}>
+        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md pt-[env(safe-area-inset-top)]" style={{ boxShadow: `0 1px 0 ${C.line}` }}>
             <div className="mx-auto flex h-20 max-w-[1600px] items-center gap-8 px-5 sm:px-8 lg:px-12">
                 <Link to="/" aria-label="NonyFi home" className="shrink-0" style={{ color: C.ink }}><Logo size={24} /></Link>
 

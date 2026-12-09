@@ -169,7 +169,7 @@ const NotificationBell = () => {
                 onClick={() => setOpen(o => !o)}
                 aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
                 title={live === "open" ? "Live updates on" : live === "off" ? "Notifications" : "Reconnecting live updates…"}
-                className="relative h-9 w-9 flex items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text"
+                className="relative h-11 w-11 sm:h-9 sm:w-9 flex items-center justify-center rounded-lg bg-pale text-text/70 transition hover:bg-text/10 hover:text-text"
             >
                 <BellIcon size={18} weight={unread ? "fill" : "regular"} />
                 {unread > 0 && (
