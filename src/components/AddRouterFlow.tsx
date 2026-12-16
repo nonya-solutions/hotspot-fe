@@ -1,11 +1,11 @@
 import { isLive } from "../live/stream"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowRightIcon, CheckCircleIcon, CheckIcon, GraduationCapIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, CheckCircleIcon, CheckIcon, PlayCircleIcon } from "@phosphor-icons/react"
 import Modal from "./Modal"
 import { useEffect, useState } from "react"
 import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
-import WinboxGuide from "./WinboxGuide"
+import SetupAssistant from "./setup/SetupAssistant"
 
 const DEVICE_MODE_CMD = "/system device-mode update mode=advanced"
 
@@ -296,11 +296,11 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         className="group flex items-center gap-3 rounded-lg bg-primary/[0.08] px-4 py-3 text-left transition-colors hover:bg-primary/[0.13]"
                     >
                         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                            <GraduationCapIcon size={18} weight="fill" />
+                            <PlayCircleIcon size={20} weight="fill" />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-medium">New to MikroTik? Follow the step-by-step guide</span>
-                            <span className="block text-xs text-text/50">5 short steps with screenshots of what to click in WinBox</span>
+                            <span className="block text-sm font-medium">New to MikroTik? Get set up with a guide</span>
+                            <span className="block text-xs text-text/50">From your phone or a computer, with short clips of what to tap or click</span>
                         </span>
                         <ArrowRightIcon size={16} className="shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
                     </button>
@@ -322,15 +322,16 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                     <Modal
                         open={guide}
                         onClose={() => setGuide(false)}
-                        className="!w-[min(96vw,84rem)] !max-w-none h-[94dvh] !max-h-[94dvh] !p-4 sm:!p-6"
+                        className="!w-[min(96vw,84rem)] !max-w-none h-[94dvh] !max-h-[94dvh] !p-3 sm:!p-6"
                     >
                         {guide && (
-                            <WinboxGuide
+                            <SetupAssistant
                                 routerName={status.data?.routerName}
                                 modeCmd={DEVICE_MODE_CMD}
                                 connectCmd={cmd}
                                 renderCommand={(label, value) => <CommandField label={label} value={value} />}
                                 status={statusView}
+                                onClose={() => setGuide(false)}
                             />
                         )}
                     </Modal>

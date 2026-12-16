@@ -587,3 +587,33 @@ textarea::placeholder {
     margin-bottom: 0.5rem;
   }
 }
+
+/* Setup assistant: walkthrough clips and chat. */
+@keyframes clip-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+@keyframes tap-ripple {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes typing-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+.tap-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tap-ripple 0.9s ease-out infinite;
+}
+.blink { animation: blink 0.6s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .tap-ripple, .blink { animation: none; }
+}
+@keyframes dash-flow {
+  to { stroke-dashoffset: -28; }
+}
