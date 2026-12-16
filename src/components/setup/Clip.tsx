@@ -38,7 +38,7 @@ const Clip = ({ frames, aspect, children, credit }: ClipProps) => {
     }, [f, playing, count, ms])
 
     return (
-        <figure className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-text/10 bg-[#f3f5f7]">
+        <figure className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-text/10 bg-text/[0.04]">
             <div className="flex min-h-0 flex-1 items-center justify-center p-1.5 sm:p-4" style={{ containerType: "size" }}>
                 <div
                     className="relative"
@@ -88,12 +88,12 @@ const Clip = ({ frames, aspect, children, credit }: ClipProps) => {
                             setPlaying(true)
                         }}
                         aria-label="Replay"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text/60 hover:bg-text/[0.06]"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-text/80 hover:bg-text/[0.06]"
                     >
                         <ArrowCounterClockwiseIcon size={15} />
                     </button>
                 </div>
-                {credit && <figcaption className="mt-1 text-[10px] text-text/40">{credit}</figcaption>}
+                {credit && <figcaption className="mt-1 text-[10px] text-text/70">{credit}</figcaption>}
             </div>
         </figure>
     )

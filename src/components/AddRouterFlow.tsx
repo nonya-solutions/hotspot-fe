@@ -79,7 +79,7 @@ const SetupProgressView = ({ setup, fetchedAt }: { setup: SetupProgress; fetched
                 <p className="text-sm font-medium">
                     {setup.done ? "Router connected" : "Setting up your router…"}
                 </p>
-                <p className={`font-mono text-sm tabular-nums ${setup.done ? "text-primary" : "text-text/60"}`}>
+                <p className={`font-mono text-sm tabular-nums ${setup.done ? "text-primary" : "text-text/75"}`}>
                     {setup.done ? `in ${humanDuration(elapsed)}` : clock(elapsed)}
                 </p>
             </div>
@@ -103,14 +103,14 @@ const SetupProgressView = ({ setup, fetchedAt }: { setup: SetupProgress; fetched
                                     <span className="h-1.5 w-1.5 rounded-full bg-text/25" />
                                 )}
                             </span>
-                            <span className={done ? "text-text" : current ? "text-text" : "text-text/40"}>{label}</span>
-                            {current && <span className="ml-auto text-xs text-text/40">in progress</span>}
+                            <span className={done ? "text-text" : current ? "text-text" : "text-text/75"}>{label}</span>
+                            {current && <span className="ml-auto text-xs text-text/75">in progress</span>}
                         </li>
                     )
                 })}
             </ol>
             {!setup.done && elapsed > 300 && (
-                <p className="mt-4 text-xs text-text/50">
+                <p className="mt-4 text-xs text-text/75">
                     This is taking longer than usual. On the router, run{" "}
                     <code className="font-mono">/file print detail where name=hsmgr-setup.txt</code> to see where it stopped.
                 </p>
@@ -237,7 +237,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         {status.isFetching ? "Checking…" : "I've run it — check now"}
                     </button>
                 ) : (
-                    <span className="flex items-center gap-2 text-text/60">
+                    <span className="flex items-center gap-2 text-text/75">
                         <span className="relative flex h-2.5 w-2.5">
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
                             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
@@ -261,9 +261,9 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         <div className="flex flex-col gap-5">
             {step === "create" ? (
                 <div>
-                    <p className="text-sm text-text/50 mb-1">Step 1 of 2</p>
+                    <p className="text-sm text-text/75 mb-1">Step 1 of 2</p>
                     <h3 className="text-2xl">Add a router</h3>
-                    <p className="mb-6 mt-2 text-sm text-text/50">
+                    <p className="mb-6 mt-2 text-sm text-text/75">
                         Give this router or site a name, e.g. the location it serves. You can rename it later.
                     </p>
                     <label className="block mb-1 text-sm">Router or network name</label>
@@ -280,11 +280,11 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
             ) : (
                 <div className="flex flex-col gap-5">
                     <div>
-                        <p className="text-sm text-text/50 mb-1">Step 2 of 2</p>
+                        <p className="text-sm text-text/75 mb-1">Step 2 of 2</p>
                         <h3 className="text-2xl">
                             Connect {status.data?.routerName ? `"${status.data.routerName}"` : "your router"}
                         </h3>
-                        <p className="mt-2 text-sm text-text/50">
+                        <p className="mt-2 text-sm text-text/75">
                             Run these two commands in a terminal on the router (WinBox → New Terminal, WebFig → Terminal, or
                             SSH). RouterOS v7 or newer.
                         </p>
@@ -300,20 +300,20 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         </span>
                         <span className="min-w-0 flex-1">
                             <span className="block text-sm font-medium">New to MikroTik? Get set up with a guide</span>
-                            <span className="block text-xs text-text/50">From your phone or a computer, with short clips of what to tap or click</span>
+                            <span className="block text-xs text-text/75">From your phone or a computer, with short clips of what to tap or click</span>
                         </span>
                         <ArrowRightIcon size={16} className="shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
                     </button>
 
                     <div className="flex flex-col gap-2">
-                        <p className="text-sm text-text/60">
+                        <p className="text-sm text-text/75">
                             1. Turn on advanced mode, then confirm by pressing the reset button once (don't hold it) or
                             power-cycling the router.
                         </p>
                         <CommandField label="Advanced mode command" value={DEVICE_MODE_CMD} />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <p className="text-sm text-text/60">2. After it restarts, connect it to NonyFi.</p>
+                        <p className="text-sm text-text/75">2. After it restarts, connect it to NonyFi.</p>
                         <CommandField label="Connection command" value={cmd} />
                     </div>
 

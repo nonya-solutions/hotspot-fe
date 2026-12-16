@@ -1,12 +1,18 @@
 import { CSSProperties, ReactNode } from "react"
+import { BatteryFullIcon, CellSignalFullIcon, DotsThreeVerticalIcon, InfoIcon, WifiHighIcon } from "@phosphor-icons/react"
 import Clip, { Frame } from "./Clip"
 import { useTyped } from "./useTyped"
+import {
+    Fit, Pointer, Ring, TermLine, WBL, WBT, WEBFIG_TERMINAL, WINBOX_LOGIN, WINBOX_TERMINAL, WINBOX_TERM_LINES,
+    WebfigLogin, WebfigTerminal, WinboxLogin, WinboxTerminal, webfigBarLayout, webfigLoginLayout, webfigTermLines,
+} from "./replicas"
 
 /**
- * The walkthrough clips the setup assistant plays. WebFig, wiring and the
- * reset button are drawn (SVG, 640x400); the WinBox clips animate a pointer
- * over real WinBox screenshots (public/onboarding, see CREDITS.md there),
- * which are shown unmodified with the highlights drawn on top.
+ * The walkthrough clips the setup assistant plays. Router screens are
+ * replicas of the real WinBox and WebFig screens (./replicas) shown at their
+ * real size in a real-size phone or browser window, so text and buttons
+ * scale exactly as they will on the user's screen. Wiring and the reset
+ * button are drawings of the hardware.
  */
 
 export type Device = "phone" | "computer"
@@ -14,85 +20,97 @@ export type Device = "phone" | "computer"
 const PRIMARY = "#1e8c78"
 const INK = "#1f2937"
 const MUTED = "#64748b"
-const ease = "0.7s cubic-bezier(.4,0,.2,1)"
 
 /* ------------------------------------------------------------------ */
-/* Shared SVG bits                                                     */
+/* Device frames (real CSS px sizes)                                   */
 /* ------------------------------------------------------------------ */
 
-/** A finger tap (phone) or mouse pointer (computer) that glides between targets. */
-const Pointer = ({ x, y, kind, tap, show = true }: { x: number; y: number; kind: "finger" | "arrow"; tap?: boolean; show?: boolean }) => (
-    <g style={{ transform: `translate(${x}px, ${y}px)`, transition: `transform ${ease}, opacity .3s`, opacity: show ? 1 : 0 }}>
-        {tap && <circle r={16} fill={PRIMARY} opacity={0.35} className="tap-ripple" />}
-        {kind === "finger" ? (
-            <circle r={9} fill="#fff" fillOpacity={0.85} stroke={PRIMARY} strokeWidth={3} />
-        ) : (
-            <path d="M0 0 L0 17 L4.6 12.6 L7.8 19.6 L10.6 18.4 L7.4 11.4 L13.4 11.4 Z" fill="#111" stroke="#fff" strokeWidth={1.3} strokeLinejoin="round" />
-        )}
-    </g>
+/** A phone at its real size: 390 x 844 screen, status bar and Chrome's address bar. */
+const PHONE = { w: 414, h: 880, screenX: 12, screenY: 18, screenW: 390, screenH: 844, pageY: 80 }
+const PHONE_PAGE = { w: PHONE.screenW, h: PHONE.screenH - PHONE.pageY }
+
+const PhoneFrame = ({ url, children }: { url: string; children: ReactNode }) => (
+    <div style={{ position: "relative", width: PHONE.w, height: PHONE.h, borderRadius: 54, background: "#1b1d21", boxShadow: "inset 0 0 0 2px #3a3d44" }}>
+        <div style={{ position: "absolute", left: PHONE.screenX, top: PHONE.screenY, width: PHONE.screenW, height: PHONE.screenH, borderRadius: 42, overflow: "hidden", background: "#fff", fontFamily: "Roboto, 'Segoe UI', system-ui, sans-serif" }}>
+            {/* status bar */}
+            <div style={{ height: 24, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 26px", fontSize: 13, fontWeight: 600, color: "#111" }}>
+                <span>9:41</span>
+                <span style={{ display: "flex", gap: 4, alignItems: "center" }}><WifiHighIcon size={14} weight="bold" /><CellSignalFullIcon size={14} weight="fill" /><BatteryFullIcon size={16} weight="fill" /></span>
+            </div>
+            {/* Chrome toolbar */}
+            <div style={{ height: 56, display: "flex", alignItems: "center", gap: 10, padding: "0 10px 0 12px", borderBottom: "1px solid #e3e3e3" }}>
+                <div style={{ flex: 1, height: 40, borderRadius: 20, background: "#eef0f3", display: "flex", alignItems: "center", gap: 8, padding: "0 14px", fontSize: 15, color: "#1f1f1f", overflow: "hidden", whiteSpace: "nowrap" }}>
+                    <InfoIcon size={16} color="#5f6368" />{url}
+                </div>
+                <div style={{ width: 22, height: 22, border: "2px solid #444", borderRadius: 5, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>2</div>
+                <DotsThreeVerticalIcon size={22} weight="bold" color="#444" />
+            </div>
+            <div style={{ position: "absolute", left: 0, top: PHONE.pageY, width: PHONE_PAGE.w, height: PHONE_PAGE.h, overflow: "hidden" }}>{children}</div>
+        </div>
+        <div style={{ position: "absolute", left: PHONE.w / 2 - 50, top: PHONE.screenY + 10, width: 100, height: 8, borderRadius: 4, background: "#1b1d21" }} />
+    </div>
 )
 
-/** A pulsing highlight box. */
-const Ring = ({ x, y, w, h, show }: { x: number; y: number; w: number; h: number; show: boolean }) => (
-    <rect
-        x={x - 4} y={y - 4} width={w + 8} height={h + 8} rx={8}
-        fill="none" stroke={PRIMARY} strokeWidth={3}
-        className={show ? "animate-pulse" : undefined}
-        style={{ opacity: show ? 1 : 0, transition: "opacity .3s" }}
-    />
+/** A desktop browser window around a page of w x h px. */
+const BrowserFrame = ({ url, w, h, children }: { url: string; w: number; h: number; children: ReactNode }) => (
+    <div style={{ position: "relative", width: w, height: h + 46, borderRadius: 10, overflow: "hidden", background: "#fff", boxShadow: "0 0 0 1px #cfd3d8", fontFamily: "'Segoe UI', system-ui, sans-serif" }}>
+        <div style={{ height: 46, background: "#eef1f4", display: "flex", alignItems: "center", gap: 14, padding: "0 14px" }}>
+            {["#f87171", "#fbbf24", "#34d399"].map(c => <span key={c} style={{ width: 13, height: 13, borderRadius: 7, background: c }} />)}
+            <div style={{ flex: 1, height: 30, borderRadius: 15, background: "#fff", display: "flex", alignItems: "center", gap: 8, padding: "0 14px", fontSize: 15, color: "#1f1f1f" }}>
+                <InfoIcon size={15} color="#5f6368" />{url}
+            </div>
+        </div>
+        <div style={{ position: "relative", width: w, height: h, overflow: "hidden" }}>{children}</div>
+    </div>
 )
 
-const wrap = (s: string, n: number) => {
-    const out: string[] = []
-    for (let i = 0; i < s.length; i += n) out.push(s.slice(i, i + n))
-    return out.length ? out : [""]
-}
-
-interface Screen { x: number; y: number; w: number; h: number }
-
-/** A phone or a browser window; the scene draws inside `screen`. */
-const DeviceFrame = ({ device, url, children }: { device: Device; url: ReactNode; children: (s: Screen) => ReactNode }) => {
-    const s: Screen = device === "phone" ? { x: 232, y: 30, w: 176, h: 346 } : { x: 40, y: 50, w: 560, h: 330 }
+/** The phone's on-screen keyboard (Gboard-like), with Enter highlighted. */
+const Keyboard = ({ enter }: { enter?: boolean }) => {
+    const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+    const key: CSSProperties = { height: 42, borderRadius: 6, background: "#fff", boxShadow: "0 1px 0 #b9bcc2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 19, color: "#202124" }
     return (
-        <svg viewBox={device === "phone" ? "214 0 212 400" : "0 0 640 400"} className="h-full w-full select-none" aria-hidden>
-            {device === "phone" ? (
-                <>
-                    <rect x={222} y={6} width={196} height={388} rx={30} fill="#1f2937" />
-                    <rect x={300} y={15} width={40} height={6} rx={3} fill="#374151" />
-                    <rect x={s.x} y={s.y} width={s.w} height={s.h} rx={8} fill="#fff" />
-                </>
-            ) : (
-                <>
-                    <rect x={40} y={20} width={560} height={360} rx={12} fill="#fff" stroke="#cbd5e1" />
-                    <path d="M40 50 V32 a12 12 0 0 1 12 -12 H588 a12 12 0 0 1 12 12 V50 Z" fill="#eef1f4" />
-                    {["#f87171", "#fbbf24", "#34d399"].map((c, i) => <circle key={c} cx={58 + i * 16} cy={35} r={5} fill={c} />)}
-                </>
-            )}
-            {/* address bar */}
-            <rect x={s.x + 8} y={s.y + 8} width={s.w - 16} height={26} rx={13} fill="#eef1f4" />
-            <text x={s.x + 22} y={s.y + 25} fontSize={12} fill={INK} fontFamily="ui-sans-serif, system-ui">{url}</text>
-            {children(s)}
-        </svg>
-    )
-}
-
-/** WebFig's top bar, with one button highlighted. */
-const WebfigBar = ({ s, active }: { s: Screen; active?: "Terminal" }) => {
-    const names = ["Quick Set", "WebFig", "Terminal"]
-    const bw = Math.min(90, (s.w - 24) / 3)
-    const x0 = s.x + s.w - 12 - bw * 3
-    return (
-        <g fontFamily="ui-sans-serif, system-ui" fontSize={s.w < 300 ? 10 : 12}>
-            <rect x={s.x} y={s.y + 42} width={s.w} height={32} fill="#e9edf2" />
-            {s.w > 300 && <text x={s.x + 14} y={s.y + 63} fontWeight={700} fill={INK}>RouterOS</text>}
-            {names.map((n, i) => (
-                <g key={n}>
-                    <rect x={x0 + i * bw + 2} y={s.y + 47} width={bw - 4} height={22} rx={4} fill={active === n ? "#fff" : "transparent"} stroke={active === n ? "#94a3b8" : "none"} />
-                    <text x={x0 + i * bw + bw / 2} y={s.y + 62} textAnchor="middle" fill={INK} fontWeight={active === n ? 700 : 400}>{n}</text>
-                </g>
+        <div style={{ position: "absolute", left: 0, bottom: 0, width: PHONE_PAGE.w, height: 236, background: "#e8eaed", padding: "10px 4px 0", display: "grid", gap: 10, zIndex: 25 }}>
+            {rows.map((r, i) => (
+                <div key={r} style={{ display: "flex", gap: 5, padding: `0 ${i === 1 ? 19 : i === 2 ? 44 : 0}px` }}>
+                    {r.split("").map(c => <span key={c} style={{ ...key, flex: 1 }}>{c}</span>)}
+                </div>
             ))}
-        </g>
+            <div style={{ display: "flex", gap: 5 }}>
+                <span style={{ ...key, flex: 1.4, background: "#d3d6db", fontSize: 14 }}>?123</span>
+                <span style={{ ...key, flex: 5 }} />
+                <span style={{ ...key, flex: 1 }}>.</span>
+                <span style={{ ...key, flex: 1.4, background: enter ? PRIMARY : "#c2e7ff", color: enter ? "#fff" : "#0b57d0", fontSize: 20 }}>↵</span>
+            </div>
+        </div>
     )
+}
+const ENTER_KEY = { x: PHONE_PAGE.w - 4 - 48, y: PHONE_PAGE.h - 42 - 14 + 21 } // centre of the Enter key
+
+/** Android's text menu (Paste) floating above a spot. */
+const PastePopup = ({ x, y }: { x: number; y: number }) => (
+    <div style={{ position: "absolute", left: x, top: y, padding: "10px 18px", borderRadius: 22, background: "#fff", boxShadow: "0 3px 12px rgba(0,0,0,.25)", fontFamily: "Roboto, 'Segoe UI', sans-serif", fontSize: 15, color: "#202124", zIndex: 26 }}>Paste</div>
+)
+
+/** Windows right-click menu with Paste highlighted. */
+const ContextMenu = ({ x, y, font = 12 }: { x: number; y: number; font?: number }) => (
+    <div style={{ position: "absolute", left: x, top: y, width: font * 8, background: "#f9f9f9", border: "1px solid #cfcfcf", boxShadow: "2px 3px 8px rgba(0,0,0,.25)", fontFamily: "'Segoe UI', sans-serif", fontSize: font, padding: "3px 0", zIndex: 26 }}>
+        <div style={{ padding: `${font * 0.25}px ${font}px`, color: "#9a9a9a" }}>Copy</div>
+        <div style={{ padding: `${font * 0.25}px ${font}px`, background: "#cce4f7" }}>Paste</div>
+    </div>
+)
+
+/** Terminal lines after the command is entered, with the router's reply. */
+const withCommand = (base: TermLine[], cmd: string, reply: string[] | null, notice?: boolean): TermLine[] => [
+    ...base,
+    ...(reply ? [{ prompt: true as const, cmd }, ...reply.map(text => (notice ? { text, color: "#b45309" } : text))] : []),
+]
+
+export interface TerminalCopy {
+    cmd: string
+    /** What the router prints back. */
+    reply: string[]
+    /** Colour the reply as a notice (amber) rather than plain output. */
+    notice?: boolean
 }
 
 /* ------------------------------------------------------------------ */
@@ -199,165 +217,6 @@ export const WiringClip = ({ device }: { device: Device }) => {
 /* WebFig: open and sign in                                            */
 /* ------------------------------------------------------------------ */
 
-export const WebfigLoginClip = ({ device }: { device: Device }) => {
-    const phone = device === "phone"
-    const tap = phone ? "Tap" : "Click"
-    const frames: Frame[] = [
-        { ms: 1400, caption: `Open the browser on your ${phone ? "phone" : "computer"} (Chrome is fine).` },
-        { ms: 2000, caption: "Type 192.168.88.1 in the address bar and go." },
-        { ms: 2400, caption: "The router's page opens. Login: admin. Password: the one on the router's sticker." },
-        { ms: 1500, caption: `${tap} Login.` },
-        { ms: 2200, caption: `${tap} Terminal at the top.` },
-    ]
-    return (
-        <Clip frames={frames} aspect={device === "phone" ? 212 / 400 : 640 / 400}>
-            {f => <WebfigLoginScene f={f} device={device} />}
-        </Clip>
-    )
-}
-
-const WebfigLoginScene = ({ f, device }: { f: number; device: Device }) => {
-    const url = useTyped("192.168.88.1", f >= 1, 900)
-    const user = useTyped("admin", f >= 2, 500)
-    const pass = useTyped("••••••••", f >= 2, 900)
-    const kind = device === "phone" ? "finger" : "arrow"
-    return (
-        <DeviceFrame device={device} url={f >= 1 ? url : <tspan fill="#94a3b8">Search or type a web address</tspan>}>
-            {s => {
-                const colW = Math.min(s.w - 28, 260)
-                const cx = s.x + (s.w - colW) / 2
-                const top = s.y + 56
-                const btn = { x: cx, y: top + 178, w: colW, h: 32 }
-                if (f >= 4) {
-                    const bw = Math.min(90, (s.w - 24) / 3)
-                    const tx = s.x + s.w - 12 - bw + bw / 2
-                    return (
-                        <g fontFamily="ui-sans-serif, system-ui">
-                            <WebfigBar s={s} />
-                            <Ring x={s.x + s.w - 12 - bw + 2} y={s.y + 47} w={bw - 4} h={22} show />
-                            {["Interfaces", "Wireless", "Bridge", "IP", "System", "Tools"].map((n, i) => (
-                                <g key={n}>
-                                    <rect x={s.x + 10} y={s.y + 86 + i * 30} width={Math.min(s.w - 20, 200)} height={24} rx={4} fill="#f4f6f8" />
-                                    <text x={s.x + 20} y={s.y + 102 + i * 30} fontSize={11} fill={MUTED}>{n}</text>
-                                </g>
-                            ))}
-                            <Pointer x={tx + 14} y={s.y + 68} kind={kind} tap />
-                        </g>
-                    )
-                }
-                return (
-                    <g fontFamily="ui-sans-serif, system-ui" style={{ opacity: f >= 2 ? 1 : 0, transition: "opacity .4s" }}>
-                        <text x={cx} y={top + 22} fontSize={20} fontWeight={700} fill={INK}>RouterOS</text>
-                        <text x={cx} y={top + 42} fontSize={11} fill={MUTED}>WebFig login</text>
-                        <text x={cx} y={top + 72} fontSize={11} fill={INK}>Login</text>
-                        <rect x={cx} y={top + 78} width={colW} height={28} rx={4} fill="#fff" stroke="#cbd5e1" />
-                        <text x={cx + 8} y={top + 97} fontSize={12} fill={INK}>{user}</text>
-                        <text x={cx} y={top + 128} fontSize={11} fill={INK}>Password</text>
-                        <rect x={cx} y={top + 134} width={colW} height={28} rx={4} fill="#fff" stroke="#cbd5e1" />
-                        <text x={cx + 8} y={top + 153} fontSize={12} fill={INK}>{pass}</text>
-                        <rect x={btn.x} y={btn.y} width={btn.w} height={btn.h} rx={5} fill="#3f6aa8" />
-                        <text x={btn.x + btn.w / 2} y={btn.y + 21} textAnchor="middle" fontSize={12} fontWeight={600} fill="#fff">Login</text>
-                        <Ring x={btn.x} y={btn.y} w={btn.w} h={btn.h} show={f === 3} />
-                        <Pointer x={btn.x + btn.w / 2} y={btn.y + btn.h / 2} kind={kind} tap={f === 3} show={f === 3} />
-                    </g>
-                )
-            }}
-        </DeviceFrame>
-    )
-}
-
-/* ------------------------------------------------------------------ */
-/* WebFig: paste a command into Terminal                               */
-/* ------------------------------------------------------------------ */
-
-export interface TerminalCopy {
-    cmd: string
-    /** What the router prints back. */
-    reply: string[]
-    /** Colour the reply as a notice (amber) rather than plain output. */
-    notice?: boolean
-}
-
-export const WebfigTerminalClip = ({ device, cmd, reply, notice }: { device: Device } & TerminalCopy) => {
-    const phone = device === "phone"
-    const frames: Frame[] = [
-        { ms: 1500, caption: phone ? "Tap inside the black terminal." : "Click inside the black terminal." },
-        { ms: 1700, caption: phone ? "Press and hold, then tap Paste." : "Right-click and choose Paste (or press Ctrl+V)." },
-        { ms: 1600, caption: "The command appears after the prompt." },
-        { ms: 1500, caption: phone ? "Tap Enter (Go) on the keyboard." : "Press Enter." },
-        { ms: 2800, caption: <>The router replies: <i>{reply.join(" ")}</i></> },
-    ]
-    return (
-        <Clip frames={frames} aspect={device === "phone" ? 212 / 400 : 640 / 400}>
-            {f => (
-                <DeviceFrame device={device} url={device === "phone" ? "192.168.88.1/webfig" : "192.168.88.1/webfig/#Terminal"}>
-                    {s => {
-                        const kb = phone && f === 3 ? 92 : 0
-                        const area = { x: s.x + 6, y: s.y + 80, w: s.w - 12, h: s.h - 86 - kb }
-                        const per = Math.floor((area.w - 16) / 6.3)
-                        const prompt = "[admin@MikroTik] > "
-                        const lines = wrap(prompt + (f >= 2 ? cmd : ""), per)
-                        const replyLines = reply.flatMap(l => wrap(l, per))
-                        const maxCmd = Math.max(2, Math.floor((area.h - 40) / 15) - (f >= 4 ? replyLines.length + 1 : 0))
-                        const shown = lines.length > maxCmd ? [...lines.slice(0, maxCmd - 1), lines[maxCmd - 1].slice(0, -1) + "…"] : lines
-                        const endY = area.y + 18 + (shown.length - 1) * 15
-                        const kind = phone ? "finger" : "arrow"
-                        return (
-                            <g fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace">
-                                <WebfigBar s={s} active="Terminal" />
-                                <rect x={area.x} y={area.y} width={area.w} height={area.h} rx={4} fill="#0f1419" style={{ transition: "height .3s" }} />
-                                {shown.map((l, i) => (
-                                    <text key={i} x={area.x + 8} y={area.y + 18 + i * 15} fontSize={10.5} fill="#d1d5db">
-                                        {i === 0 ? <><tspan fill="#4ade80">{l.slice(0, prompt.length)}</tspan>{l.slice(prompt.length)}</> : l}
-                                    </text>
-                                ))}
-                                {f >= 4 && replyLines.map((r, i) => (
-                                    <text key={i} x={area.x + 8} y={endY + 15 * (i + 1)} fontSize={10.5} fill={notice ? "#fbbf24" : "#d1d5db"}>
-                                        {r}
-                                    </text>
-                                ))}
-                                {f < 4 && <rect x={area.x + 8 + ((f >= 2 ? lines[lines.length - 1].length : prompt.length) % per) * 6.3} y={endY - 9} width={6} height={11} fill="#d1d5db" className="blink" />}
-
-                                {f === 1 && (
-                                    <g fontFamily="ui-sans-serif, system-ui">
-                                        <rect x={area.x + 30} y={area.y + 28} width={64} height={28} rx={6} fill={phone ? "#334155" : "#fff"} stroke={phone ? "none" : "#cbd5e1"} />
-                                        <text x={area.x + 62} y={area.y + 46} textAnchor="middle" fontSize={12} fontWeight={600} fill={phone ? "#fff" : INK}>Paste</text>
-                                    </g>
-                                )}
-                                {kb > 0 && (
-                                    <g>
-                                        <rect x={s.x} y={s.y + s.h - kb} width={s.w} height={kb} fill="#d1d5db" />
-                                        {[0, 1, 2].map(r =>
-                                            Array.from({ length: 8 - r }).map((_, k) => (
-                                                <rect key={`${r}-${k}`} x={s.x + 6 + r * 9 + k * 20} y={s.y + s.h - kb + 6 + r * 27} width={16} height={22} rx={3} fill="#fff" />
-                                            )),
-                                        )}
-                                        <rect x={s.x + s.w - 50} y={s.y + s.h - 34} width={44} height={24} rx={4} fill={PRIMARY} />
-                                        <text x={s.x + s.w - 28} y={s.y + s.h - 18} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff" fontFamily="ui-sans-serif, system-ui">Go</text>
-                                    </g>
-                                )}
-                                {!phone && f === 3 && (
-                                    <g fontFamily="ui-sans-serif, system-ui">
-                                        <rect x={area.x + area.w - 96} y={area.y + area.h - 44} width={84} height={32} rx={6} fill="#fff" stroke={PRIMARY} strokeWidth={2} />
-                                        <text x={area.x + area.w - 54} y={area.y + area.h - 23} textAnchor="middle" fontSize={13} fontWeight={700} fill={INK}>Enter ⏎</text>
-                                    </g>
-                                )}
-                                <Pointer
-                                    kind={kind}
-                                    tap={f <= 1 || (phone && f === 3)}
-                                    show={f <= 1 || (phone && f === 3)}
-                                    x={phone && f === 3 ? s.x + s.w - 28 : f === 1 ? area.x + 86 : area.x + area.w / 2}
-                                    y={phone && f === 3 ? s.y + s.h - 22 : f === 1 ? area.y + 42 : area.y + 60}
-                                />
-                            </g>
-                        )
-                    }}
-                </DeviceFrame>
-            )}
-        </Clip>
-    )
-}
-
 /* ------------------------------------------------------------------ */
 /* Reset button                                                        */
 /* ------------------------------------------------------------------ */
@@ -421,120 +280,142 @@ export const ResetClip = () => {
 /* ------------------------------------------------------------------ */
 /* WinBox (real screenshots)                                           */
 /* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* WebFig: sign in, open Terminal, paste, Enter (phone or computer)    */
+/* ------------------------------------------------------------------ */
 
-export const LOGIN_CREDIT = (
-    <>
-        WinBox screenshot:{" "}
-        <a href="https://commons.wikimedia.org/wiki/File:Tampilan_Login_Winbox.png" target="_blank" rel="noreferrer" className="underline">Maxnaki123424245</a>,{" "}
-        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY-SA 4.0</a>, via Wikimedia Commons
-    </>
-)
-export const TERMINAL_CREDIT = (
-    <>
-        WinBox screenshot:{" "}
-        <a href="https://commons.wikimedia.org/wiki/File:Winbox_displaying_RouterOS_shell.png" target="_blank" rel="noreferrer" className="underline">MikroTik</a>, GPL v2, via Wikimedia Commons
-    </>
-)
+const center = (b: { x: number; y: number; w: number; h: number }) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 })
 
-interface Box { left: number; top: number; width: number; height: number }
-
-/** Highlight box over a screenshot, in % of the image. */
-const ShotRing = ({ b, show }: { b: Box; show: boolean }) => (
-    <span
-        className="pointer-events-none absolute rounded-md ring-[3px] ring-primary animate-pulse"
-        style={{ left: `${b.left - 0.6}%`, top: `${b.top - 0.8}%`, width: `${b.width + 1.2}%`, height: `${b.height + 1.6}%`, opacity: show ? 1 : 0, transition: "opacity .3s" }}
-    />
-)
-
-/** Mouse pointer over a screenshot; its tip sits at (x, y) in %. */
-const ShotPointer = ({ x, y, click }: { x: number; y: number; click?: boolean }) => (
-    <span className="pointer-events-none absolute z-20" style={{ left: `${x}%`, top: `${y}%`, transition: `left ${ease}, top ${ease}` }}>
-        {click && <span key={`${x}-${y}`} className="tap-ripple absolute -left-[1.6cqw] -top-[1.6cqw] h-[3.2cqw] w-[3.2cqw] rounded-full bg-primary/40" />}
-        <svg viewBox="0 0 14 20" className="relative block w-[2.4cqw]" aria-hidden>
-            <path d="M0 0 L0 17 L4.6 12.6 L7.8 19.6 L10.6 18.4 L7.4 11.4 L13.4 11.4 Z" fill="#111" stroke="#fff" strokeWidth={1.3} strokeLinejoin="round" />
-        </svg>
-    </span>
-)
-
-const Shot = ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} loading="eager" draggable={false} className="absolute inset-0 h-full w-full select-none rounded-lg border border-black/10 bg-white shadow-sm" />
-)
-
-export const WinboxLoginClip = () => {
+export const WebfigSessionClip = ({ device, cmd, reply, notice }: { device: Device } & TerminalCopy) => {
+    const phone = device === "phone"
+    const tap = phone ? "Tap" : "Click"
     const frames: Frame[] = [
-        { ms: 1600, caption: "Open WinBox and go to the Neighbors tab: your router is listed there." },
-        { ms: 1800, caption: "Click your router in the list." },
-        { ms: 2400, caption: "Login is admin. The password is on the router's sticker (blank on older routers)." },
-        { ms: 1800, caption: "Click Connect." },
+        { ms: 1900, caption: "Your router's page opens in a new tab." },
+        { ms: 1500, caption: "Login is already filled in: admin." },
+        { ms: 2300, caption: "Type the password from the sticker on the router (on older routers, leave it empty)." },
+        { ms: 1500, caption: `${tap} Login.` },
+        { ms: 1900, caption: `${tap} Terminal at the top.` },
+        { ms: 1500, caption: `${tap} inside the terminal.` },
+        { ms: 1900, caption: phone ? "Press and hold, then tap Paste." : "Right-click and choose Paste (or press Ctrl+V)." },
+        { ms: 1700, caption: phone ? "The command appears. Tap Enter (↵) on the keyboard." : "The command appears. Press Enter." },
+        { ms: 3200, caption: <>The router replies: <i>{reply.join(" ")}</i></> },
     ]
-    const neighbors: Box = { left: 9.3, top: 37.2, width: 9.6, height: 4.8 }
-    const row: Box = { left: 0.3, top: 49.8, width: 88, height: 3.2 }
-    const fields: Box = { left: 12.6, top: 14.3, width: 66.4, height: 7.5 }
-    const connect: Box = { left: 70.2, top: 24.6, width: 8.8, height: 4.4 }
+    const aspect = phone ? PHONE.w / PHONE.h : WEBFIG_TERMINAL.w / (WEBFIG_TERMINAL.h + 46)
     return (
-        <Clip frames={frames} aspect={658 / 559} credit={LOGIN_CREDIT}>
-            {f => {
-                const [x, y] = [[14, 40], [30, 51.4], [45, 19.5], [74.6, 26.8]][f]
-                return (
-                    <>
-                        <Shot src="/onboarding/winbox-login.png" alt="WinBox sign-in window with the Neighbors list" />
-                        <ShotRing b={neighbors} show={f === 0} />
-                        <ShotRing b={row} show={f === 1} />
-                        <ShotRing b={fields} show={f === 2} />
-                        <ShotRing b={connect} show={f === 3} />
-                        <ShotPointer x={x} y={y} click={f === 1 || f === 3} />
-                    </>
-                )
-            }}
+        <Clip frames={frames} aspect={aspect}>
+            {f => <WebfigSession f={f} phone={phone} cmd={cmd} reply={reply} notice={notice} />}
         </Clip>
     )
 }
 
-export const WinboxTerminalClip = ({ cmd, reply, notice, openTerminal = true }: TerminalCopy & { openTerminal?: boolean }) => {
+const WebfigSession = ({ f, phone, cmd, reply, notice }: { f: number; phone: boolean } & TerminalCopy) => {
+    const password = useTyped("••••••••", f >= 2, 900)
+    const W = phone ? PHONE_PAGE.w : WEBFIG_TERMINAL.w
+    const H = phone ? PHONE_PAGE.h : WEBFIG_TERMINAL.h
+    const kind = phone ? "finger" : "arrow"
+    const size = phone ? 1.15 : 2
+    let page: ReactNode
+
+    if (f <= 3) {
+        const L = webfigLoginLayout(W, H)
+        const target = f <= 1 ? center(L.login) : f === 2 ? center(L.password) : center(L.button)
+        page = (
+            <>
+                <WebfigLogin w={W} h={H} password={f >= 2 ? password : ""} />
+                <Ring {...L.login} show={f === 1} />
+                <Ring {...L.password} show={f === 2} />
+                <Ring {...L.button} show={f === 3} />
+                <Pointer kind={kind} size={size} x={target.x + (phone ? 0 : 20)} y={target.y + (phone ? 0 : 4)} click={f === 3} show={f >= 1} />
+            </>
+        )
+    } else {
+        const keyboard = phone && f >= 5
+        const h = keyboard ? H - 236 : H
+        const bar = webfigBarLayout(W, phone)
+        const promptY = h - (phone ? 6 : 20) - 8 - 15.5
+        const lines = withCommand(webfigTermLines(), cmd, f >= 8 ? reply : null, notice)
+        const pt =
+            f === 4 ? { ...center(bar.terminal), show: true, click: true }
+            : f === 5 ? { x: W / 2, y: promptY - 40, show: true, click: true }
+            : f === 6 ? (phone ? { x: 78, y: promptY - 34, show: true, click: true } : { x: 330, y: promptY - 46, show: true, click: true })
+            : f === 7 && phone ? { ...ENTER_KEY, show: true, click: true }
+            : { x: W / 2, y: promptY - 40, show: false, click: false }
+        page = (
+            <>
+                <div style={{ position: "absolute", left: 0, top: 0, width: W, height: h }}>
+                    <WebfigTerminal w={W} h={h} compact={phone} active={f === 4 ? "Quick Set" : "Terminal"} lines={lines} typed={f === 7 ? cmd : ""} cursor={f >= 5} />
+                </div>
+                <Ring {...bar.terminal} show={f === 4} />
+                {f === 6 && (phone ? <PastePopup x={40} y={promptY - 53} /> : <ContextMenu x={300} y={promptY - 80} font={24} />)}
+                {keyboard && <Keyboard enter={f === 7} />}
+                {!phone && f === 7 && (
+                    <div style={{ position: "absolute", right: 40, top: promptY - 70, padding: "10px 20px", borderRadius: 10, border: `4px solid ${PRIMARY}`, background: "#fff", fontSize: 30, fontWeight: 700, zIndex: 26 }}>Enter ⏎</div>
+                )}
+                <Pointer kind={kind} size={size} x={pt.x + (phone ? 0 : 0)} y={pt.y} click={pt.click} show={pt.show} />
+            </>
+        )
+    }
+
+    return phone ? (
+        <Fit w={PHONE.w} h={PHONE.h}><PhoneFrame url="192.168.88.1">{page}</PhoneFrame></Fit>
+    ) : (
+        <Fit w={W} h={H + 46}><BrowserFrame url="192.168.88.1/webfig/" w={W} h={H}>{page}</BrowserFrame></Fit>
+    )
+}
+
+/* ------------------------------------------------------------------ */
+/* WinBox: sign in, New Terminal, paste, Enter                         */
+/* ------------------------------------------------------------------ */
+
+export const WinboxSessionClip = ({ cmd, reply, notice }: TerminalCopy) => {
     const frames: Frame[] = [
-        ...(openTerminal ? [{ ms: 1700, caption: "Click New Terminal in the menu on the left." }] : []),
-        { ms: 2000, caption: "Click inside the terminal, then right-click and choose Paste." },
-        { ms: 1600, caption: "The command appears. Press Enter." },
-        { ms: 2800, caption: <>The router replies: <i>{reply.join(" ")}</i></> },
+        { ms: 1900, caption: "Open WinBox. Your router shows up on the Neighbors tab." },
+        { ms: 1500, caption: "Click your router." },
+        { ms: 2300, caption: "Login: admin. Password: the one on the router's sticker (empty on older routers)." },
+        { ms: 1500, caption: "Click Connect." },
+        { ms: 1900, caption: "Click New Terminal in the menu on the left." },
+        { ms: 2100, caption: "Click inside the terminal, then right-click and choose Paste." },
+        { ms: 1700, caption: "The command appears. Press Enter." },
+        { ms: 3200, caption: <>The router replies: <i>{reply.join(" ")}</i></> },
     ]
-    const newTerminal: Box = { left: 3.2, top: 80.6, width: 15, height: 3.8 }
-    const promptLine: Box = { left: 19.8, top: 91.8, width: 76.5, height: 4.2 }
-    const off = openTerminal ? 0 : 1
     return (
-        <Clip frames={frames} aspect={761 / 499} credit={TERMINAL_CREDIT}>
-            {raw => {
-                const f = raw + off // 0 open, 1 paste, 2 enter, 3 reply
-                const [x, y] = f === 0 ? [10.7, 82.5] : [44, 93.6]
-                return (
-                    <>
-                        <Shot src="/onboarding/winbox-terminal.png" alt="WinBox with the New Terminal window open" />
-                        <ShotRing b={newTerminal} show={f === 0} />
-                        <ShotRing b={promptLine} show={f === 1} />
-                        {f >= 2 && (
-                            <div
-                                className="absolute overflow-hidden bg-white font-mono leading-[1.3] text-black"
-                                style={{ left: "19.8%", width: "75.6%", top: f === 3 ? `${91.8 - 4.4 * (reply.length + 1)}%` : "91.8%", bottom: "4%", fontSize: "1.55cqw", padding: "0 0.4cqw" }}
-                            >
-                                <p className="truncate"><span className="text-[#15803d]">[admin@MikroTik] &gt;</span> {cmd}</p>
-                                {f === 3 && reply.map((r, i) => <p key={i} className={`truncate ${notice ? "text-[#b45309]" : ""}`}>{r}</p>)}
-                                {f === 3 && <p><span className="text-[#15803d]">[admin@MikroTik] &gt;</span></p>}
-                            </div>
-                        )}
-                        {f === 1 && (
-                            <span className="absolute z-10 overflow-hidden rounded border border-black/20 bg-white text-black shadow-lg" style={{ left: "45%", top: "80%", fontSize: "1.5cqw" }}>
-                                <span className="block px-[1cqw] py-[0.3cqw] text-black/40">Copy</span>
-                                <span className="block bg-[#cfe3ff] px-[1cqw] py-[0.3cqw]">Paste</span>
-                            </span>
-                        )}
-                        {f === 2 && (
-                            <span className="absolute z-10 rounded-md border-2 border-primary bg-white px-[1cqw] py-[0.4cqw] font-semibold text-black shadow" style={{ right: "6%", top: "82%", fontSize: "1.6cqw" }}>
-                                Enter ⏎
-                            </span>
-                        )}
-                        <ShotPointer x={f === 2 ? 46 : f === 1 ? 46.5 : x} y={f === 1 ? 84.5 : y} click={f <= 1} />
-                    </>
-                )
-            }}
+        <Clip frames={frames} aspect={WINBOX_TERMINAL.w / WINBOX_LOGIN.h}>
+            {f => <WinboxSession f={f} cmd={cmd} reply={reply} notice={notice} />}
         </Clip>
+    )
+}
+
+const WinboxSession = ({ f, cmd, reply, notice }: { f: number } & TerminalCopy) => {
+    const password = useTyped("••••••••", f >= 2, 900)
+    if (f <= 3) {
+        const target = f === 0 ? center(WBL.neighborsTab) : f === 1 ? { x: 160, y: 287 } : f === 2 ? { x: 300, y: 112 } : center(WBL.connect)
+        return (
+            <Fit w={WINBOX_LOGIN.w} h={WINBOX_LOGIN.h}>
+                <div style={{ position: "relative", boxShadow: "0 0 0 1px #8a8a8a" }}>
+                    <WinboxLogin password={f >= 2 ? password : "••••••••"} selected={f >= 1} />
+                    <Ring {...WBL.neighborsTab} show={f === 0} radius={3} width={2} />
+                    <Ring {...WBL.row} show={f === 1} radius={3} width={2} />
+                    <Ring {...WBL.fields} show={f === 2} radius={3} width={2} />
+                    <Ring {...WBL.connect} show={f === 3} radius={3} width={2} />
+                    <Pointer x={target.x} y={target.y} click={f === 1 || f === 3} />
+                </div>
+            </Fit>
+        )
+    }
+    const lines = withCommand(WINBOX_TERM_LINES, cmd, f >= 7 ? reply : null, notice)
+    const target = f === 4 ? center(WBT.newTerminal) : f === 5 ? { x: 360, y: WBT.prompt.y + 6 } : { x: 380, y: 300 }
+    return (
+        <Fit w={WINBOX_TERMINAL.w} h={WINBOX_TERMINAL.h}>
+            <div style={{ position: "relative", boxShadow: "0 0 0 1px #8a8a8a" }}>
+                <WinboxTerminal terminal={f >= 5} lines={lines} typed={f === 6 ? cmd : ""} cursor />
+                <Ring {...WBT.newTerminal} show={f === 4} radius={3} width={2} />
+                <Ring {...WBT.prompt} show={f === 5} radius={3} width={2} />
+                {f === 5 && <ContextMenu x={366} y={WBT.prompt.y - 52} />}
+                {f === 6 && (
+                    <div style={{ position: "absolute", right: 46, top: WBT.prompt.y - 44, padding: "4px 10px", border: `2px solid ${PRIMARY}`, borderRadius: 5, background: "#fff", fontFamily: "'Segoe UI', sans-serif", fontSize: 14, fontWeight: 700, zIndex: 26 }}>Enter ⏎</div>
+                )}
+                <Pointer x={f === 5 ? 372 : target.x} y={f === 5 ? WBT.prompt.y - 30 : target.y} click={f === 4 || f === 5} show={f <= 5} />
+            </div>
+        </Fit>
     )
 }

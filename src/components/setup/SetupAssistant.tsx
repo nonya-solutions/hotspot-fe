@@ -1,13 +1,22 @@
 import { ReactNode, useEffect, useRef, useState } from "react"
-import { ArrowCounterClockwiseIcon, ArrowSquareOutIcon, PlayCircleIcon, WarningIcon } from "@phosphor-icons/react"
-import { Device, ResetClip, WebfigLoginClip, WebfigTerminalClip, WinboxLoginClip, WinboxTerminalClip, WiringClip } from "./scenes"
+import {
+    ArrowCounterClockwiseIcon, ArrowSquareOutIcon, CheckCircleIcon, CopyIcon, DeviceMobileIcon, LaptopIcon, PlayCircleIcon,
+    SpinnerGapIcon, WarningIcon, WifiSlashIcon,
+} from "@phosphor-icons/react"
+import { Device, ResetClip, WebfigSessionClip, WinboxSessionClip, WiringClip } from "./scenes"
+import { ROUTER_URL, RouterWatch, copyNow, useRouterWatch } from "./routerProbe"
 
 /**
  * Router setup as a conversation: Amani (a scripted guide, not a live
  * person) asks how the user is setting up, then walks them through it one
- * message at a time, each with a short animated clip of what to do. Answers
- * branch to fixes when something doesn't match. Experienced users can leave
- * at the first question and just use the commands.
+ * message at a time, each with a short clip of exactly what to do.
+ *
+ * What can be automated is: the network check (the browser probes the
+ * router's address), copying a command and opening the router's page in
+ * one tap, noticing the restart after the reset press, and noticing the
+ * router connect to NonyFi. Signing in to the router and pasting into its
+ * terminal can't be done from this page (the router accepts no requests
+ * from other sites), so the clips show exactly how.
  */
 
 type Tool = "webfig" | "winbox"
@@ -18,11 +27,12 @@ interface Ctx {
 
 type NodeId =
     | "start" | "computer-tool" | "wiring" | "wiring-fix"
-    | "open" | "open-fail" | "winbox" | "winbox-fail" | "pw-fail"
-    | "mode" | "v6" | "mode-other" | "reset" | "connect" | "connect-fail"
+    | "mode" | "open-fail" | "winbox-fail" | "pw-fail" | "v6" | "mode-other"
+    | "reset" | "connect" | "connect-fail"
 
 interface Choice {
     label: string
+    icon?: ReactNode
     to?: NodeId
     set?: Partial<Ctx>
     /** Leave the assistant (experienced users). */
@@ -44,52 +54,53 @@ interface Node {
     say: (c: Ctx) => ReactNode[]
     clip?: (c: Ctx, k: Cmds) => ClipSpec
     command?: "mode" | "connect"
+    /** Moves on by itself when the router is reachable, or has restarted. */
+    auto?: { kind: "online" | "restart"; to: NodeId; note: string }
     choices: (c: Ctx) => Choice[]
 }
 
-const ROUTER_PAGE = "http://192.168.88.1"
+/** Placeholders in a node's messages. */
+const COPY = "@copy" // one button: copy the command (and open the router's page)
+const OPEN = "@open" // a link to the router's page
+const REACH = "@reach" // live result of the automatic check
+const STATUS = "@status" // live setup progress
 
-/** Placeholders in a node's messages for the command, the router-page button and live progress. */
-const CMD = "@cmd"
-const OPEN = "@open"
-const STATUS = "@status"
 const MODE_REPLY = ["update: please activate by turning power off or pressing reset or mode button in 5m00s"]
 const CONNECT_REPLY = ["status: finished"]
 
-const tap = (c: Ctx) => (c.device === "phone" ? "tap" : "click")
 const Tap = (c: Ctx) => (c.device === "phone" ? "Tap" : "Click")
 
-const pasteHow = (c: Ctx) =>
-    c.device === "phone" ? (
-        <>Go back to the router's page, tap inside the black terminal, press and hold, tap <b>Paste</b>, then tap <b>Enter</b>.</>
-    ) : (
-        <>In the terminal, right-click and choose <b>Paste</b> (or Ctrl+V), then press <b>Enter</b>.</>
-    )
-
-const signInAgain = (c: Ctx): NodeId => (c.tool === "winbox" ? "winbox" : "open")
-
-const terminalClip = (c: Ctx, cmd: string, reply: string[], notice?: boolean): ClipSpec =>
+const session = (c: Ctx, cmd: string, reply: string[], notice?: boolean): ClipSpec =>
     c.tool === "winbox"
-        ? { title: "Paste in the terminal", el: <WinboxTerminalClip cmd={cmd} reply={reply} notice={notice} /> }
-        : { title: "Paste in the terminal", el: <WebfigTerminalClip device={c.device} cmd={cmd} reply={reply} notice={notice} /> }
+        ? { title: "Sign in and paste in WinBox", el: <WinboxSessionClip cmd={cmd} reply={reply} notice={notice} /> }
+        : { title: "Sign in and paste on the router's page", el: <WebfigSessionClip device={c.device} cmd={cmd} reply={reply} notice={notice} /> }
+
+const howToPaste = (c: Ctx) =>
+    c.tool === "winbox" ? (
+        <>Open WinBox (get it from{" "}<a className="text-primary underline" href="https://mikrotik.com/download" target="_blank" rel="noreferrer">mikrotik.com/download</a>). On <b>Neighbors</b>, click your router, log in as <b>admin</b> with the password on the router's sticker, click <b>Connect</b>, then <b>New Terminal</b>. Right-click inside it, choose <b>Paste</b> and press <b>Enter</b>.</>
+    ) : c.device === "phone" ? (
+        <>On the router's page, log in as <b>admin</b> with the password on the router's sticker. Tap <b>Terminal</b> at the top, tap inside it, press and hold, tap <b>Paste</b>, then tap <b>Enter</b> on the keyboard.</>
+    ) : (
+        <>On the router's page, log in as <b>admin</b> with the password on the router's sticker. Click <b>Terminal</b> at the top, click inside it, press <b>Ctrl+V</b> and then <b>Enter</b>.</>
+    )
 
 const NODES: Record<NodeId, Node> = {
     start: {
         say: () => [
-            <>Hi, I'm Amani 👋 I'll walk you through connecting your MikroTik to NonyFi, one step at a time. It takes about 5 minutes.</>,
+            <>Hi, I'm Amani 👋 I'll walk you through connecting your MikroTik to NonyFi. It takes about 5 minutes, and I'll do the checking for you along the way.</>,
             <>What are you setting it up from?</>,
         ],
         choices: () => [
-            { label: "📱 My phone", to: "wiring", set: { device: "phone", tool: "webfig" }, primary: true },
-            { label: "💻 A computer", to: "computer-tool", set: { device: "computer" } },
+            { label: "My phone", icon: <DeviceMobileIcon size={18} weight="duotone" />, to: "wiring", set: { device: "phone", tool: "webfig" }, primary: true },
+            { label: "A computer", icon: <LaptopIcon size={18} weight="duotone" />, to: "computer-tool", set: { device: "computer" }, primary: true },
             { label: "I've done this before, just the commands", close: true },
         ],
     },
     "computer-tool": {
-        say: () => [<>Great. You can use <b>WinBox</b> (MikroTik's app for Windows) or <b>WebFig</b> in your browser. Both work. Which one?</>],
+        say: () => [<>Great. You can use <b>WinBox</b> (MikroTik's app for Windows) or <b>WebFig</b>, the router's page in your browser. Both work. Which one?</>],
         choices: () => [
-            { label: "WinBox", to: "wiring", set: { tool: "winbox" }, primary: true },
-            { label: "WebFig in my browser", to: "wiring", set: { tool: "webfig" } },
+            { label: "WebFig in my browser", to: "wiring", set: { tool: "webfig" }, primary: true },
+            { label: "WinBox", to: "wiring", set: { tool: "winbox" } },
         ],
     },
     wiring: {
@@ -101,10 +112,11 @@ const NODES: Record<NodeId, Node> = {
             ) : (
                 <>Your computer plugs into <b>port 2, 3, 4 or 5</b>, or joins the MikroTik's own WiFi.</>
             ),
-            <>Is yours wired like that?</>,
+            REACH,
         ],
+        auto: { kind: "online", to: "mode", note: "✓ On the router's network (checked automatically)" },
         choices: c => [
-            { label: "Yes, it's like that", to: c.tool === "winbox" ? "winbox" : "open", primary: true },
+            { label: "It's wired like that", to: "mode", primary: true },
             ...(c.device === "phone" ? [{ label: "The access point is on the Savannah router", to: "wiring-fix" as NodeId }] : []),
             { label: "Not sure", to: "wiring-fix" },
         ],
@@ -118,21 +130,28 @@ const NODES: Record<NodeId, Node> = {
                 <>Plug your computer's cable into <b>port 2</b> on the MikroTik. Only port 1 connects to the Savannah router.</>
             ),
             <>Why: a new MikroTik only lets you open its settings from ports 2–5 and its own WiFi. From the internet side it's blocked, for safety.</>,
-            c.device === "phone" ? <>Give the access point a minute to restart, then rejoin its WiFi.</> : <>Give it a few seconds to connect.</>,
+            REACH,
         ],
-        choices: c => [{ label: "Done", to: c.tool === "winbox" ? "winbox" : "open", primary: true }],
+        auto: { kind: "online", to: "mode", note: "✓ On the router's network (checked automatically)" },
+        choices: () => [{ label: "Done", to: "mode", primary: true }],
     },
-    open: {
-        clip: c => ({ title: "Open the router's page", el: <WebfigLoginClip device={c.device} /> }),
+    mode: {
+        clip: (c, k) => session(c, k.modeCmd, MODE_REPLY, true),
+        command: "mode",
         say: c => [
-            <>Now let's open the router's page. {Tap(c)} the button below{c.device === "phone" ? " (it opens in a new tab, come back here after)" : ""}.</>,
-            OPEN,
-            <>Log in as <b>admin</b> with the password on the router's sticker (on older routers, leave it empty). Then {tap(c)} <b>Terminal</b> at the top.</>,
+            c.tool === "winbox"
+                ? <>Step 1 of 2: turn on advanced mode. Tap the button to copy the command.</>
+                : <>Step 1 of 2: turn on advanced mode. {Tap(c)} the button: it copies the command and opens your router's page.</>,
+            COPY,
+            howToPaste(c),
+            <>The router should reply: <i>"please activate by turning power off or pressing reset…"</i></>,
         ],
-        choices: () => [
-            { label: "I see the terminal", to: "mode", primary: true },
-            { label: "The page won't open", to: "open-fail" },
+        choices: c => [
+            { label: "It says that", to: "reset", primary: true },
+            { label: `It says "bad command name"`, to: "v6" },
+            c.tool === "winbox" ? { label: "My router isn't listed", to: "winbox-fail" } : { label: "The page won't open", to: "open-fail" },
             { label: "The password doesn't work", to: "pw-fail" },
+            { label: "Something else", to: "mode-other" },
         ],
     },
     "open-fail": {
@@ -149,27 +168,7 @@ const NODES: Record<NodeId, Node> = {
         ],
         choices: () => [
             { label: "It opened now", to: "mode", primary: true },
-            { label: "Use WinBox on a computer", to: "winbox", set: { device: "computer", tool: "winbox" } },
-        ],
-    },
-    "pw-fail": {
-        say: () => [
-            <>Try <b>admin</b> with an <b>empty</b> password, then with the password on the sticker. It's case-sensitive. Some stickers list the WiFi password too; use the one marked for the router or admin.</>,
-            <>If someone set the router up before, ask them for the password. Or reset it to factory settings: hold the reset button while plugging in the power, and let go when the light starts flashing (about 5 seconds). This erases its settings.</>,
-        ],
-        choices: c => [{ label: "I'm in", to: "mode", primary: true }, { label: "Back to signing in", to: signInAgain(c) }],
-    },
-    winbox: {
-        clip: () => ({ title: "Sign in with WinBox", el: <WinboxLoginClip /> }),
-        say: () => [
-            <>Download WinBox from{" "}<a className="text-primary underline" href="https://mikrotik.com/download" target="_blank" rel="noreferrer">mikrotik.com/download</a> and open it.</>,
-            <>On the <b>Neighbors</b> tab, click your router. Login is <b>admin</b>, the password is on the router's sticker (empty on older routers). Click <b>Connect</b>.</>,
-            <>When it opens, click <b>New Terminal</b> in the menu on the left.</>,
-        ],
-        choices: () => [
-            { label: "I see the terminal", to: "mode", primary: true },
-            { label: "My router isn't listed", to: "winbox-fail" },
-            { label: "The password doesn't work", to: "pw-fail" },
+            { label: "Use WinBox on a computer", to: "mode", set: { device: "computer", tool: "winbox" } },
         ],
     },
     "winbox-fail": {
@@ -180,33 +179,25 @@ const NODES: Record<NodeId, Node> = {
         ],
         choices: () => [{ label: "I'm connected", to: "mode", primary: true }],
     },
-    mode: {
-        clip: (c, k) => terminalClip(c, k.modeCmd, MODE_REPLY, true),
-        command: "mode",
-        say: c => [
-            <>Step 1 of 2: turn on advanced mode. Copy this command:</>,
-            CMD,
-            pasteHow(c),
-            <>The router should reply: <i>"please activate by turning power off or pressing reset…"</i></>,
+    "pw-fail": {
+        say: () => [
+            <>Try <b>admin</b> with an <b>empty</b> password, then with the password on the sticker. It's case-sensitive. Some stickers list the WiFi password too; use the one marked for the router or admin.</>,
+            <>If someone set the router up before, ask them for the password. Or reset it to factory settings: hold the reset button while plugging in the power, and let go when the light starts flashing (about 5 seconds). This erases its settings.</>,
         ],
-        choices: () => [
-            { label: "It says that", to: "reset", primary: true },
-            { label: `It says "bad command name"`, to: "v6" },
-            { label: "Something else", to: "mode-other" },
-        ],
+        choices: () => [{ label: "I'm in", to: "mode", primary: true }],
     },
     v6: {
         say: () => [
             <>Your router runs RouterOS v6. NonyFi needs v7, so let's update it first (about 5 minutes; the router needs internet).</>,
             <>Open <b>System → Packages</b>, choose the <b>upgrade</b> channel, click <b>Check For Updates</b>, then <b>Download&amp;Install</b>. If it only offers a 6.x version, install that first and repeat.</>,
-            <>The router restarts on its own. Then sign in again and we'll send the command again.</>,
+            <>The router restarts on its own. Then we'll send the command again.</>,
         ],
-        choices: c => [{ label: "It's updated", to: signInAgain(c), primary: true }],
+        choices: () => [{ label: "It's updated", to: "mode", primary: true }],
     },
     "mode-other": {
         say: () => [
             <>If it printed nothing, the router is probably in advanced mode already. That's fine: skip ahead.</>,
-            <>If it showed an error, copy the command again (all of it) and paste it once more.</>,
+            <>If it showed an error, copy the command again and paste it once more.</>,
         ],
         choices: () => [{ label: "Skip ahead", to: "connect", primary: true }, { label: "Try again", to: "mode" }],
     },
@@ -214,20 +205,19 @@ const NODES: Record<NodeId, Node> = {
         clip: () => ({ title: "Press reset once", el: <ResetClip /> }),
         say: () => [
             <>Now confirm it on the router, within 5 minutes: press the <b>reset</b> button <b>once, quickly</b> (a pen or pin works). Or unplug the power, wait 5 seconds and plug it back in.</>,
-            <span className="flex gap-2 text-orange-600"><WarningIcon size={16} weight="fill" className="mt-0.5 shrink-0" />Don't hold it down: 5 seconds or more erases the router's settings.</span>,
-            <>The router restarts in about a minute.</>,
+            <span className="flex gap-2 text-orange-700 dark:text-orange-400"><WarningIcon size={16} weight="fill" className="mt-0.5 shrink-0" />Don't hold it down: 5 seconds or more erases the router's settings.</span>,
+            REACH,
         ],
+        auto: { kind: "restart", to: "connect", note: "✓ The router restarted (detected automatically)" },
         choices: () => [{ label: "It restarted", to: "connect", primary: true }],
     },
     connect: {
-        clip: (c, k) => terminalClip(c, k.connectCmd, CONNECT_REPLY),
+        clip: (c, k) => session(c, k.connectCmd, CONNECT_REPLY),
         command: "connect",
         say: c => [
-            <>Last step! Sign in again{c.tool === "webfig" ? "" : " with WinBox"} and open the terminal.</>,
-            OPEN,
-            <>Then copy this connection command:</>,
-            CMD,
-            pasteHow(c),
+            <>Last step: connect it to NonyFi. {c.tool === "winbox" ? "Tap the button to copy the connection command." : `${Tap(c)} the button again: it copies the connection command and opens the router's page.`}</>,
+            COPY,
+            <>Then sign in and paste it, just like before.</>,
             <>I'm watching for your router. Each stage ticks off here as it happens, usually within two minutes.</>,
             STATUS,
         ],
@@ -237,10 +227,71 @@ const NODES: Record<NodeId, Node> = {
         say: () => [
             <>The router needs internet for this. In the terminal, type <b>/ping 8.8.8.8</b> and press Enter. If replies come back, the internet works (press Ctrl+C to stop it).</>,
             <>No replies? Check the Savannah router's cable is in <b>port 1</b> and the Savannah router itself has internet.</>,
-            <>Then paste the command again. It's long, so make sure all of it gets pasted.</>,
+            <>Then send the command again.</>,
         ],
         choices: () => [{ label: "Try again", to: "connect", primary: true }],
     },
+}
+
+/** Live result of the automatic check, in plain words. */
+const ReachNote = ({ kind, w, device }: { kind: "online" | "restart"; w: RouterWatch; device: Device }) => {
+    const row = (icon: ReactNode, text: ReactNode, tone = "text-text/85") => (
+        <div className={`flex w-fit max-w-full items-start gap-2 rounded-2xl border border-text/10 px-3.5 py-2.5 text-sm ${tone}`}>
+            <span className="mt-0.5 shrink-0">{icon}</span>
+            <span>{text}</span>
+        </div>
+    )
+    const spin = <SpinnerGapIcon size={16} className="animate-spin text-primary" />
+    if (w.support === null) return row(spin, "Checking your connection to the router…")
+    if (w.support === "unsupported") {
+        return row(<WifiSlashIcon size={16} />, kind === "online"
+            ? "Your browser can't check this by itself, so just tell me when it's wired like this."
+            : "Tell me when the router's lights are back on.")
+    }
+    if (w.support === "denied") {
+        return row(<WifiSlashIcon size={16} />, "This site isn't allowed to check your local network, so I can't check for you. You can allow it in the site settings, or just carry on.")
+    }
+    if (kind === "online") {
+        if (w.up === true) return row(<CheckCircleIcon size={16} weight="fill" className="text-primary" />, <>Your {device} can reach the router.</>, "text-primary")
+        if (w.up === null && w.support === "prompt") return row(spin, <>Your browser will ask to let NonyFi <b>access devices on your local network</b>. Tap <b>Allow</b> so I can check for you.</>)
+        if (w.up === null) return row(spin, "Checking your connection to the router…")
+        return row(spin, <>I can't reach the router from your {device} yet. I'm checking every few seconds, so I'll move on as soon as it's connected.</>)
+    }
+    if (w.cameBack) return row(<CheckCircleIcon size={16} weight="fill" className="text-primary" />, "It's back on.", "text-primary")
+    if (w.wentDown) return row(spin, "The router is restarting… (about a minute)")
+    if (w.up === true) return row(spin, "The router is on. I'll notice when it restarts.")
+    if (w.up === null) return row(spin, "Checking the router…")
+    return row(<WifiSlashIcon size={16} />, "I can't see the router from here. Tell me when its lights are back on.")
+}
+
+/** One button: copies the command and, for WebFig, opens the router's page in a new tab. */
+const CopyOpen = ({ cmd, label, open, renderCommand }: { cmd: string; label: string; open: boolean; renderCommand: (label: string, value: string) => ReactNode }) => {
+    const [copied, setCopied] = useState(false)
+    const [show, setShow] = useState(false)
+    const go = () => {
+        copyNow(cmd)
+        if (open) window.open(`${ROUTER_URL}/`, "_blank", "noopener")
+        setCopied(true)
+    }
+    return (
+        <div className="flex flex-col gap-1.5">
+            <button
+                type="button"
+                onClick={go}
+                disabled={!cmd}
+                className="flex h-12 w-fit items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-paper shadow-sm disabled:opacity-60"
+            >
+                {copied ? <CheckCircleIcon size={18} weight="fill" /> : <CopyIcon size={18} />}
+                {copied ? (open ? "Copied, opening the router's page" : "Copied") : open ? "Copy command & open router" : "Copy command"}
+                {open && <ArrowSquareOutIcon size={16} />}
+            </button>
+            <p className="text-xs text-text/75">
+                {copied ? "Now paste it in the router's terminal. " : ""}
+                <button type="button" onClick={() => setShow(s => !s)} className="underline">{show ? "Hide the command" : "Show the command"}</button>
+            </p>
+            {show && <div className="rounded-2xl bg-text/[0.03] p-2.5">{renderCommand(label, cmd)}</div>}
+        </div>
+    )
 }
 
 /** Amani's picture: an illustrated face with a headset. */
@@ -281,8 +332,9 @@ const Typing = () => (
 interface Entry {
     id: NodeId
     ctx: Ctx
-    /** The user's answer that ended this entry. */
+    /** The user's answer (or the automatic check's note) that ended this entry. */
     answer?: string
+    auto?: boolean
 }
 
 export interface SetupAssistantProps {
@@ -305,6 +357,12 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
     const scroller = useRef<HTMLDivElement>(null)
     const cmds: Cmds = { modeCmd, connectCmd }
 
+    const visible = entries.slice(0, shown)
+    const last = visible[visible.length - 1]
+    const typing = shown < entries.length
+    const auto = NODES[last.id].auto
+    const watch = useRouterWatch(Boolean(auto) && !typing)
+
     useEffect(() => {
         if (shown >= entries.length) return
         const t = setTimeout(() => setShown(entries.length), 750)
@@ -313,11 +371,23 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
 
     useEffect(() => {
         scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" })
-    }, [entries.length, shown])
+    }, [entries.length, shown, watch.up, watch.wentDown])
 
-    const visible = entries.slice(0, shown)
-    const last = visible[visible.length - 1]
-    const typing = shown < entries.length
+    const advance = (to: NodeId, answer: string, set?: Partial<Ctx>, isAuto?: boolean) => {
+        const ctx = { ...last.ctx, ...set }
+        setEntries(es => [...es.slice(0, -1), { ...es[es.length - 1], answer, auto: isAuto }, { id: to, ctx }])
+        setPicked(null)
+    }
+
+    // Move on by itself once the check passes.
+    useEffect(() => {
+        if (!auto || typing) return
+        const done = auto.kind === "online" ? watch.up === true : watch.cameBack
+        if (!done) return
+        const t = setTimeout(() => advance(auto.to, auto.note, undefined, true), 1200)
+        return () => clearTimeout(t)
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [auto, typing, watch.up, watch.cameBack])
 
     const clipIndex = picked ?? [...visible.keys()].reverse().find(i => NODES[visible[i].id].clip)
     const clipEntry = clipIndex != null ? visible[clipIndex] : undefined
@@ -328,10 +398,7 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
             onClose()
             return
         }
-        if (!c.to) return
-        const ctx = { ...last.ctx, ...c.set }
-        setEntries(es => [...es.slice(0, -1), { ...es[es.length - 1], answer: c.label }, { id: c.to!, ctx }])
-        setPicked(null)
+        if (c.to) advance(c.to, c.label, c.set)
     }
 
     const restart = () => {
@@ -347,9 +414,9 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
                 {clip ? (
                     <div key={`${clipIndex}-${clipEntry?.id}`} className="h-full">{clip.el}</div>
                 ) : (
-                    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-text/10 bg-[#f3f5f7] p-6 text-center">
+                    <div className="flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-text/10 bg-text/[0.04] p-6 text-center">
                         <Avatar size={72} />
-                        <p className="max-w-xs text-sm text-text/60">Each step comes with a short clip showing exactly what to {last.ctx.device === "phone" ? "tap" : "click"}.</p>
+                        <p className="max-w-xs text-sm text-text/85">Each step comes with a short clip showing exactly what to tap or click.</p>
                     </div>
                 )}
             </div>
@@ -360,10 +427,10 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
                     <Avatar size={38} />
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold leading-tight">Amani</p>
-                        <p className="truncate text-xs text-text/50">Setup guide · connecting {routerName ? `"${routerName}"` : "your router"}</p>
+                        <p className="truncate text-xs text-text/75">Setup guide · connecting {routerName ? `"${routerName}"` : "your router"}</p>
                     </div>
                     {entries.length > 1 && (
-                        <button type="button" onClick={restart} className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-text/60 hover:bg-text/[0.05]">
+                        <button type="button" onClick={restart} className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs text-text/80 hover:bg-text/[0.05]">
                             <ArrowCounterClockwiseIcon size={13} /> Start over
                         </button>
                     )}
@@ -373,52 +440,50 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
                     {visible.map((e, i) => {
                         const node = NODES[e.id]
                         const isLast = i === visible.length - 1
-                        const hasClip = Boolean(node.clip)
                         return (
                             <div key={i} className="flex flex-col gap-2">
                                 <div className="flex items-end gap-2">
                                     <Avatar size={28} />
                                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                                         {node.say(e.ctx).map((m, k) => {
-                                            if (m === CMD) {
-                                                return node.command && (
-                                                    <div key={k} className="rounded-2xl bg-text/[0.03] p-2.5">
-                                                        {renderCommand(node.command === "mode" ? "Advanced mode command" : "Connection command", node.command === "mode" ? modeCmd : connectCmd)}
-                                                    </div>
+                                            if (m === COPY) {
+                                                if (!node.command || !isLast) return null
+                                                const mode = node.command === "mode"
+                                                return (
+                                                    <CopyOpen
+                                                        key={k}
+                                                        cmd={mode ? modeCmd : connectCmd}
+                                                        label={mode ? "Advanced mode command" : "Connection command"}
+                                                        open={e.ctx.tool === "webfig"}
+                                                        renderCommand={renderCommand}
+                                                    />
                                                 )
                                             }
                                             if (m === OPEN) {
-                                                return e.ctx.tool === "webfig" && (
-                                                    <a
-                                                        key={k}
-                                                        href={ROUTER_PAGE}
-                                                        target="_blank"
-                                                        rel="noreferrer"
-                                                        className="flex h-11 w-fit items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-paper"
-                                                    >
-                                                        Open the router's page (192.168.88.1) <ArrowSquareOutIcon size={15} />
+                                                return isLast && (
+                                                    <a key={k} href={`${ROUTER_URL}/`} target="_blank" rel="noreferrer" className="flex h-11 w-fit items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-paper">
+                                                        Try opening 192.168.88.1 <ArrowSquareOutIcon size={15} />
                                                     </a>
                                                 )
                                             }
-                                            if (m === STATUS) {
-                                                return isLast && <div key={k} className="flex flex-col gap-3 rounded-2xl bg-text/[0.03] p-3">{status}</div>
-                                            }
-                                            return <div key={k} className="w-fit max-w-full rounded-2xl rounded-bl-md bg-text/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-text/85">{m}</div>
+                                            if (m === REACH) return isLast && node.auto ? <ReachNote key={k} kind={node.auto.kind} w={watch} device={e.ctx.device} /> : null
+                                            if (m === STATUS) return isLast && <div key={k} className="flex flex-col gap-3 rounded-2xl bg-text/[0.03] p-3">{status}</div>
+                                            return <div key={k} className="w-fit max-w-full rounded-2xl rounded-bl-md bg-text/[0.06] px-3.5 py-2.5 text-sm leading-relaxed text-text/90">{m}</div>
                                         })}
-                                        {hasClip && (
+                                        {node.clip && (
                                             <button
                                                 type="button"
                                                 onClick={() => setPicked(i)}
-                                                className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${clipIndex === i ? "bg-primary/10 text-primary" : "text-text/55 hover:bg-text/[0.05]"}`}
+                                                className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${clipIndex === i ? "bg-primary/10 text-primary" : "text-text/80 hover:bg-text/[0.05]"}`}
                                             >
                                                 <PlayCircleIcon size={15} weight="fill" />
-                                                {clipIndex === i ? "Playing" : "Watch"}: {node.clip!(e.ctx, cmds).title}
+                                                {clipIndex === i ? "Playing" : "Watch"}: {node.clip(e.ctx, cmds).title}
                                             </button>
                                         )}
                                     </div>
                                 </div>
                                 {e.answer && (
-                                    <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 text-sm text-paper">{e.answer}</div>
+                                    <div className={`ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md px-3.5 py-2.5 text-sm ${e.auto ? "bg-primary/10 text-primary" : "bg-primary text-paper"}`}>{e.answer}</div>
                                 )}
                             </div>
                         )
@@ -433,10 +498,11 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
                                 key={c.label}
                                 type="button"
                                 onClick={() => choose(c)}
-                                className={`min-h-10 rounded-full px-4 py-2 text-sm transition-colors ${
-                                    c.primary ? "bg-primary text-paper" : "bg-text/[0.05] text-text/80 hover:bg-text/[0.09]"
+                                className={`flex min-h-10 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors ${
+                                    c.primary ? "bg-primary text-paper" : "bg-text/[0.06] text-text/90 hover:bg-text/[0.1]"
                                 }`}
                             >
+                                {c.icon}
                                 {c.label}
                             </button>
                         ))}
