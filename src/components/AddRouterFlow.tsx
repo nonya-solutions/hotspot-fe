@@ -1,6 +1,7 @@
 import { isLive } from "../live/stream"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckCircleIcon, CheckIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, CheckCircleIcon, CheckIcon, GraduationCapIcon } from "@phosphor-icons/react"
+import Modal from "./Modal"
 import { useEffect, useState } from "react"
 import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
@@ -145,6 +146,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
     const [step, setStep] = useState<"create" | "connect">(start)
     const [name, setName] = useState("")
     const [createdCmd, setCreatedCmd] = useState("")
+    const [guide, setGuide] = useState(false)
     const queryClient = useQueryClient()
     const switchRouter = useSwitchRouter()
 
@@ -177,6 +179,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         if (step !== "connect" || !connected) return
         queryClient.invalidateQueries({ queryKey: ["routers"] })
         notifySuccess(`${status.data?.routerName ?? "Router"} is connected`)
+        setGuide(false)
         onConnected?.()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [connected, step])
@@ -200,6 +203,51 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
         },
         onError: (e: Error) => notifyError(e.message || "Couldn't create the router. Please try again."),
     })
+
+    // Setup progress / waiting state: under the commands, and on the
+    // guide's last step so the guide never has to be closed to see it.
+    const statusView = (
+        <>
+            {setup && setup.stage > 0 && (
+                <SetupProgressView setup={setup} fetchedAt={status.dataUpdatedAt} />
+            )}
+
+            {setup && !setup.done && registered && onConnected && (
+                <button
+                    type="button"
+                    onClick={() => onConnected()}
+                    className="self-start h-10 px-4 rounded-lg text-sm bg-text/[0.04] hover:bg-text/[0.07]"
+                >
+                    Continue to the dashboard
+                </button>
+            )}
+
+            <div className="flex items-center gap-3 text-sm">
+                {setup && setup.stage > 0 ? null : connected ? (
+                    <span className="flex items-center gap-2 text-primary">
+                        <CheckCircleIcon size={18} weight="fill" /> Connected
+                    </span>
+                ) : !poll ? (
+                    <button
+                        type="button"
+                        onClick={() => status.refetch()}
+                        disabled={status.isFetching}
+                        className="h-10 px-4 rounded-lg disabled:opacity-60 bg-text/[0.04]"
+                    >
+                        {status.isFetching ? "Checking…" : "I've run it — check now"}
+                    </button>
+                ) : (
+                    <span className="flex items-center gap-2 text-text/60">
+                        <span className="relative flex h-2.5 w-2.5">
+                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                        </span>
+                        Waiting for the router to connect… (checking every 5s)
+                    </span>
+                )}
+            </div>
+        </>
+    )
 
     const submit = () => {
         if (name.trim().length < 3) {
@@ -237,77 +285,55 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                             Connect {status.data?.routerName ? `"${status.data.routerName}"` : "your router"}
                         </h3>
                         <p className="mt-2 text-sm text-text/50">
-                            Follow these steps on a computer near the router. It takes about 5 minutes; RouterOS v7 or newer is required.
+                            Run these two commands in a terminal on the router (WinBox → New Terminal, WebFig → Terminal, or
+                            SSH). RouterOS v7 or newer.
                         </p>
                     </div>
 
-                    <WinboxGuide
-                        modeCmd={DEVICE_MODE_CMD}
-                        connectCmd={cmd}
-                        renderCommand={(label, value) => <CommandField label={label} value={value} />}
-                    />
+                    <button
+                        type="button"
+                        onClick={() => setGuide(true)}
+                        className="group flex items-center gap-3 rounded-lg bg-primary/[0.08] px-4 py-3 text-left transition-colors hover:bg-primary/[0.13]"
+                    >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
+                            <GraduationCapIcon size={18} weight="fill" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium">New to MikroTik? Follow the step-by-step guide</span>
+                            <span className="block text-xs text-text/50">5 short steps with screenshots of what to click in WinBox</span>
+                        </span>
+                        <ArrowRightIcon size={16} className="shrink-0 text-primary transition-transform group-hover:translate-x-0.5" />
+                    </button>
 
-                    <details className="rounded-lg bg-pale/60 px-4 py-3 text-sm group">
-                        <summary className="cursor-pointer select-none text-text/60">
-                            Using WebFig or SSH instead? Show both commands
-                        </summary>
-                        <div className="mt-3 flex flex-col gap-4">
-                            <p className="text-text/60">
-                                In WebFig open <code className="font-mono">http://192.168.88.1</code> in a browser, sign in and click{" "}
-                                <b>Terminal</b> at the top right. Over SSH, sign in as admin. Then run these in order:
-                            </p>
-                            <div className="flex flex-col gap-2">
-                                <p className="text-text/60">
-                                    1. Turn on advanced mode, then confirm by pressing the reset button once (don't hold it) or
-                                    power-cycling the router.
-                                </p>
-                                <CommandField label="Advanced mode command" value={DEVICE_MODE_CMD} />
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <p className="text-text/60">2. After it restarts, connect it to NonyFi.</p>
-                                <CommandField label="Connection command" value={cmd} />
-                            </div>
-                        </div>
-                    </details>
-
-                    {setup && setup.stage > 0 && (
-                        <SetupProgressView setup={setup} fetchedAt={status.dataUpdatedAt} />
-                    )}
-
-                    {setup && !setup.done && registered && onConnected && (
-                        <button
-                            type="button"
-                            onClick={() => onConnected()}
-                            className="self-start h-10 px-4 rounded-lg text-sm bg-text/[0.04] hover:bg-text/[0.07]"
-                        >
-                            Continue to the dashboard
-                        </button>
-                    )}
-
-                    <div className="flex items-center gap-3 text-sm">
-                        {setup && setup.stage > 0 ? null : connected ? (
-                            <span className="flex items-center gap-2 text-primary">
-                                <CheckCircleIcon size={18} weight="fill" /> Connected
-                            </span>
-                        ) : !poll ? (
-                            <button
-                                type="button"
-                                onClick={() => status.refetch()}
-                                disabled={status.isFetching}
-                                className="h-10 px-4 rounded-lg disabled:opacity-60 bg-text/[0.04]"
-                            >
-                                {status.isFetching ? "Checking…" : "I've run it — check now"}
-                            </button>
-                        ) : (
-                            <span className="flex items-center gap-2 text-text/60">
-                                <span className="relative flex h-2.5 w-2.5">
-                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-                                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
-                                </span>
-                                Waiting for the router to connect… (checking every 5s)
-                            </span>
-                        )}
+                    <div className="flex flex-col gap-2">
+                        <p className="text-sm text-text/60">
+                            1. Turn on advanced mode, then confirm by pressing the reset button once (don't hold it) or
+                            power-cycling the router.
+                        </p>
+                        <CommandField label="Advanced mode command" value={DEVICE_MODE_CMD} />
                     </div>
+                    <div className="flex flex-col gap-2">
+                        <p className="text-sm text-text/60">2. After it restarts, connect it to NonyFi.</p>
+                        <CommandField label="Connection command" value={cmd} />
+                    </div>
+
+                    {statusView}
+
+                    <Modal
+                        open={guide}
+                        onClose={() => setGuide(false)}
+                        className="!w-[min(96vw,84rem)] !max-w-none h-[94dvh] !max-h-[94dvh] !p-4 sm:!p-6"
+                    >
+                        {guide && (
+                            <WinboxGuide
+                                routerName={status.data?.routerName}
+                                modeCmd={DEVICE_MODE_CMD}
+                                connectCmd={cmd}
+                                renderCommand={(label, value) => <CommandField label={label} value={value} />}
+                                status={statusView}
+                            />
+                        )}
+                    </Modal>
                 </div>
             )}
 
