@@ -75,8 +75,11 @@ const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
     // Vouchers/sales/packages also reach the owner's agents (the server
     // fans these out to the team), so their caches refresh too.
     voucher: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
-    sale: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
-    "agent-sale": [["agent", "sales"], ["agent", "me"]],
+    sale: [["dashboard"], ["agent", "sales"], ["agent", "me"], ["collections"]],
+    "agent-sale": [["agent", "sales"], ["agent", "me"], ["collections"]],
+    // An agent added/removed an expense: their totals and the owner's
+    // collections view change.
+    "agent-expense": [["agent", "sales"], ["agent", "expenses"], ["collections"]],
     package: [["dashboard"]],
     // A trial starting/ending changes the router's live session counts.
     trial: [["router", "dashboard"]],

@@ -1,7 +1,7 @@
 import { ReactNode, useState } from "react"
 import {
     CaretDownIcon, CaretUpIcon, CoinsIcon, CreditCardIcon, DatabaseIcon,
-    GearSixIcon, GlobeIcon, HeadsetIcon, HouseIcon, MoneyWavyIcon,
+    GearSixIcon, GlobeIcon, HandCoinsIcon, HeadsetIcon, HouseIcon, MoneyWavyIcon,
     NetworkIcon, PackageIcon, ReceiptIcon, ShieldIcon, UserIcon, UsersIcon,
 } from "@phosphor-icons/react"
 import List from "./List"
@@ -23,6 +23,7 @@ const links: LinkI[] = [
     { path: "analytics", label: "Usage Analytics", icon: <DatabaseIcon weight="fill" size={18} /> },
     { path: "support", label: "Support Hub", icon: <HeadsetIcon weight="fill" size={18} /> },
     { path: "sales", label: "Sales", icon: <CoinsIcon weight="fill" size={18} /> },
+    { path: "collections", label: "Collections", icon: <HandCoinsIcon weight="fill" size={18} /> },
     {
         path: "users",
         label: "User Management",

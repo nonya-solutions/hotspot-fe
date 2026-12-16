@@ -1,4 +1,4 @@
-import { Get, Post } from "./index"
+import { DeleteReq, Get, Post } from "./index"
 import { getCurrency } from "../utils/currency"
 
 /** Role of team members who use the agent portal (/agent). */
@@ -45,6 +45,10 @@ export interface AgentSalesPage {
     to: string
     rangeCount: number
     rangeAmount: number
+    /** Spent by the agent in the range (transport, airtime…). */
+    rangeExpenses: number
+    /** rangeAmount - rangeExpenses: what the agent hands to the owner. */
+    rangeNet: number
     todayCount: number
     todayAmount: number
     allCount: number
@@ -54,6 +58,61 @@ export interface AgentSalesPage {
     series: AgentDayPoint[]
     currency: string
 }
+
+export interface Expense {
+    id: number
+    agentId: number
+    amount: number
+    currency: string
+    category: string
+    note: string
+    /** YYYY-MM-DD */
+    spentOn: string
+    createdAt: string
+}
+
+export interface ExpensePage {
+    items: Expense[]
+    total: number
+    from: string
+    to: string
+    currency: string
+}
+
+export interface NewExpense {
+    amount: number
+    category: string
+    note: string
+    /** YYYY-MM-DD */
+    spentOn: string
+}
+
+export const EXPENSE_CATEGORIES = ["Transport", "Airtime", "Food", "Printing", "Other"] as const
+
+/** One agent's money for a range (owner's collections view). */
+export interface AgentCollection {
+    agentId: number
+    name: string
+    email: string
+    phone: string
+    soldCount: number
+    sold: number
+    expenses: number
+    /** sold - expenses: what the owner should collect. */
+    expected: number
+}
+
+export interface Collections {
+    from: string
+    to: string
+    currency: string
+    agents: AgentCollection[]
+    sold: number
+    expenses: number
+    expected: number
+}
+
+type Range = { from: string; to: string }
 
 export interface AgentSalesQuery {
     page: number
@@ -77,6 +136,9 @@ export const agentApi = {
         if (to) params.set("to", to)
         return unwrap(Get<AgentSalesPage>(`agent/sales?${params}`))
     },
+    expenses: ({ from, to }: Range) => unwrap(Get<ExpensePage>(`agent/expenses?${new URLSearchParams({ from, to })}`)),
+    addExpense: (body: NewExpense) => unwrap(Post<Expense, NewExpense>("agent/expenses", body)),
+    deleteExpense: (id: number) => unwrap(DeleteReq<null>(`agent/expenses/${id}`)),
     /** Returns a fresh session: every other device is signed out. */
     changePassword: (body: { currentPassword?: string; newPassword: string }) =>
         Post<{ token: string; expiresAt: number }, { currentPassword?: string; newPassword: string }>("auth/password", body),
@@ -85,6 +147,20 @@ export const agentApi = {
 export const agentKeys = {
     me: ["agent", "me"] as const,
     sales: (query: AgentSalesQuery) => ["agent", "sales", query] as const,
+    expenses: (range: Range) => ["agent", "expenses", range] as const,
+}
+
+/** The owner's view of their agents' takings (/agents/*). */
+export const collectionsApi = {
+    list: ({ from, to }: Range) => unwrap(Get<Collections>(`agents/collections?${new URLSearchParams({ from, to })}`)),
+    expenses: (agentId: number, { from, to }: Range) =>
+        unwrap(Get<ExpensePage>(`agents/${agentId}/expenses?${new URLSearchParams({ from, to })}`)),
+    remove: (agentId: number, expenseId: number) => unwrap(DeleteReq<null>(`agents/${agentId}/expenses/${expenseId}`)),
+}
+
+export const collectionKeys = {
+    list: (range: Range) => ["collections", "list", range] as const,
+    expenses: (agentId: number, range: Range) => ["collections", "expenses", agentId, range] as const,
 }
 
 /** wa.me link: to a number when given (digits only), else the share sheet. */

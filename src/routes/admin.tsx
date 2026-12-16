@@ -7,6 +7,7 @@ import analytics from "../pages/admin/analytics"
 import support from "../pages/admin/support"
 import sales from "../pages/admin/sales"
 import users from "../pages/admin/users"
+import collections from "../pages/admin/collections"
 import packages from "../pages/admin/packages"
 import transactions from "../pages/admin/transactions"
 import disbursements from "../pages/admin/disbursements"
@@ -62,6 +63,7 @@ const Admin = () => {
                 <Route path="/profile" Component={profile} />
                 <Route path="/sales" Component={sales} />
                 <Route path="/users" Component={users} />
+                <Route path="/collections" Component={collections} />
                 <Route path="/packages" Component={packages} />
                 <Route path="/transactions" Component={transactions} />
                 <Route path="/disbursements" Component={disbursements} />
