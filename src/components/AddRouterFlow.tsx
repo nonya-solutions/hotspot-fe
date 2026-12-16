@@ -4,6 +4,7 @@ import { CheckCircleIcon, CheckIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
+import WinboxGuide from "./WinboxGuide"
 
 const DEVICE_MODE_CMD = "/system device-mode update mode=advanced"
 
@@ -236,26 +237,38 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                             Connect {status.data?.routerName ? `"${status.data.routerName}"` : "your router"}
                         </h3>
                         <p className="mt-2 text-sm text-text/50">
-                            Open a terminal on the MikroTik (Winbox → New Terminal, or SSH) and run these two
-                            commands in order. RouterOS v7 or newer is required.
+                            Follow these steps on a computer near the router. It takes about 5 minutes; RouterOS v7 or newer is required.
                         </p>
                     </div>
 
-                    <div className="p-4 bg-pale/60 rounded-lg flex flex-col gap-2">
-                        <p className="text-sm text-text/60">
-                            1. Enable advanced device mode (the router asks you to confirm by pressing its reset
-                            button or power-cycling it).
-                        </p>
-                        <CommandField label="Device mode" value={DEVICE_MODE_CMD} />
-                    </div>
+                    <WinboxGuide
+                        modeCmd={DEVICE_MODE_CMD}
+                        connectCmd={cmd}
+                        renderCommand={(label, value) => <CommandField label={label} value={value} />}
+                    />
 
-                    <div className="p-4 bg-pale/60 rounded-lg flex flex-col gap-2">
-                        <p className="text-sm text-text/60">
-                            2. Download and apply the configuration. It connects the router securely to NonyFi, sets up the hotspot
-                            and lets us know here when it's done.
-                        </p>
-                        <CommandField label="Connection command" value={cmd} />
-                    </div>
+                    <details className="rounded-lg bg-pale/60 px-4 py-3 text-sm group">
+                        <summary className="cursor-pointer select-none text-text/60">
+                            Using WebFig or SSH instead? Show both commands
+                        </summary>
+                        <div className="mt-3 flex flex-col gap-4">
+                            <p className="text-text/60">
+                                In WebFig open <code className="font-mono">http://192.168.88.1</code> in a browser, sign in and click{" "}
+                                <b>Terminal</b> at the top right. Over SSH, sign in as admin. Then run these in order:
+                            </p>
+                            <div className="flex flex-col gap-2">
+                                <p className="text-text/60">
+                                    1. Turn on advanced mode, then confirm by pressing the reset button once (don't hold it) or
+                                    power-cycling the router.
+                                </p>
+                                <CommandField label="Advanced mode command" value={DEVICE_MODE_CMD} />
+                            </div>
+                            <div className="flex flex-col gap-2">
+                                <p className="text-text/60">2. After it restarts, connect it to NonyFi.</p>
+                                <CommandField label="Connection command" value={cmd} />
+                            </div>
+                        </div>
+                    </details>
 
                     {setup && setup.stage > 0 && (
                         <SetupProgressView setup={setup} fetchedAt={status.dataUpdatedAt} />
