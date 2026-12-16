@@ -22,3 +22,4 @@ with the expected file name, so you can add them one at a time.
 | portal-login.png | Captive portal login page (phone screenshot) |
 | packages.png | Packages |
 | team.png | Users & roles |
+| collections.png | Collections: each agent's sales, expenses and amount to collect |

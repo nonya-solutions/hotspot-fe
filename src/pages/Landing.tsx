@@ -11,6 +11,7 @@ import {
     ImageSquareIcon,
     ListIcon,
     MoneyWavyIcon,
+    HandCoinsIcon,
     PhoneIcon,
     PlusIcon,
     ReceiptIcon,
@@ -92,6 +93,7 @@ const SHOTS: Shot[] = [
     { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
     { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
     { file: "team.png", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
+    { file: "collections.png", title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
 ]
 
 const CATEGORIES: ("All" | Category)[] = ["All", "Dashboard", "Sales", "Vouchers", "Routers", "Payouts", "Portal", "Team"]
