@@ -2,9 +2,9 @@ import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer"
 import { Voucher } from "../pages/admin/vouchers"
 import { formatUGX } from "./core"
 
-/* Printed voucher sheet: 3 cards per row on A4, the code printed large
- * for typing on (or scanning into) the hotspot login page. Cards have no hard borders: a soft
- * tint and dashed cut guides only.
+/* Printed voucher sheet: 5 x 12 = 60 cards per A4 page, the code printed
+ * large enough to type on (or scan into) the hotspot login page. Cards have
+ * no hard borders: a soft tint and dashed cut guides only.
  */
 
 const C = {
@@ -17,23 +17,29 @@ const C = {
     cut: "#c9d1d6",
 }
 
+// A4 is 595.28 x 841.89pt; with 18pt page padding that leaves ~806pt of
+// height, so 12 rows of 67pt fill the page exactly.
+const PAGE_PAD = 18
+const CELL_H = 67
+
 const styles = StyleSheet.create({
-    page: { padding: 18, fontFamily: "Helvetica", backgroundColor: "#ffffff" },
+    page: { padding: PAGE_PAD, fontFamily: "Helvetica", backgroundColor: "#ffffff" },
     grid: { flexDirection: "row", flexWrap: "wrap" },
     // Dashed cut guides on the right/bottom edge of every card.
     cell: {
-        width: "33.333%",
-        padding: 6,
-        borderRight: `0.75pt dashed ${C.cut}`,
-        borderBottom: `0.75pt dashed ${C.cut}`,
+        width: "20%",
+        height: CELL_H,
+        padding: 3,
+        borderRight: `0.5pt dashed ${C.cut}`,
+        borderBottom: `0.5pt dashed ${C.cut}`,
     },
-    card: { backgroundColor: C.tint, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 11 },
+    card: { flex: 1, backgroundColor: C.tint, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 5, justifyContent: "space-between" },
     head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
-    pkg: { fontSize: 11, fontFamily: "Helvetica-Bold", color: C.ink, maxWidth: 110 },
-    price: { fontSize: 10, fontFamily: "Helvetica-Bold", color: C.teal },
-    what: { fontSize: 8, color: C.muted, marginTop: 2 },
-    code: { fontSize: 19, fontFamily: "Courier-Bold", color: C.ink, letterSpacing: 2, textAlign: "center", backgroundColor: "#ffffff", borderRadius: 7, paddingVertical: 5, marginTop: 7 },
-    foot: { fontSize: 6.5, color: C.muted, marginTop: 5, textAlign: "center" },
+    pkg: { fontSize: 7, fontFamily: "Helvetica-Bold", color: C.ink, maxWidth: 62 },
+    price: { fontSize: 6.5, fontFamily: "Helvetica-Bold", color: C.teal },
+    what: { fontSize: 5.5, color: C.muted, marginTop: 1 },
+    code: { fontSize: 11, fontFamily: "Courier-Bold", color: C.ink, letterSpacing: 1, textAlign: "center", backgroundColor: "#ffffff", borderRadius: 4, paddingVertical: 2, marginTop: 2 },
+    foot: { fontSize: 4.5, color: C.muted, marginTop: 2, textAlign: "center" },
 })
 
 export interface VoucherPdfMeta {

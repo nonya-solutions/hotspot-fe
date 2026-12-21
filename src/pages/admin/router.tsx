@@ -6,7 +6,6 @@ import {
     PencilSimpleIcon,
     PulseIcon,
     TicketIcon,
-    TrashIcon,
     BrowserIcon,
     UsersIcon,
 } from "@phosphor-icons/react"
@@ -15,10 +14,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import RouterFormModal from "../../forms/routers"
 import StatCard from "../../components/StatCard"
-import Modal from "../../components/Modal"
 import Skeleton, { SkeletonChart } from "../../components/Skeleton"
 import AddRouterFlow from "../../components/AddRouterFlow"
-import { DashboardStatPoint, routerApi, routerKeys, unwrap, useRouters, useSwitchRouter } from "../../api/routers"
+import { DashboardStatPoint, routerApi, unwrap, useRouters } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatBytes, formatUptime } from "../../utils/format"
 import { notifyError, notifySuccess } from "../../utils/notify"
@@ -47,13 +45,11 @@ const StatusPill = ({ connected, online }: { connected: boolean; online: boolean
 const Routers = () => {
     const queryClient = useQueryClient()
     const activeRouterId = useRouterStore(s => s.activeRouterId)
-    const switchRouter = useSwitchRouter()
     const routersQuery = useRouters()
     const routers = routersQuery.data?.routers ?? []
     const activeItem = routers.find(r => r.id === activeRouterId) ?? null
 
     const [editing, setEditing] = useState(false)
-    const [confirmDelete, setConfirmDelete] = useState(false)
 
     // Telemetry is sampled by the backend every 30s. Each sample arrives
     // on the live stream and refreshes this query; the timer is only the
@@ -89,19 +85,6 @@ const Routers = () => {
             setEditing(false)
             invalidate()
             queryClient.invalidateQueries({ queryKey: ["router", "dashboard"] })
-        },
-        onError: (e: Error) => notifyError(e.message),
-    })
-
-    const remove = useMutation({
-        mutationFn: () => unwrap(routerApi.remove(activeRouterId!)),
-        onSuccess: async () => {
-            notifySuccess("Router removed")
-            setConfirmDelete(false)
-            await queryClient.invalidateQueries({ queryKey: routerKeys.list })
-            const next = (queryClient.getQueryData(routerKeys.list) as { routers: { id: number }[] } | undefined)?.routers?.[0]
-            if (next) switchRouter(next.id)
-            queryClient.invalidateQueries({ queryKey: ["routers", "gate"] })
         },
         onError: (e: Error) => notifyError(e.message),
     })
@@ -171,15 +154,6 @@ const Routers = () => {
                     >
                         <PencilSimpleIcon size={16} /> Edit
                     </button>
-                    {activeItem?.canRemove !== false && (
-                        <button
-                            onClick={() => setConfirmDelete(true)}
-                            disabled={!activeItem}
-                            className="h-10 px-3 rounded-lg bg-danger/10 text-danger flex items-center gap-2 text-sm disabled:opacity-50"
-                        >
-                            <TrashIcon size={16} /> Remove
-                        </button>
-                    )}
                 </div>
             </div>
 
@@ -291,24 +265,6 @@ const Routers = () => {
                 onSubmit={values => update.mutate(values)}
             />
 
-            <Modal
-                open={confirmDelete}
-                onClose={() => setConfirmDelete(false)}
-                actions={
-                    <>
-                        <button onClick={() => setConfirmDelete(false)} className="bg-pale px-4 h-10 rounded-lg">Cancel</button>
-                        <button onClick={() => remove.mutate()} disabled={remove.isPending} className="bg-danger text-paper px-4 h-10 rounded-lg disabled:opacity-60">
-                            {remove.isPending ? "Removing…" : "Remove router"}
-                        </button>
-                    </>
-                }
-            >
-                <h3 className="text-lg font-semibold mb-2">Remove {activeItem?.name}?</h3>
-                <p className="text-sm text-text/60">
-                    The router disappears from the dashboard and stops being monitored. Its configuration on the
-                    device itself is not wiped. Vouchers and sales history are kept.
-                </p>
-            </Modal>
 
         </div>
     )

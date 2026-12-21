@@ -58,7 +58,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
     return (
         <div className="w-full h-dvh flex overflow-hidden pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
             {/* sidebar with the logo on top (md+) */}
-            <aside className="hidden md:flex md:w-1/5 shrink-0 flex-col bg-pale/60">
+            <aside className="hidden md:flex md:w-56 shrink-0 flex-col bg-pale/60">
                 <div className="h-[4.5rem] md:h-[9vh] md:min-h-16 flex items-center px-5 shrink-0">
                     <Logo size={22} />
                 </div>

@@ -1,6 +1,5 @@
 import { useLive } from "../../live/stream"
 import {
-    TrashIcon,
     DownloadSimple,
     Users,
     PaperPlaneRight,
@@ -133,7 +132,6 @@ export default function Disbursements() {
 
     const [modalOpen, setModalOpen] = useState(false)
     const [editingItem, setEditingItem] = useState<Disbursement | null>(null)
-    const [selectedItems, setSelectedItems] = useState<Disbursement[]>([])
 
     const [topupModalOpen, setTopupModalOpen] = useState(false)
     const [topupAmountInput, setTopupAmountInput] = useState("")
@@ -246,13 +244,6 @@ export default function Disbursements() {
         }
     }
 
-    const deleteSelected = () => {
-        // No bulk-delete endpoint exists for disbursements (they're ledger-
-        // linked, same reasoning as no edit) — clear the local selection
-        // only, don't pretend to delete anything server-side.
-        setSelectedItems([])
-    }
-
     // Stats reflect the current page only for volume/success counts (same
     // caveat as Vouchers/Transactions) — a true all-time aggregate would
     // need a dedicated endpoint.
@@ -341,22 +332,6 @@ export default function Disbursements() {
             </div>
 
             <div className="py-4 flex gap-3">
-                {selectedItems.length > 0 ? (
-                    <div className="flex items-center justify-between w-full gap-3 bg-pale p-4 rounded-lg">
-                        <span className="text-sm font-medium">
-                            {selectedItems.length} row(s) selected
-                        </span>
-                        <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
-                                Cancel
-                            </button>
-                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
-                                <TrashIcon size={16} weight="fill" />
-                                Delete selected
-                            </button>
-                        </div>
-                    </div>
-                ) : (
                     <div className="flex items-center justify-between w-full gap-3 flex-wrap">
                         <div className="flex items-center gap-3 flex-1 w-full sm:w-auto sm:min-w-[300px]">
                             <input
@@ -383,7 +358,6 @@ export default function Disbursements() {
                             </button>
                         </div>
                     </div>
-                )}
             </div>
 
 
@@ -398,7 +372,6 @@ export default function Disbursements() {
                 }}
                 data={disbursements}
                 overrides={overrides}
-                onSelectionChange={setSelectedItems}
             />
 
             <DisbursementFormModal
