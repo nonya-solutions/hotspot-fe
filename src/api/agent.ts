@@ -4,6 +4,9 @@ import { getCurrency } from "../utils/currency"
 /** Role of team members who use the agent portal (/agent). */
 export const AGENT_ROLE = "Agent"
 
+/** Team member who only views the owner's collections (read-only). */
+export const MANAGER_ROLE = "Hotspot Manager"
+
 export interface AgentMe {
     id: number
     name: string

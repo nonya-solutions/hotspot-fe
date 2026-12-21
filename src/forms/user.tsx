@@ -23,7 +23,7 @@ export interface UserFormModalProps {
     submitting?: boolean
 }
 
-const ROLE_OPTIONS = ["Hotspot Admin", "Agent"]
+const ROLE_OPTIONS = ["Hotspot Admin", "Hotspot Manager", "Agent"]
 // const HOTSPOT_OPTIONS = ["Fog7 5G Wi-Fi", "Fog7 2.4G Wi-Fi"]
 
 const emptyForm: UserFormValues = {

@@ -4,7 +4,7 @@ import { ArrowLeftIcon, ArrowsOutSimpleIcon, ArrowsClockwiseIcon, BrowserIcon, D
 import { routerApi, unwrap, useRouters } from "../api/routers"
 import { useAuthStore } from "../store/auth"
 import { useRouterStore } from "../store/router"
-import { AGENT_ROLE } from "../api/agent"
+import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import { SUPER_ADMIN } from "../components/SuperLayout"
 import RemoteManage from "../components/RemoteManage"
 import Logo from "../components/Logo"
@@ -85,6 +85,7 @@ const Remote = () => {
     if (user?.mustChangePassword) return <Navigate to="/auth/password" replace />
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
+    if (user?.role === MANAGER_ROLE) return <Navigate to="/admin/collections" replace />
 
     return (
         <div className="h-dvh w-full flex flex-col bg-paper text-text">

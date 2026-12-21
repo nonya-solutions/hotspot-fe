@@ -6,6 +6,8 @@ import {
 } from "@phosphor-icons/react"
 import List from "./List"
 import { useLocation, useNavigate } from "react-router"
+import { useAuthStore } from "../store/auth"
+import { MANAGER_ROLE } from "../api/agent"
 
 interface LinkI {
     path: string
@@ -104,11 +106,14 @@ interface SidebarProps {
 }
 
 const Sidebar = ({ onNavigate }: SidebarProps) => {
+    const role = useAuthStore(s => s.user?.role)
+    // Hotspot Managers only have the collections view.
+    const items = role === MANAGER_ROLE ? links.filter(l => l.path === "collections") : links
     return (
         <div className="p-3 w-full">
             <List
                 className="flex flex-col gap-1"
-                items={links}
+                items={items}
                 render={(item, index) => (
                     <Link
                         {...item}

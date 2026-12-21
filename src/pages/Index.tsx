@@ -1,7 +1,7 @@
 import { Navigate } from "react-router"
 import { useAuthStore } from "../store/auth"
 import { SUPER_ADMIN } from "../components/SuperLayout"
-import { AGENT_ROLE } from "../api/agent"
+import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import { NEXT_KEY } from "./remote"
 
 const Index = () => {
@@ -9,6 +9,7 @@ const Index = () => {
     if (!token) return <Navigate to="/auth/login" replace />
     if (user?.mustChangePassword) return <Navigate to="/auth/password" replace />
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
+    if (user?.role === MANAGER_ROLE) return <Navigate to="/admin/collections" replace />
     // Back to the page that asked for sign-in (same-site paths only).
     const next = sessionStorage.getItem(NEXT_KEY)
     if (next) {

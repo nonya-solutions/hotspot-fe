@@ -8,6 +8,7 @@ import { useNavigate } from "react-router"
 import Logo from "./Logo"
 import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
+import { MANAGER_ROLE } from "../api/agent"
 import AccountSheet from "./AccountSheet"
 
 interface HeaderProps {
@@ -17,7 +18,9 @@ interface HeaderProps {
 const Header = ({ onMenuClick }: HeaderProps) => {
     const [open, setOpen] = useState(false)
     const [sheet, setSheet] = useState(false)
-    const { logout } = useAuthStore()
+    const { logout, user } = useAuthStore()
+    // Hotspot Managers have no routers or settings, only collections.
+    const manager = user?.role === MANAGER_ROLE
     const navigate = useNavigate()
 
     const handler = () => {
@@ -38,7 +41,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
             </div>
 
             <div className="flex flex-1 min-w-0 pl-2 sm:pl-4 items-center justify-between gap-3">
-                <RouterSwitcher />
+                {manager ? <span /> : <RouterSwitcher />}
 
                 <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                     {/* Phones: theme, profile and sign-out live in the account sheet. */}
@@ -62,7 +65,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
                 onSignOut={() => setOpen(true)}
                 links={[
                     { to: "/admin/profile", label: "Profile", icon: <UserIcon size={18} /> },
-                    { to: "/admin/settings", label: "Settings", icon: <GearIcon size={18} /> },
+                    ...(manager ? [] : [{ to: "/admin/settings", label: "Settings", icon: <GearIcon size={18} /> }]),
                 ]}
             />
 

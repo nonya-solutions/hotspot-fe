@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router"
-import { AGENT_ROLE } from "../api/agent"
+import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import { SUPER_ADMIN } from "../components/SuperLayout"
 import dashboard from "../pages/admin/dashboard"
 import router from "../pages/admin/router"
@@ -39,7 +39,7 @@ const Admin = () => {
     const gate = useQuery({
         queryKey: ["routers", "gate"],
         queryFn: () => unwrap(routerApi.check()),
-        enabled: Boolean(token) && user?.role !== SUPER_ADMIN && user?.role !== AGENT_ROLE,
+        enabled: Boolean(token) && user?.role !== SUPER_ADMIN && user?.role !== AGENT_ROLE && user?.role !== MANAGER_ROLE,
         retry: false,
         staleTime: Infinity,
     })
@@ -52,6 +52,14 @@ const Admin = () => {
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
     // Agents sell from their own portal; the owner's dashboard isn't theirs.
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
+    // Hotspot Managers only view collections (and their own profile).
+    if (user?.role === MANAGER_ROLE) return (
+        <Routes>
+            <Route path="/collections" Component={collections} />
+            <Route path="/profile" Component={profile} />
+            <Route path="*" element={<Navigate to="/admin/collections" replace />} />
+        </Routes>
+    )
 
     return (
         <>

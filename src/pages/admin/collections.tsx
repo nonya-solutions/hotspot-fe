@@ -1,7 +1,8 @@
 import { useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CoinsIcon, HandCoinsIcon, WalletIcon } from "@phosphor-icons/react"
-import { AgentCollection, Expense, collectionKeys, collectionsApi, money } from "../../api/agent"
+import { AgentCollection, Expense, MANAGER_ROLE, collectionKeys, collectionsApi, money } from "../../api/agent"
+import { useAuthStore } from "../../store/auth"
 import { useLive } from "../../live/stream"
 import DatePicker from "../../components/DatePicker"
 import Modal from "../../components/Modal"
@@ -25,6 +26,8 @@ const AgentDetail = ({ agent, from, to, cur }: { agent: AgentCollection; from: s
     const range = { from, to }
     const list = useQuery({ queryKey: collectionKeys.expenses(agent.agentId, range), queryFn: () => collectionsApi.expenses(agent.agentId, range) })
     const [removing, setRemoving] = useState<Expense | null>(null)
+    // Hotspot Managers view collections read-only.
+    const readOnly = useAuthStore(s => s.user?.role) === MANAGER_ROLE
     const remove = useMutation({
         mutationFn: (id: number) => collectionsApi.remove(agent.agentId, id),
         onSuccess: () => {
@@ -57,7 +60,7 @@ const AgentDetail = ({ agent, from, to, cur }: { agent: AgentCollection; from: s
                 {list.isLoading && <SkeletonList rows={3} className="p-5" />}
                 {!list.isLoading && (list.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">No expenses in this period.</p>}
                 {list.data?.items.map(e => (
-                    <ExpenseRow key={e.id} e={e} cur={cur} busy={remove.isPending} onRemove={() => setRemoving(e)} />
+                    <ExpenseRow key={e.id} e={e} cur={cur} busy={remove.isPending} onRemove={readOnly ? undefined : () => setRemoving(e)} />
                 ))}
             </div>
             {removing && (
