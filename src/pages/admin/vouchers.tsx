@@ -156,12 +156,13 @@ const StatusPill = ({ status, disabled }: { status: string; disabled?: boolean }
     )
 }
 
-// Corner ribbon for vouchers that can no longer be sold: solid fills in the
-// same colours as the status pills. Unused vouchers get none.
+// Every voucher wears a corner ribbon with its state, in the same hues as
+// the status pills (a shade deeper, so white text reads on the band).
 const RIBBON: Record<string, RibbonSpec> = {
+    PROVISIONED: { label: "Unused", className: "bg-sky-600 text-white" },
     USED: { label: "In use", className: "bg-primary text-white" },
-    EXPIRED: { label: "Expired", className: "bg-amber-500 text-white" },
-    DEACTIVATED: { label: "Disabled", className: "bg-danger text-white" },
+    EXPIRED: { label: "Expired", className: "bg-amber-600 text-white" },
+    DEACTIVATED: { label: "Disabled", className: "bg-red-700 text-white" },
 }
 
 const voucherRibbon = (v: { status: string; disabled?: boolean }) =>

@@ -62,7 +62,7 @@ export interface Props<T extends object> {
 
     /**
      * Optional corner ribbon per row (e.g. a voucher's state): a diagonal
-     * band on the top-right of each phone card, a corner fold on desktop.
+     * band on the top-right of each phone card and each desktop row.
      */
     ribbon?: (row: T) => RibbonSpec | null | undefined
 }
@@ -73,11 +73,20 @@ export interface RibbonSpec {
     className: string
 }
 
-/** Diagonal ribbon pinned to the top-right corner of a `relative overflow-hidden` box. */
-export const CornerRibbon = ({ label, className }: RibbonSpec) => (
-    <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-[1] h-20 w-20 overflow-hidden">
+/* Satin look without a gradient: darker inset edges leave a lighter
+   centre stripe, plus a soft drop shadow under the band. */
+const SATIN = "shadow-[inset_0_3px_3px_-1px_rgba(0,0,0,0.3),inset_0_-3px_3px_-1px_rgba(0,0,0,0.3),0_3px_8px_rgba(0,0,0,0.28)] [text-shadow:0_1px_1px_rgba(0,0,0,0.35)]"
+
+/**
+ * Diagonal ribbon pinned to the top-right corner of a `relative
+ * overflow-hidden` box. "md" for cards and panels, "sm" for table rows.
+ */
+export const CornerRibbon = ({ label, className, size = "md" }: RibbonSpec & { size?: "md" | "sm" }) => (
+    <div aria-hidden className={`pointer-events-none absolute right-0 top-0 z-[1] overflow-hidden ${size === "md" ? "h-24 w-24" : "h-[60px] w-[60px]"}`}>
         <span
-            className={`ribbon-in absolute -right-[30px] top-[15px] block w-[116px] rotate-45 py-[3px] text-center text-[9px] font-bold uppercase tracking-[0.14em] shadow-[0_2px_6px_rgba(0,0,0,0.18)] ${className}`}
+            className={`ribbon-in absolute block rotate-45 text-center font-bold uppercase ${SATIN} ${size === "md"
+                ? "-right-[48px] top-[24px] w-[140px] py-[6px] text-[10px] leading-3 tracking-[0.14em]"
+                : "-right-[27px] top-[10px] w-[90px] py-[3px] text-[7.5px] leading-[10px] tracking-[0.08em]"} ${className}`}
         >
             {label}
         </span>
@@ -534,12 +543,9 @@ const Table = <T extends object>({
                                     </td>
                                 ))}
                                 {renderRowActions && (
-                                    <td className={`w-12 py-3 pr-2 align-middle rounded-r-lg ${rb ? "relative overflow-hidden" : ""}`}>
-                                        {rb && (
-                                            // desktop rows are too short for a band: a folded corner
-                                            // in the state colour, with the label on hover
-                                            <span title={rb.label} className={`ribbon-in absolute right-0 top-0 h-3.5 w-3.5 rounded-tr-lg [clip-path:polygon(0_0,100%_0,100%_100%)] ${rb.className}`} />
-                                        )}
+                                    <td className={`py-3 align-middle rounded-r-lg ${rb ? "relative w-24 overflow-hidden pr-14" : "w-12 pr-2"}`}>
+                                        {/* the actions sit left of the ribbon (pr-14) */}
+                                        {rb && <CornerRibbon {...rb} size="sm" />}
                                         <div className="flex items-center justify-end">{renderRowActions(row, rowIndex)}</div>
                                     </td>
                                 )}
