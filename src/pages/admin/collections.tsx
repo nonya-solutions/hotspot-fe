@@ -63,12 +63,15 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
         },
     })
     const n = Number(amount)
-    const over = row && n > 0 && n > outstanding
+    // Never more than is owed (the API refuses it too).
+    const over = Boolean(row) && n > 0 && n > outstanding
+    const nothingOwed = Boolean(row) && outstanding <= 0
+    const canSave = n > 0 && Boolean(row) && !over && !owed.isFetching
 
     return (
         <form
             className="flex flex-col gap-4 rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/15"
-            onSubmit={e => { e.preventDefault(); if (n > 0) save.mutate() }}
+            onSubmit={e => { e.preventDefault(); if (canSave) save.mutate() }}
         >
             <div className="flex items-center gap-2">
                 <HandCoinsIcon size={18} weight="fill" className="text-primary" />
@@ -87,13 +90,24 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
                     ].map(([k, v]) => (
                         <div key={k as string} className="rounded-lg bg-paper px-2 py-2">
                             <p className="text-[11px] text-text/50">{k}</p>
-                            <p className="text-sm font-semibold tabular-nums">{money(v as number, cur)}</p>
+                            <p className={`text-sm font-semibold tabular-nums ${k === "Still owed" && (v as number) <= 0 ? "text-primary" : ""}`}>
+                                {k === "Still owed" && (v as number) <= 0
+                                    ? (v as number) < 0 ? `Overpaid ${money(-(v as number), cur)}` : "Settled"
+                                    : money(v as number, cur)}
+                            </p>
                         </div>
                     ))}
                 </div>
             )}
             <MoneyField label="Amount received" value={amount} currency={cur} onChange={v => { setTouched(true); setAmount(v) }} />
-            {over && <p className="-mt-2 text-xs text-amber-600">That's more than {agent.name || "the agent"} owes for this period ({money(outstanding, cur)}).</p>}
+            {nothingOwed ? (
+                <p className="-mt-2 text-xs text-danger">Nothing is owed for this period: it has all been collected.</p>
+            ) : over ? (
+                <p className="-mt-2 flex flex-wrap items-center gap-x-2 text-xs text-danger">
+                    You can collect at most {money(outstanding, cur)} for this period.
+                    <button type="button" onClick={() => { setTouched(true); setAmount(String(outstanding)) }} className="font-medium underline underline-offset-2">Use {money(outstanding, cur)}</button>
+                </p>
+            ) : null}
             <label className="flex flex-col gap-1">
                 <span className="text-sm text-text/60">Note (optional)</span>
                 <input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="e.g. Collected at Kireka stage"
@@ -101,7 +115,7 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
             </label>
             <div className="flex gap-2 justify-end">
                 <button type="button" onClick={onCancel} className="h-11 px-4 rounded-lg bg-paper">Cancel</button>
-                <button type="submit" disabled={!(n > 0) || save.isPending} className="h-11 px-5 rounded-lg bg-primary text-paper font-medium disabled:opacity-50">
+                <button type="submit" disabled={!canSave || save.isPending} className="h-11 px-5 rounded-lg bg-primary text-paper font-medium disabled:opacity-50">
                     {save.isPending ? "Saving…" : `Record ${n > 0 ? money(n, cur) : ""}`}
                 </button>
             </div>
