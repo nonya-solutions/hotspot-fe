@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react"
 import Modal from "../components/Modal"
-import { Base } from "../components/core"
 import Dropdown from "../components/Dropdown"
 import { Get } from "../api/index"
 
@@ -26,7 +25,6 @@ export interface VoucherFormModalProps {
     open: boolean
     onClose: () => void
     onSubmit: (values: VoucherFormValues) => void
-    initialValue?: (VoucherFormValues & Base) | null
     /** Disables the submit button and swaps its label while a request is in flight. */
     submitting?: boolean
 }
@@ -57,16 +55,8 @@ const labelClass = "text-sm text-text/60 mb-1 block"
 const fieldWrapClass = "bg-field rounded-lg h-12 flex items-center w-full focus-within:ring-2 focus-within:ring-primary/30"
 const bareInputClass = "bg-transparent outline-none w-full h-full px-4"
 
-interface ModeCopy {
-    heading: string
-    description: string
-    submitLabel: string
-}
-
-const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
-    create: { heading: "Generate Vouchers", description: "Create new access vouchers", submitLabel: "Generate" },
-    edit: { heading: "Edit Voucher", description: "Modify existing voucher details", submitLabel: "Save changes" },
-}
+// Vouchers are generated, never edited: a printed code can't change.
+const copy = { heading: "Generate Vouchers", description: "Create new access vouchers", submitLabel: "Generate" }
 
 
 // Order and labels here must match the "Voucher Format" dropdown in the UI
@@ -98,29 +88,17 @@ const emptyForm: VoucherFormValues = {
     agentId: null,
 }
 
-export default function VoucherFormModal({ open, onClose, onSubmit, initialValue, submitting = false }: VoucherFormModalProps) {
+export default function VoucherFormModal({ open, onClose, onSubmit, submitting = false }: VoucherFormModalProps) {
     const [form, setForm] = useState<VoucherFormValues>(emptyForm)
     const [packageOptions, setPackageOptions] = useState<PackageOption[]>([])
     const [loadingPackages, setLoadingPackages] = useState(false)
     const [agentOptions, setAgentOptions] = useState<AgentOption[]>([])
     const [loadingAgents, setLoadingAgents] = useState(false)
 
-    const mode: "create" | "edit" = initialValue ? "edit" : "create"
-    const copy = MODE_COPY[mode]
-
     useEffect(() => {
         if (!open) return
 
-        setForm(initialValue ? {
-            packageId: initialValue.packageId,
-            useCase: initialValue.useCase,
-            note: initialValue.note,
-            format: initialValue.format,
-            codeLength: initialValue.codeLength,
-            quantity: initialValue.quantity,
-            agentId: initialValue.agentId ?? null,
-            packagePrice: initialValue.packagePrice
-        } : emptyForm)
+        setForm(emptyForm)
 
         setLoadingPackages(true)
         Get<PackageListResponse>("packages")
@@ -145,7 +123,7 @@ export default function VoucherFormModal({ open, onClose, onSubmit, initialValue
                 }
             })
             .finally(() => setLoadingAgents(false))
-    }, [open, initialValue])
+    }, [open])
 
     const selectedPackageName = packageOptions.find(p => p.ID === form.packageId)?.name ?? ""
     const selectedPackagePrice = packageOptions.find(p => p.ID === form.packageId)?.price ?? ""

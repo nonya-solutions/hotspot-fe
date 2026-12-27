@@ -4,6 +4,7 @@ import { PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { EXPENSE_CATEGORIES, Expense, agentApi, agentKeys, money } from "../../api/agent"
 import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
+import DateField from "../../components/DateField"
 import { SkeletonList } from "../../components/Skeleton"
 import { notifySuccess } from "../../utils/notify"
 
@@ -80,11 +81,6 @@ const AgentExpenses = ({ from, to, cur }: { from: string; to: string; cur: strin
         setAdding(true)
     }
     const data = list.data
-    const minDay = (() => {
-        const d = new Date()
-        d.setDate(d.getDate() - 90)
-        return iso(d)
-    })()
 
     return (
         <div className="flex flex-col gap-3">
@@ -141,11 +137,10 @@ const AgentExpenses = ({ from, to, cur }: { from: string; to: string; cur: strin
                             ))}
                         </div>
                     </div>
-                    <label className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1">
                         <span className="text-sm text-text/60">Day</span>
-                        <input type="date" value={day} min={minDay} max={iso(new Date())} onChange={e => setDay(e.target.value)}
-                            className="bg-field rounded-lg h-12 px-4 outline-none" />
-                    </label>
+                        <DateField value={day} onChange={setDay} className="w-full" />
+                    </div>
                     <label className="flex flex-col gap-1">
                         <span className="text-sm text-text/60">Note (optional)</span>
                         <input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="e.g. Boda to Kireka"

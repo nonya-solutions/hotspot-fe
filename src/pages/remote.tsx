@@ -7,6 +7,7 @@ import { useRouterStore } from "../store/router"
 import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import { SUPER_ADMIN } from "../components/SuperLayout"
 import RemoteManage from "../components/RemoteManage"
+import Dropdown from "../components/Dropdown"
 import Logo from "../components/Logo"
 import Skeleton from "../components/Skeleton"
 
@@ -95,16 +96,14 @@ const Remote = () => {
                 </Link>
                 <span className="hidden sm:block"><Logo size={20} /></span>
 
-                <select
-                    value={id ?? ""}
-                    onChange={e => setRouterId(Number(e.target.value))}
-                    className="h-9 px-3 rounded-lg bg-field outline-none text-sm min-w-0 max-w-[45vw]"
-                    aria-label="Router"
-                >
-                    {routers?.map(r => (
-                        <option key={r.id} value={r.id}>{r.name}{r.online ? "" : " (offline)"}</option>
-                    ))}
-                </select>
+                <Dropdown
+                    variant="compact"
+                    value={id ? String(id) : ""}
+                    onChange={v => setRouterId(Number(v))}
+                    placeholder="Router"
+                    className="min-w-0 max-w-[45vw] text-sm"
+                    options={(routers ?? []).map(r => ({ value: String(r.id), label: `${r.name}${r.online ? "" : " (offline)"}` }))}
+                />
 
                 <div className="flex rounded-lg bg-text/[0.06] p-0.5 text-sm">
                     <button type="button" onClick={() => setMode("webfig")} className={`h-8 px-3 rounded-md flex items-center gap-1.5 ${mode === "webfig" ? "bg-paper font-medium" : "text-text/60"}`}>

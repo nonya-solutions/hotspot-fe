@@ -80,6 +80,8 @@ const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
     // An agent added/removed an expense: their totals and the owner's
     // collections view change.
     "agent-expense": [["agent", "sales"], ["agent", "expenses"], ["collections"]],
+    // A manager or the owner recorded (or removed) cash taken from an agent.
+    "agent-collection": [["collections"], ["agent", "me"]],
     package: [["dashboard"]],
     // A trial starting/ending changes the router's live session counts.
     trial: [["router", "dashboard"]],

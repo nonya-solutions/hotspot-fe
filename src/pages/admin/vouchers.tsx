@@ -16,7 +16,7 @@ import VoucherFormModal, { VoucherFormValues } from "../../forms/voucher"
 import { Base } from "../../components/core"
 import StatCard from "../../components/StatCard"
 import { channelLabel } from "../../utils/channel"
-import { Get, Post, Put, DeleteReq } from "../../api/index"
+import { Get, Post, DeleteReq } from "../../api/index"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
     PieChart, Pie, Cell
@@ -191,7 +191,6 @@ export default function Vouchers() {
     const [endDate, setEndDate] = useState("")
 
     const [modalOpen, setModalOpen] = useState(false)
-    const [editingVoucher, setEditingVoucher] = useState<Voucher | null>(null)
     const [selectedVouchers, setSelectedVouchers] = useState<Voucher[]>([])
     const [activeTab, setActiveTab] = useState<Tab>("All")
 
@@ -199,9 +198,7 @@ export default function Vouchers() {
     const [counts, setCounts] = useState<VoucherCounts | null>(null)
 
     // The voucher currently shown in the read-only "Details" modal, opened
-    // via RowActionsMenu's onDetails. Separate from editingVoucher, which
-    // drives the edit form modal — details is read-only and has no form
-    // state of its own.
+    // via RowActionsMenu's onDetails.
     const [detailsVoucher, setDetailsVoucher] = useState<Voucher | null>(null)
 
     // Holds whatever batch of vouchers should currently be shown in
@@ -368,36 +365,25 @@ export default function Vouchers() {
     const handleSubmit = async (values: VoucherFormValues) => {
         setSubmitting(true)
         try {
-            if (editingVoucher) {
-                const res = await Put<Voucher, VoucherFormValues>(`vouchers/${editingVoucher.ID}`, values)
-                if (res.status >= 400) {
-                    return
-                } else {
-                    notifySuccess(pretty(res.msg))
-                }
-                setVouchers(prev => prev.map(v => (v.ID === editingVoucher.ID ? res.data : v)))
-                setModalOpen(false)
+            // Create can return either a single voucher (qty 1) or a
+            // list under `vouchers` (qty > 1) — normalize to a list so
+            // the preview modal always has an array to render.
+            const res = await Post<Voucher | VoucherListResponse, VoucherFormValues>("vouchers", values)
+            if (res.status >= 400) {
+                return
             } else {
-                // Create can return either a single voucher (qty 1) or a
-                // list under `vouchers` (qty > 1) — normalize to a list so
-                // the preview modal always has an array to render.
-                const res = await Post<Voucher | VoucherListResponse, VoucherFormValues>("vouchers", values)
-                if (res.status >= 400) {
-                    return
-                } else {
-                    notifySuccess(pretty(res.msg))
-                }
-                const created: Voucher[] = "vouchers" in res.data ? res.data.vouchers : [res.data]
-                setModalOpen(false)
-                setPreviewBatch({ vouchers: created, meta: metaFromVouchers(created) })
-
-                // Re-fetch rather than splice locally: the current page's
-                // correct contents (and total count) now depend on the
-                // server, especially once a new batch pushes items onto
-                // page 1 and bumps everything else down.
-                await loadVouchers()
-                await loadStats()
+                notifySuccess(pretty(res.msg))
             }
+            const created: Voucher[] = "vouchers" in res.data ? res.data.vouchers : [res.data]
+            setModalOpen(false)
+            setPreviewBatch({ vouchers: created, meta: metaFromVouchers(created) })
+
+            // Re-fetch rather than splice locally: the current page's
+            // correct contents (and total count) now depend on the
+            // server, especially once a new batch pushes items onto
+            // page 1 and bumps everything else down.
+            await loadVouchers()
+            await loadStats()
         } catch {
             // already shown as a toast by the API client
         } finally {
@@ -609,7 +595,7 @@ export default function Vouchers() {
 
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                             <DatePicker start={startDate} setStart={setStartDate} end={endDate} setEnd={setEndDate} />
-                            <button type="button" onClick={() => { setEditingVoucher(null); setModalOpen(true) }} className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg  ">
+                            <button type="button" onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg  ">
                                 <PlusIcon /> Generate
                             </button>
                             <button
@@ -642,7 +628,6 @@ export default function Vouchers() {
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}
-                        // onEdit={() => { setEditingVoucher(voucher); setModalOpen(true) }}
                         onDelete={() => deleteVoucher(voucher)}
                         actions={[voucher.disabled
                             ? { label: "Reactivate", icon: <ArrowCounterClockwiseIcon size={16} />, onClick: () => setActive([voucher.ID], true) }
@@ -655,7 +640,6 @@ export default function Vouchers() {
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 onSubmit={handleSubmit}
-                initialValue={editingVoucher as unknown as (VoucherFormValues & Base) | null}
                 submitting={submitting}
             />
 
@@ -669,18 +653,6 @@ export default function Vouchers() {
                         <div className="flex gap-3 justify-end w-full">
                             <button type="button" onClick={() => setDetailsVoucher(null)} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
                                 Close
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    const voucher = detailsVoucher
-                                    setDetailsVoucher(null)
-                                    setEditingVoucher(voucher)
-                                    setModalOpen(true)
-                                }}
-                                className="h-11 px-5 rounded-lg bg-primary text-paper"
-                            >
-                                Edit
                             </button>
                         </div>
                     ) : undefined

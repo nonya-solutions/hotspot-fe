@@ -4,7 +4,7 @@ import { getCurrency } from "../utils/currency"
 /** Role of team members who use the agent portal (/agent). */
 export const AGENT_ROLE = "Agent"
 
-/** Team member who only views the owner's collections (read-only). */
+/** Team member who collects cash from agents in the field and records it. */
 export const MANAGER_ROLE = "Hotspot Manager"
 
 export interface AgentMe {
@@ -103,6 +103,10 @@ export interface AgentCollection {
     expenses: number
     /** sold - expenses: what the owner should collect. */
     expected: number
+    /** Cash already received for periods inside the range. */
+    collected: number
+    /** expected - collected. */
+    outstanding: number
 }
 
 export interface Collections {
@@ -113,6 +117,39 @@ export interface Collections {
     sold: number
     expenses: number
     expected: number
+    collected: number
+    outstanding: number
+}
+
+/** Cash an agent handed over for a period (recorded by a manager or the owner). */
+export interface CollectionRecord {
+    id: number
+    agentId: number
+    collectorId: number
+    collectorName: string
+    amount: number
+    currency: string
+    note: string
+    from: string
+    to: string
+    createdAt: string
+    /** The owner may remove any record, a manager only their own. */
+    canRemove: boolean
+}
+
+export interface CollectionRecordPage {
+    items: CollectionRecord[]
+    total: number
+    from: string
+    to: string
+    currency: string
+}
+
+export interface NewCollectionRecord {
+    amount: number
+    from: string
+    to: string
+    note: string
 }
 
 type Range = { from: string; to: string }
@@ -159,11 +196,17 @@ export const collectionsApi = {
     expenses: (agentId: number, { from, to }: Range) =>
         unwrap(Get<ExpensePage>(`agents/${agentId}/expenses?${new URLSearchParams({ from, to })}`)),
     remove: (agentId: number, expenseId: number) => unwrap(DeleteReq<null>(`agents/${agentId}/expenses/${expenseId}`)),
+    records: (agentId: number, { from, to }: Range) =>
+        unwrap(Get<CollectionRecordPage>(`agents/${agentId}/collections?${new URLSearchParams({ from, to })}`)),
+    record: (agentId: number, body: NewCollectionRecord) =>
+        unwrap(Post<CollectionRecordPage, NewCollectionRecord>(`agents/${agentId}/collections`, body)),
+    removeRecord: (agentId: number, recordId: number) => unwrap(DeleteReq<null>(`agents/${agentId}/collections/${recordId}`)),
 }
 
 export const collectionKeys = {
     list: (range: Range) => ["collections", "list", range] as const,
     expenses: (agentId: number, range: Range) => ["collections", "expenses", agentId, range] as const,
+    records: (agentId: number, range: Range) => ["collections", "records", agentId, range] as const,
 }
 
 /** wa.me link: to a number when given (digits only), else the share sheet. */
