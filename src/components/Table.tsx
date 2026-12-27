@@ -59,7 +59,30 @@ export interface Props<T extends object> {
 
     /** First load in progress: show skeleton rows instead of "no data". */
     loading?: boolean
+
+    /**
+     * Optional corner ribbon per row (e.g. a voucher's state): a diagonal
+     * band on the top-right of each phone card, a corner fold on desktop.
+     */
+    ribbon?: (row: T) => RibbonSpec | null | undefined
 }
+
+export interface RibbonSpec {
+    label: string
+    /** Solid background + text colour classes, e.g. "bg-amber-500 text-white". */
+    className: string
+}
+
+/** Diagonal ribbon pinned to the top-right corner of a `relative overflow-hidden` box. */
+export const CornerRibbon = ({ label, className }: RibbonSpec) => (
+    <div aria-hidden className="pointer-events-none absolute right-0 top-0 z-[1] h-20 w-20 overflow-hidden">
+        <span
+            className={`ribbon-in absolute -right-[30px] top-[15px] block w-[116px] rotate-45 py-[3px] text-center text-[9px] font-bold uppercase tracking-[0.14em] shadow-[0_2px_6px_rgba(0,0,0,0.18)] ${className}`}
+        >
+            {label}
+        </span>
+    </div>
+)
 
 export const TextCrop = ({
     text,
@@ -270,6 +293,7 @@ const Table = <T extends object>({
     onSelectionChange,
     pagination,
     loading,
+    ribbon,
 }: Props<T>) => {
     const rows = data ?? []
 
@@ -426,11 +450,14 @@ const Table = <T extends object>({
                     <span className="text-xs text-text/40">{rows.length} shown</span>
                 </div>
 
-                {rows.map((row, rowIndex) => (
+                {rows.map((row, rowIndex) => {
+                    const rb = ribbon?.(row)
+                    return (
                     <div
                         key={rowIndex}
-                        className={`rounded-xl p-4 flex flex-col gap-3 ${selected.has(rowIndex) ? "bg-primary/10" : "bg-pale"}`}
+                        className={`relative overflow-hidden rounded-xl p-4 flex flex-col gap-3 ${selected.has(rowIndex) ? "bg-primary/10" : "bg-pale"}`}
                     >
+                        {rb && <CornerRibbon {...rb} />}
                         <div className="flex items-start gap-3">
                             <div className="pt-0.5">
                                 <CheckboxComponent
@@ -442,7 +469,7 @@ const Table = <T extends object>({
                             <div className="flex-1 min-w-0 font-medium break-words">
                                 {titleColumn !== undefined && renderCell(row, titleColumn)}
                             </div>
-                            {renderRowActions && <div className="shrink-0">{renderRowActions(row, rowIndex)}</div>}
+                            {renderRowActions && <div className={`shrink-0 ${rb ? "mr-12" : ""}`}>{renderRowActions(row, rowIndex)}</div>}
                         </div>
 
                         {detailColumns.length > 0 && (
@@ -456,7 +483,8 @@ const Table = <T extends object>({
                             </dl>
                         )}
                     </div>
-                ))}
+                    )
+                })}
             </div>
 
             {/* Desktop: a real table, so each column is as wide as its widest
@@ -483,7 +511,9 @@ const Table = <T extends object>({
                         </tr>
                     </thead>
                     <tbody>
-                        {rows.map((row, rowIndex) => (
+                        {rows.map((row, rowIndex) => {
+                            const rb = ribbon?.(row)
+                            return (
                             <tr
                                 key={rowIndex}
                                 className={`group/row transition-colors ${selected.has(rowIndex) ? "bg-primary/10" : "hover:bg-text/[0.04]"}`}
@@ -504,12 +534,18 @@ const Table = <T extends object>({
                                     </td>
                                 ))}
                                 {renderRowActions && (
-                                    <td className="w-12 py-3 pr-2 align-middle rounded-r-lg">
+                                    <td className={`w-12 py-3 pr-2 align-middle rounded-r-lg ${rb ? "relative overflow-hidden" : ""}`}>
+                                        {rb && (
+                                            // desktop rows are too short for a band: a folded corner
+                                            // in the state colour, with the label on hover
+                                            <span title={rb.label} className={`ribbon-in absolute right-0 top-0 h-3.5 w-3.5 rounded-tr-lg [clip-path:polygon(0_0,100%_0,100%_100%)] ${rb.className}`} />
+                                        )}
                                         <div className="flex items-center justify-end">{renderRowActions(row, rowIndex)}</div>
                                     </td>
                                 )}
                             </tr>
-                        ))}
+                            )
+                        })}
                     </tbody>
                 </table>
             </div>

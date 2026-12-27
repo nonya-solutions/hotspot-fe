@@ -93,7 +93,12 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                             Platform console
                         </span>
                         <div className="ml-auto flex items-center gap-2.5 sm:gap-3 min-w-0">
-                            <span className="hidden sm:block text-sm text-text/60 truncate">{user?.email}</span>
+                            {/* The account's name and avatar, not its raw email (which read as
+                                a fixed admin address in the header). */}
+                            <span className="hidden sm:flex items-center gap-2 min-w-0" title={user?.email}>
+                                <Avatar />
+                                <span className="text-sm font-medium truncate">{user?.name || "Account"}</span>
+                            </span>
                             {/* Phones: theme and sign-out live in the account sheet. */}
                             <span className="hidden sm:contents"><ThemeToggle /></span>
                             <NotificationBell />

@@ -10,7 +10,7 @@ import {
     ArrowCounterClockwiseIcon,
 } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
-import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
+import Table, { ColumnOverride, CornerRibbon, type RibbonSpec, RowActionsMenu } from "../../components/Table"
 import DatePicker from "../../components/DatePicker"
 import VoucherFormModal, { VoucherFormValues } from "../../forms/voucher"
 import { Base } from "../../components/core"
@@ -155,6 +155,17 @@ const StatusPill = ({ status, disabled }: { status: string; disabled?: boolean }
         </span>
     )
 }
+
+// Corner ribbon for vouchers that can no longer be sold: solid fills in the
+// same colours as the status pills. Unused vouchers get none.
+const RIBBON: Record<string, RibbonSpec> = {
+    USED: { label: "In use", className: "bg-primary text-white" },
+    EXPIRED: { label: "Expired", className: "bg-amber-500 text-white" },
+    DEACTIVATED: { label: "Disabled", className: "bg-danger text-white" },
+}
+
+const voucherRibbon = (v: { status: string; disabled?: boolean }) =>
+    RIBBON[v.disabled ? "DEACTIVATED" : String(v.status).toUpperCase()] ?? null
 
 // One label/value row inside the voucher details modal. `mono` renders the
 // value in a monospace font — used for the voucher code/username, which is
@@ -625,6 +636,7 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
+                ribbon={voucherRibbon}
                 columns={["username", "package", "status", "firstLogin", "expiresOn"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
@@ -675,7 +687,8 @@ export default function Vouchers() {
             >
                 {detailsVoucher && (
                     <div className="flex flex-col gap-1 p-1">
-                        <div className="flex items-center justify-between pb-4 mb-2">
+                        <div className="relative overflow-hidden mb-2 flex items-center justify-between rounded-xl bg-pale p-4 pr-20">
+                            {voucherRibbon(detailsVoucher) && <CornerRibbon {...voucherRibbon(detailsVoucher)!} />}
                             <div>
                                 <h3 className="text-base font-medium font-mono">{detailsVoucher.username}</h3>
                                 <p className="text-xs text-text/40 mt-1">Voucher details</p>

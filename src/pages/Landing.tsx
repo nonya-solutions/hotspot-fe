@@ -1,16 +1,18 @@
 import { CSSProperties, FormEvent, ReactNode, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router"
-import { motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, MotionConfig, motion, useReducedMotion, type Variants } from "framer-motion"
 import {
     ArrowRightIcon,
     ArrowsOutSimpleIcon,
     CaretDownIcon,
     ChartLineUpIcon,
+    CheckIcon,
     DeviceMobileIcon,
     EnvelopeSimpleIcon,
     ImageSquareIcon,
     ListIcon,
     MoneyWavyIcon,
+    MoonIcon,
     HandCoinsIcon,
     PhoneIcon,
     PlusIcon,
@@ -41,7 +43,13 @@ import { getCurrency } from "../utils/currency"
 
    Screenshots: drop image files into ui/public/shots/ using the file
    names in SHOTS below (4:3, 1600x1200 recommended). Until a file exists
-   the card shows a clean placeholder - see ui/public/shots/README.md. */
+   the card shows a clean placeholder - see ui/public/shots/README.md.
+   Shots marked `dark` show the app's dark theme: a real capture from
+   ui/public/shots/dark/<file> when there is one, else the light capture
+   tone-inverted, so the grid mixes light and dark screens either way.
+
+   Motion: framer-motion reveals (fade-up on scroll, staggered), all off
+   for visitors who ask for reduced motion (MotionConfig "user"). */
 
 /* ---------------------------------------------------------------- tokens -- */
 
@@ -55,7 +63,35 @@ const C = {
     accent: "#1e8c78",   // NonyFi teal
     accentSoft: "#e8f4f1",
     amber: "#f5b53f",
+    night: "#121220",    // frame behind dark-theme shots
 }
+
+/* ---------------------------------------------------------------- motion -- */
+
+const EASE = [0.2, 0.8, 0.2, 1] as const
+
+const fadeUp: Variants = {
+    hidden: { opacity: 0, y: 24 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+}
+
+const stagger = (gap = 0.08, delay = 0): Variants => ({
+    hidden: {},
+    show: { transition: { staggerChildren: gap, delayChildren: delay } },
+})
+
+/** Fades its children up once, when scrolled into view. */
+const Reveal = ({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) => (
+    <motion.div
+        className={className}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, margin: "-80px" }}
+        variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE, delay } } }}
+    >
+        {children}
+    </motion.div>
+)
 
 const FONT = `"Mona Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
 
@@ -78,22 +114,24 @@ interface Shot {
     icon: Icon
     badge?: "NEW" | "LIVE"
     tags: string
+    /** Shown in the app's dark theme (see the note at the top). */
+    dark?: boolean
 }
 
 const SHOTS: Shot[] = [
-    { file: "dashboard.png", title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
+    { file: "dashboard.png", dark: true, title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
     { file: "portal-buy.png", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
     { file: "sales.png", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
-    { file: "vouchers.png", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
+    { file: "vouchers.png", dark: true, title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
     { file: "voucher-print.png", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
-    { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
+    { file: "router-health.png", dark: true, title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
     { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
-    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
+    { file: "payouts.png", dark: true, title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
     { file: "wallet.png", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
     { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
-    { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
+    { file: "packages.png", dark: true, title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
     { file: "team.png", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
-    { file: "collections.png", title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
+    { file: "collections.png", dark: true, title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
 ]
 
 const CATEGORIES: ("All" | Category)[] = ["All", "Dashboard", "Sales", "Vouchers", "Routers", "Payouts", "Portal", "Team"]
@@ -149,32 +187,61 @@ const Section = ({ id, children, className = "" }: { id?: string; children: Reac
     </section>
 )
 
-const PillLink = ({ to, children, variant = "dark", className = "" }: { to: string; children: ReactNode; variant?: "dark" | "outline" | "light"; className?: string }) => {
+const PillLink = ({ to, children, variant = "dark", className = "" }: { to: string; children: ReactNode; variant?: "dark" | "outline" | "light" | "accent"; className?: string }) => {
     const styles = {
         dark: { background: C.ink, color: "#fff" },
         outline: { background: "#fff", color: C.ink, boxShadow: `inset 0 0 0 1px ${C.line}` },
         light: { background: C.soft, color: C.ink },
+        accent: { background: C.accent, color: "#fff", boxShadow: "0 6px 20px rgba(30,140,120,0.28)" },
     }[variant]
     return (
-        <Link to={to} style={styles} className={`inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition hover:opacity-85 ${className}`}>
+        <Link
+            to={to}
+            style={styles}
+            className={`group/pill inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 hover:opacity-90 active:translate-y-0 [&_svg]:transition-transform [&:hover_svg]:translate-x-0.5 ${className}`}
+        >
             {children}
         </Link>
     )
 }
+
+/** Free-account reassurance under sign-up buttons. */
+const Perks = ({ className = "", tone = C.muted }: { className?: string; tone?: string }) => (
+    <ul className={`flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[13px] font-medium ${className}`} style={{ color: tone }}>
+        {["Free to start", "No monthly fee", "Set up in minutes"].map(p => (
+            <li key={p} className="flex items-center gap-1.5">
+                <CheckIcon size={13} weight="bold" style={{ color: C.accent }} /> {p}
+            </li>
+        ))}
+    </ul>
+)
 
 /* -------------------------------------------------------------------- nav -- */
 
 const Nav = () => {
     const token = useAuthStore(s => s.token)
     const [open, setOpen] = useState(false)
+    const [scrolled, setScrolled] = useState(false)
+    useEffect(() => {
+        const on = () => setScrolled(window.scrollY > 8)
+        on()
+        window.addEventListener("scroll", on, { passive: true })
+        return () => window.removeEventListener("scroll", on)
+    }, [])
     return (
-        <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md pt-[env(safe-area-inset-top)]" style={{ boxShadow: `0 1px 0 ${C.line}` }}>
+        <motion.header
+            initial={{ y: -24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ duration: 0.5, ease: EASE }}
+            className="sticky top-0 z-40 bg-white/90 backdrop-blur-md pt-[env(safe-area-inset-top)] transition-shadow duration-300"
+            style={{ boxShadow: scrolled ? `0 1px 0 ${C.line}, 0 8px 24px rgba(13,12,34,0.06)` : `0 1px 0 ${C.line}` }}
+        >
             <div className="mx-auto flex h-20 max-w-[1600px] items-center gap-8 px-5 sm:px-8 lg:px-12">
                 <Link to="/" aria-label="NonyFi home" className="shrink-0" style={{ color: C.ink }}><Logo size={24} /></Link>
 
                 <nav className="hidden lg:flex items-center gap-7 text-[15px] font-semibold" style={{ color: C.ink }}>
                     {NAV.map(n => (
-                        <a key={n.href} href={n.href} className="transition hover:opacity-60">{n.label}</a>
+                        <a key={n.href} href={n.href} className="relative transition hover:opacity-70 after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100">{n.label}</a>
                     ))}
                 </nav>
 
@@ -184,13 +251,17 @@ const Nav = () => {
                     ) : (
                         <>
                             <Link to="/auth/login" className="px-4 text-[15px] font-semibold transition hover:opacity-60" style={{ color: C.ink }}>Log in</Link>
-                            <PillLink to="/auth/signup" className="h-11">Sign up</PillLink>
+                            <PillLink to="/auth/signup" variant="accent" className="h-11 px-6">Sign up free <ArrowRightIcon size={14} weight="bold" /></PillLink>
                         </>
                     )}
                 </div>
 
+                {/* phones: sign-up stays in the bar, not only in the menu */}
+                {!token && (
+                    <PillLink to="/auth/signup" variant="accent" className="ml-auto md:hidden h-10 px-4 text-[13px]">Sign up</PillLink>
+                )}
                 <button
-                    className="ml-auto md:hidden flex h-11 w-11 items-center justify-center rounded-full"
+                    className={`${token ? "ml-auto" : "-ml-5"} md:hidden flex h-11 w-11 items-center justify-center rounded-full`}
                     style={{ background: C.soft, color: C.ink }}
                     onClick={() => setOpen(o => !o)}
                     aria-label="Menu"
@@ -200,8 +271,17 @@ const Nav = () => {
                 </button>
             </div>
 
+            <AnimatePresence initial={false}>
             {open && (
-                <div className="md:hidden border-t px-5 pb-5 pt-2" style={{ borderColor: C.line }}>
+                <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3, ease: EASE }}
+                    className="md:hidden overflow-hidden border-t px-5"
+                    style={{ borderColor: C.line }}
+                >
+                    <div className="pb-5 pt-2">
                     {NAV.map(n => (
                         <a key={n.href} href={n.href} onClick={() => setOpen(false)} className="block py-3 text-base font-semibold" style={{ color: C.ink }}>{n.label}</a>
                     ))}
@@ -211,13 +291,15 @@ const Nav = () => {
                         ) : (
                             <>
                                 <PillLink to="/auth/login" variant="outline">Log in</PillLink>
-                                <PillLink to="/auth/signup">Sign up</PillLink>
+                                <PillLink to="/auth/signup" variant="accent">Sign up free</PillLink>
                             </>
                         )}
                     </div>
-                </div>
+                    </div>
+                </motion.div>
             )}
-        </header>
+            </AnimatePresence>
+        </motion.header>
     )
 }
 
@@ -236,19 +318,22 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
 
     return (
         <Section className="pt-16 pb-14 sm:pt-24 sm:pb-20">
-            <div className="mx-auto max-w-4xl text-center">
-                <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold" style={{ background: C.accentSoft, color: C.accent }}>
-                    <span className="h-1.5 w-1.5 rounded-full" style={{ background: C.accent }} />
+            <motion.div className="mx-auto max-w-4xl text-center" initial="hidden" animate="show" variants={stagger(0.09, 0.1)}>
+                <motion.span variants={fadeUp} className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-semibold" style={{ background: C.accentSoft, color: C.accent }}>
+                    <span className="relative flex h-1.5 w-1.5">
+                        <span className="absolute inset-0 animate-ping rounded-full opacity-60 motion-reduce:hidden" style={{ background: C.accent }} />
+                        <span className="relative h-1.5 w-1.5 rounded-full" style={{ background: C.accent }} />
+                    </span>
                     Mobile Money on the login page, now live
-                </span>
-                <h1 className="mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.5rem] font-bold tracking-[-0.035em]" style={{ color: C.ink }}>
-                    Turn your WiFi into a<br className="hidden sm:block" /> business that runs itself
-                </h1>
-                <p className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: C.muted }}>
+                </motion.span>
+                <motion.h1 variants={fadeUp} className="mt-6 text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.5rem] font-bold tracking-[-0.035em]" style={{ color: C.ink }}>
+                    Turn your WiFi into a<br className="hidden sm:block" /> business that <span style={{ color: C.accent }}>runs itself</span>
+                </motion.h1>
+                <motion.p variants={fadeUp} className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: C.muted }}>
                     Sell vouchers and Mobile Money access, watch every MikroTik live, and get paid to MTN, Airtel or your bank, all from one place.
-                </p>
+                </motion.p>
 
-                <form onSubmit={submit} className="mx-auto mt-10 flex max-w-xl items-center rounded-full bg-white p-1.5 pl-6" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 8px 30px rgba(13,12,34,0.06)` }}>
+                <motion.form variants={fadeUp} onSubmit={submit} className="mx-auto mt-10 flex max-w-xl items-center rounded-full bg-white p-1.5 pl-6 transition-shadow duration-300 focus-within:shadow-[0_0_0_2px_#1e8c78,0_12px_36px_rgba(30,140,120,0.16)]" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 8px 30px rgba(13,12,34,0.06)` }}>
                     {token ? (
                         <span className="flex-1 text-left text-[15px]" style={{ color: C.muted }}>You're signed in</span>
                     ) : (
@@ -262,26 +347,37 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
                             style={{ color: C.ink, "--autofill-text": C.ink } as CSSProperties}
                         />
                     )}
-                    <button type="submit" className="flex h-12 shrink-0 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:opacity-85" style={{ background: C.accent }}>
-                        {token ? "Open dashboard" : "Get started free"} <ArrowRightIcon size={14} weight="bold" />
+                    <button type="submit" className="group flex h-12 shrink-0 items-center gap-2 rounded-full px-6 text-sm font-semibold text-white transition hover:opacity-90" style={{ background: C.accent }}>
+                        {token ? "Open dashboard" : "Create free account"} <ArrowRightIcon size={14} weight="bold" className="transition-transform group-hover:translate-x-0.5" />
                     </button>
-                </form>
+                </motion.form>
 
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-sm">
+                {!token && (
+                    <motion.div variants={fadeUp} className="mt-4 flex flex-col items-center gap-3">
+                        <Perks />
+                        <p className="text-sm" style={{ color: C.muted }}>
+                            Prefer Google?{" "}
+                            <Link to="/auth/signup" className="font-semibold underline decoration-2 underline-offset-4" style={{ color: C.accent }}>Sign up in one tap</Link>
+                            {" "}· Have an account?{" "}
+                            <Link to="/auth/login" className="font-semibold hover:opacity-70" style={{ color: C.ink }}>Log in</Link>
+                        </p>
+                    </motion.div>
+                )}
+
+                <motion.div variants={fadeUp} className="mt-8 flex flex-wrap items-center justify-center gap-2 text-sm">
                     <span className="mr-1 font-medium" style={{ color: C.muted }}>Popular:</span>
                     {TOPICS.map(t => (
                         <button
                             key={t}
                             type="button"
                             onClick={() => onTopic(TOPIC_TO_CATEGORY[t])}
-                            className="rounded-full px-3.5 py-1.5 font-medium transition hover:opacity-70"
-                            style={{ background: C.soft, color: C.body }}
+                            className="rounded-full bg-[#f3f3f4] px-3.5 py-1.5 font-medium text-[#3d3d4e] transition duration-200 hover:-translate-y-0.5 hover:bg-[#e8f4f1] hover:text-[#1e8c78]"
                         >
                             {t}
                         </button>
                     ))}
-                </div>
-            </div>
+                </motion.div>
+            </motion.div>
         </Section>
     )
 }
@@ -291,6 +387,8 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
 /** Screenshot, or a clean placeholder until the file exists. */
 const ShotImage = ({ shot, large = false }: { shot: Shot; large?: boolean }) => {
     const [missing, setMissing] = useState(false)
+    // dark shots: real capture in /shots/dark/ first, else the light one tone-inverted
+    const [darkFile, setDarkFile] = useState(!!shot.dark)
     const Icon = shot.icon
     if (missing) {
         return (
@@ -314,29 +412,44 @@ const ShotImage = ({ shot, large = false }: { shot: Shot; large?: boolean }) => 
             </div>
         )
     }
+    const simulatedDark = shot.dark && !darkFile
     return (
         <img
-            src={`/shots/${shot.file}`}
+            key={darkFile ? "dark" : "light"}
+            src={darkFile ? `/shots/dark/${shot.file}` : `/shots/${shot.file}`}
             alt={`${shot.title}: ${shot.blurb}`}
             loading="lazy"
-            onError={() => setMissing(true)}
-            className="absolute inset-0 h-full w-full object-cover object-top"
+            onError={() => (darkFile ? setDarkFile(false) : setMissing(true))}
+            className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            style={simulatedDark ? { filter: "invert(0.92) hue-rotate(180deg) saturate(1.15) contrast(0.95)" } : undefined}
         />
     )
 }
 
-const ShotCard = ({ shot, onOpen }: { shot: Shot; onOpen: () => void }) => {
+const ShotCard = ({ shot, onOpen, index }: { shot: Shot; onOpen: () => void; index: number }) => {
     const Icon = shot.icon
     return (
-        <article>
+        <motion.article
+            layout
+            initial={{ opacity: 0, y: 28 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96 }}
+            viewport={{ once: true, margin: "-60px" }}
+            transition={{ duration: 0.55, ease: EASE, delay: (index % 4) * 0.07 }}
+        >
             <button
                 type="button"
                 onClick={onOpen}
-                className="group relative block w-full overflow-hidden rounded-xl text-left aspect-[4/3]"
-                style={{ background: C.soft }}
+                className="group relative block w-full overflow-hidden rounded-xl text-left aspect-[4/3] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(13,12,34,0.14)]"
+                style={{ background: shot.dark ? C.night : C.soft, boxShadow: shot.dark ? "inset 0 0 0 1px rgba(255,255,255,0.06)" : undefined }}
                 aria-label={`View ${shot.title}`}
             >
                 <ShotImage shot={shot} />
+                {shot.dark && (
+                    <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                        <MoonIcon size={11} weight="fill" /> Dark mode
+                    </span>
+                )}
                 {/* hover overlay (flat, no gradient): title + expand */}
                 <div className="absolute inset-0 flex items-end bg-black/35 p-4 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
                     <p className="flex-1 truncate pr-3 text-[15px] font-semibold text-white">{shot.title}</p>
@@ -357,7 +470,7 @@ const ShotCard = ({ shot, onOpen }: { shot: Shot; onOpen: () => void }) => {
                 )}
                 <span className="ml-auto truncate text-xs" style={{ color: C.muted }}>{shot.tags}</span>
             </div>
-        </article>
+        </motion.article>
     )
 }
 
@@ -379,11 +492,28 @@ const Lightbox = ({ shot, onClose, onStep }: { shot: Shot; onClose: () => void; 
     }, [onClose, onStep])
     const cta = useCta()
     return (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60" onClick={onClose} role="dialog" aria-modal="true" aria-label={shot.title}>
+        <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 overflow-y-auto bg-black/60"
+            onClick={onClose}
+            role="dialog"
+            aria-modal="true"
+            aria-label={shot.title}
+        >
             <button type="button" onClick={onClose} aria-label="Close" className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25">
                 <XIcon size={18} />
             </button>
-            <div className="mx-auto mt-10 mb-10 w-[min(1100px,calc(100%-2rem))] rounded-2xl bg-white p-5 sm:p-10" onClick={e => e.stopPropagation()}>
+            <motion.div
+                initial={{ opacity: 0, y: 24, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.98 }}
+                transition={{ duration: 0.35, ease: EASE }}
+                className="mx-auto mt-10 mb-10 w-[min(1100px,calc(100%-2rem))] rounded-2xl bg-white p-5 sm:p-10"
+                onClick={e => e.stopPropagation()}
+            >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <h3 className="text-xl sm:text-2xl font-bold tracking-tight" style={{ color: C.ink }}>{shot.title}</h3>
@@ -394,15 +524,25 @@ const Lightbox = ({ shot, onClose, onStep }: { shot: Shot; onClose: () => void; 
                         <button type="button" onClick={() => onStep(1)} className="h-11 rounded-full px-5 text-sm font-semibold" style={{ background: C.soft, color: C.ink }}>Next</button>
                     </div>
                 </div>
-                <div className="relative mt-6 overflow-hidden rounded-xl aspect-[4/3]" style={{ background: C.soft }}>
-                    <ShotImage shot={shot} large />
-                </div>
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                        key={shot.file}
+                        initial={{ opacity: 0, x: 24 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -24 }}
+                        transition={{ duration: 0.25, ease: EASE }}
+                        className="relative mt-6 overflow-hidden rounded-xl aspect-[4/3]"
+                        style={{ background: shot.dark ? C.night : C.soft }}
+                    >
+                        <ShotImage shot={shot} large />
+                    </motion.div>
+                </AnimatePresence>
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
                     <p className="max-w-2xl text-base leading-relaxed" style={{ color: C.body }}>{shot.blurb}</p>
-                    <PillLink to={cta.to}>{cta.label === "Sign up" ? "Try it free" : cta.label} <ArrowRightIcon size={14} weight="bold" /></PillLink>
+                    <PillLink to={cta.to} variant={cta.label === "Sign up" ? "accent" : "dark"}>{cta.label === "Sign up" ? "Sign up free" : cta.label} <ArrowRightIcon size={14} weight="bold" /></PillLink>
                 </div>
-            </div>
-        </div>
+            </motion.div>
+        </motion.div>
     )
 }
 
@@ -450,10 +590,13 @@ const Shots = ({ category, setCategory }: { category: "All" | Category; setCateg
                                 key={c}
                                 type="button"
                                 onClick={() => setCategory(c)}
-                                className="h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition"
-                                style={category === c ? { background: C.soft, color: C.ink } : { color: C.muted }}
+                                className="relative h-9 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors"
+                                style={{ color: category === c ? C.ink : C.muted }}
                             >
-                                {c}
+                                {category === c && (
+                                    <motion.span layoutId="shot-category" className="absolute inset-0 rounded-full" style={{ background: C.soft }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                                )}
+                                <span className="relative">{c}</span>
                             </button>
                         ))}
                     </div>
@@ -465,13 +608,17 @@ const Shots = ({ category, setCategory }: { category: "All" | Category; setCateg
             </div>
 
             {/* grid */}
-            <div className="grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-                {visible.map((s, i) => <ShotCard key={s.file} shot={s} onOpen={() => setOpenIndex(i)} />)}
-            </div>
+            <motion.div layout className="grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                <AnimatePresence>
+                    {visible.map((s, i) => <ShotCard key={s.file} index={i} shot={s} onOpen={() => setOpenIndex(i)} />)}
+                </AnimatePresence>
+            </motion.div>
 
-            {openIndex !== null && visible[openIndex] && (
-                <Lightbox shot={visible[openIndex]} onClose={() => setOpenIndex(null)} onStep={step} />
-            )}
+            <AnimatePresence>
+                {openIndex !== null && visible[openIndex] && (
+                    <Lightbox shot={visible[openIndex]} onClose={() => setOpenIndex(null)} onStep={step} />
+                )}
+            </AnimatePresence>
         </Section>
     )
 }
@@ -485,24 +632,45 @@ const STEPS = [
 ]
 
 const SectionTitle = ({ title, intro }: { title: string; intro?: string }) => (
-    <div className="mx-auto max-w-2xl text-center">
+    <Reveal className="mx-auto max-w-2xl text-center">
         <h2 className="text-3xl sm:text-5xl font-bold tracking-[-0.03em]" style={{ color: C.ink }}>{title}</h2>
         {intro && <p className="mt-4 text-base sm:text-lg" style={{ color: C.muted }}>{intro}</p>}
-    </div>
+    </Reveal>
 )
 
 const HowItWorks = () => (
     <Section id="how" className="py-24" >
         <SectionTitle title="Live in three steps" intro="No hardware to buy, no contracts. If you have a MikroTik, you can sell today." />
-        <div className="mx-auto mt-14 grid max-w-6xl gap-6 md:grid-cols-3">
+        <motion.div
+            className="mx-auto mt-14 grid max-w-6xl gap-6 md:grid-cols-3"
+            initial="hidden"
+            whileInView="show"
+            viewport={{ once: true, margin: "-80px" }}
+            variants={stagger(0.12)}
+        >
             {STEPS.map((s, i) => (
-                <div key={s.title} className="rounded-2xl p-8" style={{ background: C.soft }}>
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: C.ink }}>{i + 1}</span>
-                    <h3 className="mt-6 text-xl font-bold tracking-tight" style={{ color: C.ink }}>{s.title}</h3>
-                    <p className="mt-2 leading-relaxed" style={{ color: C.muted }}>{s.body}</p>
-                </div>
+                <motion.div
+                    key={s.title}
+                    variants={fadeUp}
+                    className="group rounded-2xl p-8 transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(13,12,34,0.08)]"
+                    style={{ background: i === 0 ? C.ink : C.soft }}
+                >
+                    <span
+                        className="flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-transform duration-300 group-hover:scale-110"
+                        style={i === 0 ? { background: C.accent, color: "#fff" } : { background: C.ink, color: "#fff" }}
+                    >
+                        {i + 1}
+                    </span>
+                    <h3 className="mt-6 text-xl font-bold tracking-tight" style={{ color: i === 0 ? "#fff" : C.ink }}>{s.title}</h3>
+                    <p className="mt-2 leading-relaxed" style={{ color: i === 0 ? "rgba(255,255,255,0.7)" : C.muted }}>{s.body}</p>
+                    {i === 0 && (
+                        <Link to="/auth/signup" className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold transition hover:gap-2.5" style={{ color: "#7fd8c6" }}>
+                            Create your account <ArrowRightIcon size={13} weight="bold" />
+                        </Link>
+                    )}
+                </motion.div>
             ))}
-        </div>
+        </motion.div>
     </Section>
 )
 
@@ -527,7 +695,7 @@ const Pricing = () => {
     return (
         <Section id="pricing" className="py-24">
             <SectionTitle title="You only pay when you sell" intro="No subscriptions. NonyFi keeps a small share of each sale; the rest goes to your wallet." />
-            <div className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 lg:grid-cols-[1.1fr_1fr]">
+            <Reveal className="mx-auto mt-14 grid max-w-6xl items-stretch gap-6 lg:grid-cols-[1.1fr_1fr]">
                 <div className="flex flex-col justify-between gap-10 rounded-2xl p-8 sm:p-12" style={{ background: C.ink }}>
                     <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/60">Platform commission</p>
                     {/* The photo shows through the digits and drifts slowly
@@ -542,9 +710,9 @@ const Pricing = () => {
                     </motion.p>
                     <div className="flex flex-wrap items-center justify-between gap-4">
                         <p className="text-lg text-white/80">of each sale. Nothing to pay to get started.</p>
-                        <Link to={cta.to} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold transition hover:opacity-90" style={{ color: C.ink }}>
-                            {cta.label === "Sign up" ? "Start selling" : cta.label} <ArrowRightIcon size={14} weight="bold" />
-                        </Link>
+                        <PillLink to={cta.to} variant={cta.label === "Sign up" ? "accent" : "light"}>
+                            {cta.label === "Sign up" ? "Sign up and start selling" : cta.label} <ArrowRightIcon size={14} weight="bold" />
+                        </PillLink>
                     </div>
                 </div>
                 <div className="rounded-2xl p-2" style={{ boxShadow: `inset 0 0 0 1px ${C.line}` }}>
@@ -556,7 +724,7 @@ const Pricing = () => {
                     ))}
                     <p className="px-6 pb-4 pt-2 text-sm" style={{ color: C.muted }}>Fees are always shown in your dashboard before you confirm a payout.</p>
                 </div>
-            </div>
+            </Reveal>
         </Section>
     )
 }
@@ -577,7 +745,7 @@ const Faq = () => {
     return (
         <Section id="faq" className="py-24">
             <SectionTitle title="Questions, answered" intro="Anything else? Use the help form on the sign-in page and we'll get back to you." />
-            <div className="mx-auto mt-12 max-w-3xl">
+            <Reveal className="mx-auto mt-12 max-w-3xl">
                 {FAQS.map((f, i) => (
                     <div key={f.q} style={{ boxShadow: `0 1px 0 ${C.line}` }}>
                         <button
@@ -588,14 +756,26 @@ const Faq = () => {
                             aria-expanded={open === i}
                         >
                             {f.q}
-                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${open === i ? "rotate-45" : ""}`} style={{ background: C.soft }}>
+                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition duration-300 ${open === i ? "rotate-45" : ""}`} style={open === i ? { background: C.ink, color: "#fff" } : { background: C.soft }}>
                                 <PlusIcon size={14} weight="bold" />
                             </span>
                         </button>
-                        {open === i && <p className="-mt-2 pb-6 pr-14 leading-relaxed" style={{ color: C.muted }}>{f.a}</p>}
+                        <AnimatePresence initial={false}>
+                            {open === i && (
+                                <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: "auto", opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.3, ease: EASE }}
+                                    className="overflow-hidden"
+                                >
+                                    <p className="-mt-2 pb-6 pr-14 leading-relaxed" style={{ color: C.muted }}>{f.a}</p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
                     </div>
                 ))}
-            </div>
+            </Reveal>
         </Section>
     )
 }
@@ -605,20 +785,31 @@ const Faq = () => {
 const Cta = () => {
     const cta = useCta()
     return (
-        <Section className="pb-24">
-            <div className="rounded-3xl px-6 py-20 text-center sm:py-24" style={{ background: C.accentSoft }}>
-                <LogoMark size={48} className="mx-auto" />
-                <h2 className="mx-auto mt-6 max-w-2xl text-3xl sm:text-5xl font-bold tracking-[-0.03em]" style={{ color: C.ink }}>
-                    Ready when your WiFi is
-                </h2>
-                <p className="mx-auto mt-4 max-w-md text-lg" style={{ color: C.muted }}>
-                    Create your account, connect a router and make your first sale today.
-                </p>
-                <div className="mt-9 flex flex-wrap justify-center gap-3">
-                    <PillLink to={cta.to}>{cta.label === "Sign up" ? "Get started free" : cta.label} <ArrowRightIcon size={14} weight="bold" /></PillLink>
-                    {cta.label === "Sign up" && <PillLink to="/auth/login" variant="outline">Log in</PillLink>}
+        <Section id="signup" className="pb-24">
+            <Reveal>
+                <div className="rounded-3xl px-6 py-20 text-center sm:py-24" style={{ background: C.ink }}>
+                    <motion.div
+                        className="mx-auto w-fit rounded-2xl bg-white p-3"
+                        animate={{ y: [0, -6, 0] }}
+                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+                    >
+                        <LogoMark size={40} />
+                    </motion.div>
+                    <h2 className="mx-auto mt-7 max-w-2xl text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-white">
+                        Ready when your WiFi is
+                    </h2>
+                    <p className="mx-auto mt-4 max-w-md text-lg text-white/70">
+                        Create your account, connect a router and make your first sale today.
+                    </p>
+                    <div className="mt-9 flex flex-wrap justify-center gap-3">
+                        <PillLink to={cta.to} variant="accent" className="h-14 px-8 text-base">
+                            {cta.label === "Sign up" ? "Create my free account" : cta.label} <ArrowRightIcon size={16} weight="bold" />
+                        </PillLink>
+                        {cta.label === "Sign up" && <PillLink to="/auth/login" variant="light" className="h-14 px-8 text-base">Log in</PillLink>}
+                    </div>
+                    {cta.label === "Sign up" && <Perks className="mt-6" tone="rgba(255,255,255,0.7)" />}
                 </div>
-            </div>
+            </Reveal>
         </Section>
     )
 }
@@ -663,6 +854,49 @@ const Footer = () => {
     )
 }
 
+/* ------------------------------------------------------- floating sign-up -- */
+
+/** After the hero scrolls away, a sign-up pill floats at the bottom until
+    the closing sign-up block (#signup) comes into view. Signed-out only. */
+const FloatingSignup = () => {
+    const token = useAuthStore(s => s.token)
+    const [show, setShow] = useState(false)
+    useEffect(() => {
+        if (token) return
+        let pastHero = false
+        let atEnd = false
+        const update = () => setShow(pastHero && !atEnd)
+        const onScroll = () => { pastHero = window.scrollY > 560; update() }
+        const end = document.getElementById("signup")
+        const io = end ? new IntersectionObserver(([e]) => { atEnd = e.isIntersecting || e.boundingClientRect.top < 0; update() }) : null
+        if (end) io?.observe(end)
+        onScroll()
+        window.addEventListener("scroll", onScroll, { passive: true })
+        return () => { window.removeEventListener("scroll", onScroll); io?.disconnect() }
+    }, [token])
+    if (token) return null
+    return (
+        <AnimatePresence>
+            {show && (
+                <motion.div
+                    initial={{ y: 96, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: 96, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
+                >
+                    <div className="flex w-full max-w-md items-center gap-3 rounded-full bg-[#0d0c22]/95 p-1.5 pl-5 shadow-[0_16px_40px_rgba(13,12,34,0.3)] backdrop-blur-md">
+                        <p className="min-w-0 flex-1 truncate text-sm font-medium text-white">
+                            Start selling WiFi <span className="hidden sm:inline text-white/60">· free to start</span>
+                        </p>
+                        <PillLink to="/auth/signup" variant="accent" className="h-11 shrink-0 px-5">Sign up free <ArrowRightIcon size={14} weight="bold" /></PillLink>
+                    </div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    )
+}
+
 /* ------------------------------------------------------------------- page -- */
 
 const Landing = () => {
@@ -673,6 +907,7 @@ const Landing = () => {
         document.getElementById("shots")?.scrollIntoView({ behavior: "smooth", block: "start" })
     }
     return (
+        <MotionConfig reducedMotion="user">
         <div className="min-h-dvh bg-white antialiased" style={{ fontFamily: FONT, color: C.body, colorScheme: "light" }}>
             <Nav />
             <main>
@@ -686,7 +921,9 @@ const Landing = () => {
                 <Cta />
             </main>
             <Footer />
+            <FloatingSignup />
         </div>
+        </MotionConfig>
     )
 }
 
