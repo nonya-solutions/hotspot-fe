@@ -4,7 +4,9 @@ import { formatUGX } from "./core"
 
 /* Printed voucher sheet: 5 x 12 = 60 cards per A4 page, the code printed
  * large enough to type on (or scan into) the hotspot login page. Cards have
- * no hard borders: a soft tint and dashed cut guides only.
+ * no hard borders: a soft tint and dashed cut guides only. Each card wears
+ * a small diagonal status ribbon in its top-right corner (same colours as
+ * the vouchers page); edge strips stand in for the on-screen satin shadow.
  */
 
 const C = {
@@ -33,8 +35,14 @@ const styles = StyleSheet.create({
         borderRight: `0.5pt dashed ${C.cut}`,
         borderBottom: `0.5pt dashed ${C.cut}`,
     },
-    card: { flex: 1, backgroundColor: C.tint, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 5, justifyContent: "space-between" },
-    head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
+    card: { flex: 1, position: "relative", backgroundColor: C.tint, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 5, justifyContent: "space-between" },
+    // paddingRight keeps the price clear of the ribbon
+    head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingRight: 13 },
+    ribbonBox: { position: "absolute", top: 0, right: 0, width: 26, height: 26, overflow: "hidden", borderTopRightRadius: 6 },
+    // 40 x 7pt band centred 8pt in from the corner, turned 45deg
+    ribbon: { position: "absolute", top: 4.5, right: -12, width: 40, height: 7, transform: "rotate(45deg)", justifyContent: "center" },
+    ribbonEdge: { position: "absolute", left: 0, right: 0, height: 0.8 },
+    ribbonText: { fontSize: 3.6, fontFamily: "Helvetica-Bold", color: "#ffffff", letterSpacing: 0.4, textAlign: "center" },
     pkg: { fontSize: 7, fontFamily: "Helvetica-Bold", color: C.ink, maxWidth: 62 },
     price: { fontSize: 6.5, fontFamily: "Helvetica-Bold", color: C.teal },
     what: { fontSize: 5.5, color: C.muted, marginTop: 1 },
@@ -57,6 +65,28 @@ export interface VoucherPdfMeta {
 interface VoucherPdfDocumentProps {
     vouchers: Voucher[]
     meta: VoucherPdfMeta
+}
+
+// Status ribbon: [band, darker edge] per voucher state.
+const RIBBON: Record<string, { label: string; band: string; edge: string }> = {
+    PROVISIONED: { label: "UNUSED", band: "#0284c7", edge: "#075985" },
+    USED: { label: "IN USE", band: "#1e8c78", edge: "#13594c" },
+    EXPIRED: { label: "EXPIRED", band: "#d97706", edge: "#92400e" },
+    DEACTIVATED: { label: "DISABLED", band: "#b91c1c", edge: "#7f1d1d" },
+}
+
+const StatusRibbon = ({ v }: { v: Voucher }) => {
+    const r = RIBBON[v.disabled ? "DEACTIVATED" : String(v.status ?? "PROVISIONED").toUpperCase()]
+    if (!r) return null
+    return (
+        <View style={styles.ribbonBox}>
+            <View style={[styles.ribbon, { backgroundColor: r.band }]}>
+                <View style={[styles.ribbonEdge, { top: 0, backgroundColor: r.edge }]} />
+                <Text style={styles.ribbonText}>{r.label}</Text>
+                <View style={[styles.ribbonEdge, { bottom: 0, backgroundColor: r.edge }]} />
+            </View>
+        </View>
+    )
 }
 
 const priceOf = (v: Voucher, meta: VoucherPdfMeta) => {
@@ -103,6 +133,8 @@ export default function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumen
                                     {what ? <Text style={styles.what}>{what}</Text> : null}
                                     <Text style={styles.code}>{v.username}</Text>
                                     <Text style={styles.foot}>{howTo}</Text>
+                                    {/* last, so it paints over the card */}
+                                    <StatusRibbon v={v} />
                                 </View>
                             </View>
                         )
