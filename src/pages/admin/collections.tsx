@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TicketIcon, TrashIcon } from "@phosphor-icons/react"
+import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TicketIcon } from "@phosphor-icons/react"
 import { AgentCollection, CollectionRecord, SoldVoucher, collectionKeys, collectionsApi, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
 import DatePicker from "../../components/DatePicker"
@@ -123,8 +123,8 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
     )
 }
 
-/** One collection record; `onRemove` shows a remove button. */
-const RecordRow = ({ r, cur, onRemove, busy }: { r: CollectionRecord; cur: string; onRemove?: () => void; busy?: boolean }) => (
+/** One collection record (final: collections can't be removed). */
+const RecordRow = ({ r, cur }: { r: CollectionRecord; cur: string }) => (
     <div className="flex items-center gap-4 px-4 py-3">
         <span className="h-9 w-9 shrink-0 flex items-center justify-center rounded-full bg-primary/10 text-primary">
             <CheckCircleIcon size={18} weight="fill" />
@@ -137,12 +137,6 @@ const RecordRow = ({ r, cur, onRemove, busy }: { r: CollectionRecord; cur: strin
             </p>
         </div>
         <p className="text-sm font-semibold shrink-0">{money(r.amount, r.currency || cur)}</p>
-        {onRemove && (
-            <button type="button" disabled={busy} onClick={onRemove} aria-label="Remove collection"
-                className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg text-text/50 hover:bg-danger/10 hover:text-danger disabled:opacity-40">
-                <TrashIcon size={16} />
-            </button>
-        )}
     </div>
 )
 
@@ -207,19 +201,9 @@ const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: st
 
 /** One agent for the range: money summary, cash collected (and recording more), and every sale. */
 const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCollection; from: string; to: string; cur: string; startRecording?: boolean }) => {
-    const qc = useQueryClient()
     const range = { from, to }
     const records = useQuery({ queryKey: collectionKeys.records(agent.agentId, range), queryFn: () => collectionsApi.records(agent.agentId, range) })
-    const [removingRecord, setRemovingRecord] = useState<CollectionRecord | null>(null)
     const [recording, setRecording] = useState(Boolean(startRecording))
-    const removeRecord = useMutation({
-        mutationFn: (id: number) => collectionsApi.removeRecord(agent.agentId, id),
-        onSuccess: () => {
-            notifySuccess("Collection removed")
-            setRemovingRecord(null)
-            qc.invalidateQueries({ queryKey: ["collections"] })
-        },
-    })
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-lg">
@@ -254,24 +238,9 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
                 {records.isLoading && <SkeletonList rows={2} className="p-5" />}
                 {!records.isLoading && (records.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">Nothing collected for this period yet.</p>}
                 {records.data?.items.map(r => (
-                    <RecordRow key={r.id} r={r} cur={cur} busy={removeRecord.isPending} onRemove={r.canRemove ? () => setRemovingRecord(r) : undefined} />
+                    <RecordRow key={r.id} r={r} cur={cur} />
                 ))}
             </div>
-            {removingRecord && (
-                <div className="flex flex-col gap-3 rounded-xl bg-danger/10 p-4">
-                    <p className="text-sm">
-                        Remove the {money(removingRecord.amount, removingRecord.currency || cur)} collected for {periodLabel(removingRecord.from, removingRecord.to)}?
-                        It will count as still owed by {agent.name || "this agent"}.
-                    </p>
-                    <div className="flex gap-2 justify-end">
-                        <button type="button" onClick={() => setRemovingRecord(null)} className="h-10 px-4 rounded-lg bg-paper">Keep</button>
-                        <button type="button" disabled={removeRecord.isPending} onClick={() => removeRecord.mutate(removingRecord.id)}
-                            className="h-10 px-4 rounded-lg bg-danger text-paper disabled:opacity-60">
-                            {removeRecord.isPending ? "Removing…" : "Remove"}
-                        </button>
-                    </div>
-                </div>
-            )}
 
             <AgentSales agent={agent} from={from} to={to} cur={cur} />
         </div>

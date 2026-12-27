@@ -1,4 +1,4 @@
-import { DeleteReq, Get, Post } from "./index"
+import { Get, Post } from "./index"
 import { getCurrency } from "../utils/currency"
 
 /** Role of team members who use the agent portal (/agent). */
@@ -111,8 +111,6 @@ export interface CollectionRecord {
     from: string
     to: string
     createdAt: string
-    /** The owner may remove any record, a manager only their own. */
-    canRemove: boolean
 }
 
 export interface CollectionRecordPage {
@@ -174,7 +172,6 @@ export const collectionsApi = {
         unwrap(Get<CollectionRecordPage>(`agents/${agentId}/collections?${new URLSearchParams({ from, to })}`)),
     record: (agentId: number, body: NewCollectionRecord) =>
         unwrap(Post<CollectionRecordPage, NewCollectionRecord>(`agents/${agentId}/collections`, body)),
-    removeRecord: (agentId: number, recordId: number) => unwrap(DeleteReq<null>(`agents/${agentId}/collections/${recordId}`)),
 }
 
 export const collectionKeys = {
