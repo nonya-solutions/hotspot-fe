@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TrashIcon, WalletIcon } from "@phosphor-icons/react"
-import { AgentCollection, CollectionRecord, Expense, MANAGER_ROLE, collectionKeys, collectionsApi, money } from "../../api/agent"
-import { useAuthStore } from "../../store/auth"
+import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TicketIcon, TrashIcon } from "@phosphor-icons/react"
+import { AgentCollection, CollectionRecord, SoldVoucher, collectionKeys, collectionsApi, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
 import DatePicker from "../../components/DatePicker"
 import Modal from "../../components/Modal"
@@ -11,7 +10,11 @@ import StatCard from "../../components/StatCard"
 import { SkeletonList } from "../../components/Skeleton"
 import { getCurrency } from "../../utils/currency"
 import { notifySuccess } from "../../utils/notify"
-import { ExpenseRow, dayLabel } from "../agent/expenses"
+
+const dayLabel = (s: string) => {
+    const [y, m, d] = s.split("-").map(Number)
+    return new Date(y, m - 1, d).toLocaleDateString([], { day: "numeric", month: "short" })
+}
 
 const iso = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -78,7 +81,7 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
             {row && (
                 <div className="grid grid-cols-3 gap-2 text-center">
                     {[
-                        ["Expected", row.expected],
+                        ["Sold", row.expected],
                         ["Already collected", row.collected],
                         ["Still owed", row.outstanding],
                     ].map(([k, v]) => (
@@ -129,17 +132,72 @@ const RecordRow = ({ r, cur, onRemove, busy }: { r: CollectionRecord; cur: strin
     </div>
 )
 
-/** One agent for the range: money summary, cash collected (and recording more), expenses. */
+/** One sale (voucher used by a customer) behind the agent's takings. */
+const SaleRow = ({ v, cur }: { v: SoldVoucher; cur: string }) => {
+    const when = v.soldAt ? new Date(v.soldAt) : null
+    const customer = [v.payerName, v.phone].filter(Boolean).join(" · ")
+    return (
+        <div className="flex items-center gap-3 px-4 py-3">
+            <span className="h-9 w-9 shrink-0 flex items-center justify-center rounded-full bg-text/[0.06] text-text/60">
+                <TicketIcon size={16} weight="fill" />
+            </span>
+            <div className="min-w-0 flex-1">
+                <p className="text-sm">
+                    <span className="font-mono font-medium">{v.code}</span>
+                    <span className="text-text/50"> · {v.package || "Package"}{v.duration ? ` (${v.duration.toLowerCase()})` : ""}</span>
+                </p>
+                <p className="text-xs text-text/50 truncate">
+                    {when ? when.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
+                    {customer ? ` · ${customer}` : ""}
+                </p>
+            </div>
+            <p className="text-sm font-semibold shrink-0 tabular-nums">{money(v.price, v.currency || cur)}</p>
+        </div>
+    )
+}
+
+/** Every transaction behind what the agent owes, 50 a page. */
+const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: string; to: string; cur: string }) => {
+    const [page, setPage] = useState(1)
+    const range = { from, to }
+    const sales = useQuery({
+        queryKey: collectionKeys.sales(agent.agentId, range, page),
+        queryFn: () => collectionsApi.sales(agent.agentId, range, page),
+        placeholderData: keepPreviousData,
+    })
+    const d = sales.data
+    const pages = d ? Math.max(1, Math.ceil(d.count / (d.limit || 50))) : 1
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-medium">Sales in this period</p>
+                {d && <p className="text-xs text-text/50">{d.count} {d.count === 1 ? "sale" : "sales"} · {money(d.amount, d.currency || cur)}</p>}
+            </div>
+            <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[45vh] overflow-y-auto">
+                {sales.isLoading && <SkeletonList rows={3} className="p-5" />}
+                {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">No sales in this period.</p>}
+                {d?.items.map(v => <SaleRow key={v.id} v={v} cur={cur} />)}
+            </div>
+            {pages > 1 && (
+                <div className="flex items-center justify-end gap-2 text-sm">
+                    <span className="text-text/50 mr-1">Page {page} of {pages}</span>
+                    <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(p => p - 1)}
+                        className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale disabled:opacity-40"><CaretLeftIcon size={14} /></button>
+                    <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => setPage(p => p + 1)}
+                        className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale disabled:opacity-40"><CaretRightIcon size={14} /></button>
+                </div>
+            )}
+        </div>
+    )
+}
+
+/** One agent for the range: money summary, cash collected (and recording more), and every sale. */
 const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCollection; from: string; to: string; cur: string; startRecording?: boolean }) => {
     const qc = useQueryClient()
     const range = { from, to }
-    const list = useQuery({ queryKey: collectionKeys.expenses(agent.agentId, range), queryFn: () => collectionsApi.expenses(agent.agentId, range) })
     const records = useQuery({ queryKey: collectionKeys.records(agent.agentId, range), queryFn: () => collectionsApi.records(agent.agentId, range) })
-    const [removing, setRemoving] = useState<Expense | null>(null)
     const [removingRecord, setRemovingRecord] = useState<CollectionRecord | null>(null)
     const [recording, setRecording] = useState(Boolean(startRecording))
-    // Hotspot Managers record cash and remove their own records; only the owner removes expenses.
-    const readOnly = useAuthStore(s => s.user?.role) === MANAGER_ROLE
     const removeRecord = useMutation({
         mutationFn: (id: number) => collectionsApi.removeRecord(agent.agentId, id),
         onSuccess: () => {
@@ -148,32 +206,22 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
             qc.invalidateQueries({ queryKey: ["collections"] })
         },
     })
-    const remove = useMutation({
-        mutationFn: (id: number) => collectionsApi.remove(agent.agentId, id),
-        onSuccess: () => {
-            notifySuccess("Expense removed")
-            setRemoving(null)
-            qc.invalidateQueries({ queryKey: ["collections"] })
-        },
-    })
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-lg">
             <div>
                 <h3 className="text-lg font-semibold">{agent.name || agent.email}</h3>
-                <p className="text-sm text-text/50">{dayLabel(from)} – {dayLabel(to)}</p>
+                <p className="text-sm text-text/50">{periodLabel(from, to)}</p>
             </div>
             <div className="bg-pale rounded-xl px-4 divide-y divide-text/5">
                 {[
-                    ["Sold", `${money(agent.sold, cur)} · ${agent.soldCount} vouchers`],
-                    ["Expenses", `− ${money(agent.expenses, cur)}`],
-                    ["Expected to collect", money(agent.expected, cur)],
+                    ["Sold (to collect)", `${money(agent.expected, cur)} · ${agent.soldCount} vouchers`],
                     ["Collected", `− ${money(agent.collected, cur)}`],
                     ["Still owed", money(agent.outstanding, cur)],
                 ].map(([k, v], i) => (
-                    <div key={k} className={`flex justify-between gap-4 py-2.5 text-sm ${i === 2 || i === 4 ? "font-semibold" : ""}`}>
-                        <span className={i === 2 || i === 4 ? "" : "text-text/50"}>{k}</span>
-                        <span className={`text-right ${i === 4 && agent.outstanding <= 0 ? "text-primary" : ""}`}>{i === 4 && agent.outstanding <= 0 ? "Settled" : v}</span>
+                    <div key={k} className={`flex justify-between gap-4 py-2.5 text-sm ${i !== 1 ? "font-semibold" : ""}`}>
+                        <span className={i !== 1 ? "" : "text-text/50"}>{k}</span>
+                        <span className={`text-right ${i === 2 && agent.outstanding <= 0 ? "text-primary" : ""}`}>{i === 2 && agent.outstanding <= 0 ? "Settled" : v}</span>
                     </div>
                 ))}
             </div>
@@ -211,36 +259,14 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
                 </div>
             )}
 
-            <p className="text-sm font-medium">Expenses</p>
-            <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[45vh] overflow-y-auto">
-                {list.isLoading && <SkeletonList rows={3} className="p-5" />}
-                {!list.isLoading && (list.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">No expenses in this period.</p>}
-                {list.data?.items.map(e => (
-                    <ExpenseRow key={e.id} e={e} cur={cur} busy={remove.isPending} onRemove={readOnly ? undefined : () => setRemoving(e)} />
-                ))}
-            </div>
-            {removing && (
-                <div className="flex flex-col gap-3 rounded-xl bg-danger/10 p-4">
-                    <p className="text-sm">
-                        Remove the {removing.category.toLowerCase()} expense of {money(removing.amount, removing.currency || cur)}? It will
-                        no longer be taken off what {agent.name || "this agent"} owes, and they will be told.
-                    </p>
-                    <div className="flex gap-2 justify-end">
-                        <button type="button" onClick={() => setRemoving(null)} className="h-10 px-4 rounded-lg bg-paper">Keep</button>
-                        <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(removing.id)}
-                            className="h-10 px-4 rounded-lg bg-danger text-paper disabled:opacity-60">
-                            {remove.isPending ? "Removing…" : "Remove"}
-                        </button>
-                    </div>
-                </div>
-            )}
+            <AgentSales agent={agent} from={from} to={to} cur={cur} />
         </div>
     )
 }
 
 /**
- * Collections: for a date range, what each agent sold, what they spent
- * (transport, airtime…) and so how much the owner should collect.
+ * Collections: for a date range, what each agent sold, the cash collected
+ * from them and what they still owe.
  */
 const Collections = () => {
     const qc = useQueryClient()
@@ -252,7 +278,7 @@ const Collections = () => {
 
     const range = { from, to }
     const list = useQuery({ queryKey: collectionKeys.list(range), queryFn: () => collectionsApi.list(range), placeholderData: keepPreviousData })
-    useLive(["agent-expense", "agent-sale", "sale", "agent-collection"], () => qc.invalidateQueries({ queryKey: ["collections"] }))
+    useLive(["agent-sale", "sale", "agent-collection"], () => qc.invalidateQueries({ queryKey: ["collections"] }))
 
     const data = list.data
     const cur = data?.currency || getCurrency()
@@ -268,24 +294,21 @@ const Collections = () => {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
                     <h3 className="text-xl font-semibold">Collections</h3>
-                    <p className="text-sm text-text/40">What each agent sold and spent, the cash you've collected, and what they still owe.</p>
+                    <p className="text-sm text-text/40">What each agent sold, the cash you've collected, and what they still owe.</p>
                 </div>
                 <DatePicker start={from} end={to} setStart={v => setFrom(v || daysAgo(0))} setEnd={v => setTo(v || daysAgo(0))} />
             </div>
 
             <div className="flex flex-wrap gap-3">
                 <StatCard loading={loading} icon={<CoinsIcon size={18} weight="fill" />} label="Sold by agents" title={money(data?.sold ?? 0, cur)} caption={rangeLabel} />
-                <StatCard loading={loading} icon={<WalletIcon size={18} weight="fill" />} label="Agents' expenses" title={money(data?.expenses ?? 0, cur)} caption={rangeLabel} />
-                <StatCard loading={loading} icon={<HandCoinsIcon size={18} weight="fill" />} label="Expected to collect" title={money(data?.expected ?? 0, cur)} caption="Sold minus expenses" />
                 <StatCard loading={loading} icon={<CheckCircleIcon size={18} weight="fill" />} label="Collected" title={money(data?.collected ?? 0, cur)} caption="Cash received from agents" />
-                <StatCard loading={loading} icon={<HourglassIcon size={18} weight="fill" />} label="Still owed" title={money(data?.outstanding ?? 0, cur)} caption="Expected minus collected" />
+                <StatCard loading={loading} icon={<HourglassIcon size={18} weight="fill" />} label="Still owed" title={money(data?.outstanding ?? 0, cur)} caption="Sold minus collected" />
             </div>
 
             <div className="bg-pale rounded-xl overflow-hidden">
-                <div className="hidden lg:grid grid-cols-[1fr_8rem_8rem_8rem_8rem_8rem] gap-4 px-4 py-3 text-xs text-text/45 border-b border-text/5">
+                <div className="hidden lg:grid grid-cols-[1fr_9rem_9rem_9rem_8rem] gap-4 px-4 py-3 text-xs text-text/45 border-b border-text/5">
                     <span>Agent</span>
                     <span className="text-right">Sold</span>
-                    <span className="text-right">Expenses</span>
                     <span className="text-right">Collected</span>
                     <span className="text-right">Still owed</span>
                     <span />
@@ -296,7 +319,7 @@ const Collections = () => {
                 )}
                 <div className="divide-y divide-text/5">
                     {agents.map(a => (
-                        <div key={a.agentId} className="flex flex-col gap-2 px-4 py-3 hover:bg-text/[0.03] lg:grid lg:grid-cols-[1fr_8rem_8rem_8rem_8rem_8rem] lg:items-center lg:gap-4">
+                        <div key={a.agentId} className="flex flex-col gap-2 px-4 py-3 hover:bg-text/[0.03] lg:grid lg:grid-cols-[1fr_9rem_9rem_9rem_8rem] lg:items-center lg:gap-4">
                             <button type="button" onClick={() => { setCollectNow(false); setOpen(a) }}
                                 className="text-left grid grid-cols-2 gap-x-4 gap-y-1 items-center lg:contents">
                                 <div className="min-w-0 col-span-2 lg:col-span-1">
@@ -304,8 +327,7 @@ const Collections = () => {
                                     <p className="text-xs text-text/45 truncate">{a.soldCount} vouchers{a.phone ? ` · ${a.phone}` : ""}</p>
                                 </div>
                                 <p className="text-sm lg:text-right"><span className="lg:hidden text-text/45">Sold </span>{money(a.sold, cur)}</p>
-                                <p className="text-sm text-right"><span className="lg:hidden text-text/45">Expenses </span>{a.expenses ? `− ${money(a.expenses, cur)}` : "—"}</p>
-                                <p className="text-sm lg:text-right"><span className="lg:hidden text-text/45">Collected </span>{a.collected ? money(a.collected, cur) : "—"}</p>
+                                <p className="text-sm text-right"><span className="lg:hidden text-text/45">Collected </span>{a.collected ? money(a.collected, cur) : "—"}</p>
                                 <p className={`text-sm font-semibold text-right ${a.outstanding <= 0 && a.expected > 0 ? "text-primary" : ""}`}>
                                     <span className="lg:hidden text-text/45 font-normal">Still owed </span>
                                     {a.outstanding <= 0 && a.expected > 0 ? "Settled" : money(a.outstanding, cur)}

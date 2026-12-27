@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CalendarCheckIcon, CoinsIcon, HandCoinsIcon, MagnifyingGlassIcon, ReceiptIcon, TicketIcon, WalletIcon } from "@phosphor-icons/react"
+import { CalendarCheckIcon, CoinsIcon, HandCoinsIcon, MagnifyingGlassIcon, ReceiptIcon, TicketIcon } from "@phosphor-icons/react"
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { SoldVoucher, agentApi, agentKeys, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
@@ -9,7 +9,6 @@ import StatCard from "../../components/StatCard"
 import DatePicker from "../../components/DatePicker"
 import { SkeletonChart, SkeletonList } from "../../components/Skeleton"
 import { getCurrency } from "../../utils/currency"
-import AgentExpenses from "./expenses"
 
 const iso = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
@@ -61,9 +60,8 @@ const AgentSales = () => {
     })
 
     // A voucher used right now shows up here straight away.
-    useLive(["agent-sale", "agent-expense"], () => {
+    useLive(["agent-sale"], () => {
         qc.invalidateQueries({ queryKey: ["agent", "sales"] })
-        qc.invalidateQueries({ queryKey: ["agent", "expenses"] })
     })
 
     const data = sales.data
@@ -90,8 +88,7 @@ const AgentSales = () => {
 
             <div className="flex flex-wrap gap-3">
                 <StatCard loading={loading} icon={<CoinsIcon size={18} weight="fill" />} label="Sold in this period" title={money(data?.rangeAmount ?? 0, cur)} caption={`${data?.rangeCount ?? 0} vouchers · ${rangeLabel}`} />
-                <StatCard loading={loading} icon={<WalletIcon size={18} weight="fill" />} label="My expenses" title={money(data?.rangeExpenses ?? 0, cur)} caption={rangeLabel} />
-                <StatCard loading={loading} icon={<HandCoinsIcon size={18} weight="fill" />} label="To hand over" title={money(data?.rangeNet ?? 0, cur)} caption="Sold minus expenses" />
+                <StatCard loading={loading} icon={<HandCoinsIcon size={18} weight="fill" />} label="To hand over" title={money(data?.rangeNet ?? 0, cur)} caption="Everything you sold" />
                 <StatCard loading={loading} icon={<CalendarCheckIcon size={18} weight="fill" />} label="Today" title={money(data?.todayAmount ?? 0, cur)} caption={`${data?.todayCount ?? 0} vouchers`} />
                 <StatCard loading={loading} icon={<ReceiptIcon size={18} weight="fill" />} label="All time" title={money(data?.allAmount ?? 0, cur)} caption={`${data?.allCount ?? 0} vouchers`} />
                 <StatCard loading={loading} icon={<TicketIcon size={18} weight="fill" />} label="Vouchers with you" title={String(data?.onHand ?? 0)} caption="Not used yet" />
@@ -117,8 +114,6 @@ const AgentSales = () => {
                     </ResponsiveContainer>
                 )}
             </div>
-
-            <AgentExpenses from={from} to={to} cur={cur} />
 
             <div className="flex flex-col gap-3">
                 <p className="text-sm font-medium">My sales</p>

@@ -77,9 +77,6 @@ const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
     voucher: [["dashboard"], ["agent", "sales"], ["agent", "me"]],
     sale: [["dashboard"], ["agent", "sales"], ["agent", "me"], ["collections"]],
     "agent-sale": [["agent", "sales"], ["agent", "me"], ["collections"]],
-    // An agent added/removed an expense: their totals and the owner's
-    // collections view change.
-    "agent-expense": [["agent", "sales"], ["agent", "expenses"], ["collections"]],
     // A manager or the owner recorded (or removed) cash taken from an agent.
     "agent-collection": [["collections"], ["agent", "me"]],
     package: [["dashboard"]],

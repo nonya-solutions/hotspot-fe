@@ -48,9 +48,7 @@ export interface AgentSalesPage {
     to: string
     rangeCount: number
     rangeAmount: number
-    /** Spent by the agent in the range (transport, airtime…). */
-    rangeExpenses: number
-    /** rangeAmount - rangeExpenses: what the agent hands to the owner. */
+    /** What the agent hands to the owner for the range (everything sold). */
     rangeNet: number
     todayCount: number
     todayAmount: number
@@ -62,36 +60,6 @@ export interface AgentSalesPage {
     currency: string
 }
 
-export interface Expense {
-    id: number
-    agentId: number
-    amount: number
-    currency: string
-    category: string
-    note: string
-    /** YYYY-MM-DD */
-    spentOn: string
-    createdAt: string
-}
-
-export interface ExpensePage {
-    items: Expense[]
-    total: number
-    from: string
-    to: string
-    currency: string
-}
-
-export interface NewExpense {
-    amount: number
-    category: string
-    note: string
-    /** YYYY-MM-DD */
-    spentOn: string
-}
-
-export const EXPENSE_CATEGORIES = ["Transport", "Airtime", "Food", "Printing", "Other"] as const
-
 /** One agent's money for a range (owner's collections view). */
 export interface AgentCollection {
     agentId: number
@@ -100,8 +68,7 @@ export interface AgentCollection {
     phone: string
     soldCount: number
     sold: number
-    expenses: number
-    /** sold - expenses: what the owner should collect. */
+    /** Everything sold: what the owner should collect. */
     expected: number
     /** Cash already received for periods inside the range. */
     collected: number
@@ -115,10 +82,21 @@ export interface Collections {
     currency: string
     agents: AgentCollection[]
     sold: number
-    expenses: number
     expected: number
     collected: number
     outstanding: number
+}
+
+/** The individual sales behind an agent's takings (owner / manager view). */
+export interface AgentSalesDetail {
+    items: SoldVoucher[]
+    count: number
+    amount: number
+    page: number
+    limit: number
+    from: string
+    to: string
+    currency: string
 }
 
 /** Cash an agent handed over for a period (recorded by a manager or the owner). */
@@ -176,9 +154,6 @@ export const agentApi = {
         if (to) params.set("to", to)
         return unwrap(Get<AgentSalesPage>(`agent/sales?${params}`))
     },
-    expenses: ({ from, to }: Range) => unwrap(Get<ExpensePage>(`agent/expenses?${new URLSearchParams({ from, to })}`)),
-    addExpense: (body: NewExpense) => unwrap(Post<Expense, NewExpense>("agent/expenses", body)),
-    deleteExpense: (id: number) => unwrap(DeleteReq<null>(`agent/expenses/${id}`)),
     /** Returns a fresh session: every other device is signed out. */
     changePassword: (body: { currentPassword?: string; newPassword: string }) =>
         Post<{ token: string; expiresAt: number }, { currentPassword?: string; newPassword: string }>("auth/password", body),
@@ -187,15 +162,14 @@ export const agentApi = {
 export const agentKeys = {
     me: ["agent", "me"] as const,
     sales: (query: AgentSalesQuery) => ["agent", "sales", query] as const,
-    expenses: (range: Range) => ["agent", "expenses", range] as const,
 }
 
 /** The owner's view of their agents' takings (/agents/*). */
 export const collectionsApi = {
     list: ({ from, to }: Range) => unwrap(Get<Collections>(`agents/collections?${new URLSearchParams({ from, to })}`)),
-    expenses: (agentId: number, { from, to }: Range) =>
-        unwrap(Get<ExpensePage>(`agents/${agentId}/expenses?${new URLSearchParams({ from, to })}`)),
-    remove: (agentId: number, expenseId: number) => unwrap(DeleteReq<null>(`agents/${agentId}/expenses/${expenseId}`)),
+    /** Every sale behind an agent's takings for the range, 50 a page. */
+    sales: (agentId: number, { from, to }: Range, page = 1) =>
+        unwrap(Get<AgentSalesDetail>(`agents/${agentId}/sales?${new URLSearchParams({ from, to, page: String(page) })}`)),
     records: (agentId: number, { from, to }: Range) =>
         unwrap(Get<CollectionRecordPage>(`agents/${agentId}/collections?${new URLSearchParams({ from, to })}`)),
     record: (agentId: number, body: NewCollectionRecord) =>
@@ -205,7 +179,7 @@ export const collectionsApi = {
 
 export const collectionKeys = {
     list: (range: Range) => ["collections", "list", range] as const,
-    expenses: (agentId: number, range: Range) => ["collections", "expenses", agentId, range] as const,
+    sales: (agentId: number, range: Range, page: number) => ["collections", "sales", agentId, range, page] as const,
     records: (agentId: number, range: Range) => ["collections", "records", agentId, range] as const,
 }
 
