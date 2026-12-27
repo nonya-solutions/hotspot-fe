@@ -47,7 +47,7 @@ import { getCurrency } from "../utils/currency"
    The grid is three across and alternates dark, light, dark in every row
    (by position, so filtering keeps the rhythm). A dark card uses a real
    capture from ui/public/shots/dark/<file> when there is one, else the
-   light capture tone-inverted.
+   light capture run through the dark-theme colour filter (ShotDarkFilter).
 
    Motion: framer-motion reveals (fade-up on scroll, staggered), all off
    for visitors who ask for reduced motion (MotionConfig "user"). */
@@ -64,7 +64,7 @@ const C = {
     accent: "#1e8c78",   // NonyFi teal
     accentSoft: "#e8f4f1",
     amber: "#f5b53f",
-    night: "#121220",    // frame behind dark-theme shots
+    night: "#111318",    // frame behind dark-theme shots (the app's dark paper)
 }
 
 /* ---------------------------------------------------------------- motion -- */
@@ -386,9 +386,24 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
 /* ------------------------------------------------------------ shot cards -- */
 
 /** Screenshot, or a clean placeholder until the file exists. */
+/* Light capture -> the app's dark theme, without the hue shift of CSS
+   invert + hue-rotate (that turned teal and orange bars purple). The
+   matrix flips only lightness (each channel moves by 1 - 2 x luma, so hue
+   and saturation stay put), then maps white to the dark theme's paper
+   (#111318) and black to its text colour (#cfd6e0). Rendered once. */
+const SHOT_DARK_MATRIX = "0.4283 -1.0658 -0.1076 0 0.8118  -0.3252 -0.3291 -0.1104 0 0.8392  -0.3335 -1.1219 0.6711 0 0.8784  0 0 0 1 0"
+
+const ShotDarkFilter = () => (
+    <svg aria-hidden width="0" height="0" className="absolute">
+        <filter id="shot-dark" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="matrix" values={SHOT_DARK_MATRIX} />
+        </filter>
+    </svg>
+)
+
 const ShotImage = ({ shot, large = false }: { shot: Shot; large?: boolean }) => {
     const [missing, setMissing] = useState(false)
-    // dark shots: real capture in /shots/dark/ first, else the light one tone-inverted
+    // dark shots: real capture in /shots/dark/ first, else the light one through the dark-theme filter
     const [darkFile, setDarkFile] = useState(!!shot.dark)
     const Icon = shot.icon
     if (missing) {
@@ -422,7 +437,7 @@ const ShotImage = ({ shot, large = false }: { shot: Shot; large?: boolean }) => 
             loading="lazy"
             onError={() => (darkFile ? setDarkFile(false) : setMissing(true))}
             className="absolute inset-0 h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-            style={simulatedDark ? { filter: "invert(0.92) hue-rotate(180deg) saturate(1.15) contrast(0.95)" } : undefined}
+            style={simulatedDark ? { filter: "url(#shot-dark)" } : undefined}
         />
     )
 }
@@ -915,6 +930,7 @@ const Landing = () => {
     return (
         <MotionConfig reducedMotion="user">
         <div className="min-h-dvh bg-white antialiased" style={{ fontFamily: FONT, color: C.body, colorScheme: "light" }}>
+            <ShotDarkFilter />
             <Nav />
             <main>
                 <Hero onTopic={jumpTo} />
