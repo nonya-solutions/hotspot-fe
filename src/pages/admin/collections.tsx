@@ -138,7 +138,7 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
     const [removing, setRemoving] = useState<Expense | null>(null)
     const [removingRecord, setRemovingRecord] = useState<CollectionRecord | null>(null)
     const [recording, setRecording] = useState(Boolean(startRecording))
-    // Hotspot Managers can't remove expenses (only their own collection records).
+    // Hotspot Managers record cash and remove their own records; only the owner removes expenses.
     const readOnly = useAuthStore(s => s.user?.role) === MANAGER_ROLE
     const removeRecord = useMutation({
         mutationFn: (id: number) => collectionsApi.removeRecord(agent.agentId, id),
@@ -312,8 +312,9 @@ const Collections = () => {
                                 </p>
                             </button>
                             <div className="flex lg:justify-end">
-                                <button type="button" onClick={() => { setCollectNow(true); setOpen(a) }} disabled={a.outstanding <= 0}
-                                    className="flex w-full lg:w-auto items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-primary/10 text-primary text-sm font-medium transition hover:bg-primary/15 disabled:opacity-40 disabled:hover:bg-primary/10">
+                                {/* Always available: cash can be owed from an earlier period too. */}
+                                <button type="button" onClick={() => { setCollectNow(true); setOpen(a) }}
+                                    className="flex w-full lg:w-auto items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-primary/10 text-primary text-sm font-medium transition hover:bg-primary/15">
                                     <HandCoinsIcon size={16} weight="fill" /> Collect
                                 </button>
                             </div>
