@@ -44,9 +44,10 @@ import { getCurrency } from "../utils/currency"
    Screenshots: drop image files into ui/public/shots/ using the file
    names in SHOTS below (4:3, 1600x1200 recommended). Until a file exists
    the card shows a clean placeholder - see ui/public/shots/README.md.
-   Shots marked `dark` show the app's dark theme: a real capture from
-   ui/public/shots/dark/<file> when there is one, else the light capture
-   tone-inverted, so the grid mixes light and dark screens either way.
+   The grid is three across and alternates dark, light, dark in every row
+   (by position, so filtering keeps the rhythm). A dark card uses a real
+   capture from ui/public/shots/dark/<file> when there is one, else the
+   light capture tone-inverted.
 
    Motion: framer-motion reveals (fade-up on scroll, staggered), all off
    for visitors who ask for reduced motion (MotionConfig "user"). */
@@ -114,24 +115,24 @@ interface Shot {
     icon: Icon
     badge?: "NEW" | "LIVE"
     tags: string
-    /** Shown in the app's dark theme (see the note at the top). */
+    /** Set by the grid from the card's position (see the note at the top). */
     dark?: boolean
 }
 
 const SHOTS: Shot[] = [
-    { file: "dashboard.png", dark: true, title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
+    { file: "dashboard.png", title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
     { file: "portal-buy.png", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
     { file: "sales.png", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
-    { file: "vouchers.png", dark: true, title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
+    { file: "vouchers.png", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
     { file: "voucher-print.png", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
-    { file: "router-health.png", dark: true, title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
+    { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
     { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
-    { file: "payouts.png", dark: true, title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
+    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
     { file: "wallet.png", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
     { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
-    { file: "packages.png", dark: true, title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
+    { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
     { file: "team.png", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
-    { file: "collections.png", dark: true, title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
+    { file: "collections.png", title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
 ]
 
 const CATEGORIES: ("All" | Category)[] = ["All", "Dashboard", "Sales", "Vouchers", "Routers", "Payouts", "Portal", "Team"]
@@ -440,8 +441,11 @@ const ShotCard = ({ shot, onOpen, index }: { shot: Shot; onOpen: () => void; ind
             <button
                 type="button"
                 onClick={onOpen}
-                className="group relative block w-full overflow-hidden rounded-xl text-left aspect-[4/3] transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(13,12,34,0.14)]"
-                style={{ background: shot.dark ? C.night : C.soft, boxShadow: shot.dark ? "inset 0 0 0 1px rgba(255,255,255,0.06)" : undefined }}
+                className={`group relative block w-full overflow-hidden rounded-xl text-left aspect-[4/3] transition duration-300 hover:-translate-y-1 ${shot.dark
+                    ? "ring-1 ring-white/5 hover:shadow-[0_18px_40px_rgba(13,12,34,0.22)]"
+                    // light cards: a faint hairline and soft shadow so they lift off the white page
+                    : "ring-1 ring-[#e7e7e9] shadow-[0_1px_2px_rgba(13,12,34,0.05),0_10px_28px_rgba(13,12,34,0.08)] hover:shadow-[0_18px_40px_rgba(13,12,34,0.14)]"}`}
+                style={{ background: shot.dark ? C.night : C.soft }}
                 aria-label={`View ${shot.title}`}
             >
                 <ShotImage shot={shot} />
@@ -526,7 +530,7 @@ const Lightbox = ({ shot, onClose, onStep }: { shot: Shot; onClose: () => void; 
                 </div>
                 <AnimatePresence mode="wait" initial={false}>
                     <motion.div
-                        key={shot.file}
+                        key={`${shot.file}-${shot.dark ? "d" : "l"}`}
                         initial={{ opacity: 0, x: 24 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: -24 }}
@@ -553,7 +557,9 @@ const Shots = ({ category, setCategory }: { category: "All" | Category; setCateg
 
     const visible = useMemo(() => {
         const list = category === "All" ? SHOTS : SHOTS.filter(s => s.category === category)
-        return sort === "Newest" ? [...list].sort((a, b) => (b.badge === "NEW" ? 1 : 0) - (a.badge === "NEW" ? 1 : 0)) : list
+        const sorted = sort === "Newest" ? [...list].sort((a, b) => (b.badge === "NEW" ? 1 : 0) - (a.badge === "NEW" ? 1 : 0)) : list
+        // dark, light, dark across each row of three
+        return sorted.map((s, i) => ({ ...s, dark: i % 3 !== 1 }))
     }, [category, sort])
 
     const step = (d: 1 | -1) => setOpenIndex(i => (i === null ? i : (i + d + visible.length) % visible.length))
@@ -608,9 +614,9 @@ const Shots = ({ category, setCategory }: { category: "All" | Category; setCateg
             </div>
 
             {/* grid */}
-            <motion.div layout className="grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+            <motion.div layout className="grid gap-x-9 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                 <AnimatePresence>
-                    {visible.map((s, i) => <ShotCard key={s.file} index={i} shot={s} onOpen={() => setOpenIndex(i)} />)}
+                    {visible.map((s, i) => <ShotCard key={`${s.file}-${s.dark ? "d" : "l"}`} index={i} shot={s} onOpen={() => setOpenIndex(i)} />)}
                 </AnimatePresence>
             </motion.div>
 

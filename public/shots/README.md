@@ -7,9 +7,9 @@ with the expected file name, so you can add them one at a time.
 - Format: PNG or JPG renamed to the `.png` name below (or change `file` in `SHOTS`).
 - Size: **1600 × 1200 (4:3)**. Cropped from the top if the ratio differs.
 - Light mode, real-looking but non-sensitive data (no real phone numbers or names).
-- Dark mode (optional): shots marked `dark: true` in `SHOTS` show the dark theme.
-  Put a real dark-theme capture with the same name in `dark/` (e.g. `dark/dashboard.png`);
-  until then the light capture is tone-inverted to look dark.
+- Dark mode (optional): the grid shows dark, light, dark in each row of three, by position,
+  so any shot can land on a dark slot. Put a real dark-theme capture with the same name in
+  `dark/` (e.g. `dark/dashboard.png`); until then the light capture is tone-inverted.
 
 | File | Screen |
 |---|---|
