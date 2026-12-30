@@ -7,7 +7,7 @@ import { platformApi, platformKeys, type ServerSetting } from "../../api/platfor
 import { notifyError, notifySuccess } from "../../utils/notify"
 
 const GROUPS: Record<string, { title: string; caption: string }> = {
-    payments: { title: "Payments", caption: "Mobile Money in and out, through pawaPay" },
+    payments: { title: "Payments", caption: "Choose the gateway first, then enter its keys" },
     email: { title: "Email", caption: "Who the platform's emails come from" },
     links: { title: "Links", caption: "Public addresses" },
     hotspot: { title: "Hotspot", caption: "What routers are set up with" },
@@ -42,12 +42,25 @@ const ServerSettings = () => {
             // Back to what is saved: nothing to send.
             if (value === "" ? (s.type === "secret" || s.value === "") : value !== null && s.type !== "secret" && value === s.value) delete next[s.key]
             else next[s.key] = value
+            // Another gateway: drop what was typed for the last one.
+            if (s.key === "PAYMENT_PROVIDER") for (const o of data?.settings ?? []) if (o.gateway) delete next[o.key]
             return next
         })
 
-    const submit = () => draft.PAWAPAY_ENV === "live" ? setConfirmLive(true) : save.mutate()
+    // What each setting would be after saving.
+    const settings = data?.settings ?? []
+    const current = (s?: ServerSetting) => (s && draft[s.key]) ?? s?.value ?? ""
+    const gateway = current(settings.find(s => s.key === "PAYMENT_PROVIDER")) || "pawapay"
+    const modeSetting = settings.find(s => s.gateway === gateway && s.type === "select")
+    const isLive = (v: string) => ["live", "production", "prod"].includes(v.toLowerCase())
+    const live = isLive(current(modeSetting))
+    // Only the chosen gateway's settings, and only its sandbox or live keys.
+    const shown = settings.filter(s => !s.gateway || (s.gateway === gateway && (!s.mode || (s.mode === "live") === live)))
 
-    const groups = (data?.settings ?? []).reduce<Record<string, ServerSetting[]>>((acc, s) => {
+    const goingLive = live && (!!modeSetting && modeSetting.key in draft || "PAYMENT_PROVIDER" in draft)
+    const submit = () => goingLive ? setConfirmLive(true) : save.mutate()
+
+    const groups = shown.reduce<Record<string, ServerSetting[]>>((acc, s) => {
         ;(acc[s.group] ??= []).push(s)
         return acc
     }, {})

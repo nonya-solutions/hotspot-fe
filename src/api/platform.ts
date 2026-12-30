@@ -160,6 +160,9 @@ export interface ServerSetting {
     value: string
     set: boolean
     source: "console" | "server" | "default"
+    /** Payment settings: the gateway, and sandbox/live keys, they belong to. */
+    gateway?: string
+    mode?: "sandbox" | "live"
 }
 
 export interface SupportRequest {
