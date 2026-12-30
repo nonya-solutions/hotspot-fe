@@ -58,7 +58,7 @@ const buildSections = ({ company, product, country, email }: Legal): LegalSectio
             <>
                 <p>We don't sell personal data. We share it only with providers that help run {product}:</p>
                 <ul>
-                    <li><strong>Payment partners</strong> (IntaSend, Flutterwave, MTN Mobile Money, Airtel Money, banks) to take payments and send payouts.</li>
+                    <li><strong>Payment partners</strong> (such as pawaPay, MTN Mobile Money and Airtel Money) to take payments and send payouts.</li>
                     <li><strong>Google</strong>, if you choose to sign in with Google.</li>
                     <li><strong>Hosting and SMS providers</strong> that store data or deliver messages for us.</li>
                     <li><strong>Authorities</strong>, when the law requires it.</li>

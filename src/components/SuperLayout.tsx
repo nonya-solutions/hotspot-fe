@@ -5,7 +5,7 @@ import AccountSheet from "./AccountSheet"
 import Avatar from "./Avatar"
 import { Navigate, NavLink, useNavigate } from "react-router"
 import {
-    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon,
+    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
 import PageTransition from "./PageTransition"
@@ -20,6 +20,7 @@ const links = [
     { to: "/super", label: "Overview", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
     { to: "/super/tenants", label: "Tenants", icon: <BuildingsIcon weight="fill" size={18} /> },
     { to: "/super/payouts", label: "Payouts", icon: <MoneyWavyIcon weight="fill" size={18} /> },
+    { to: "/super/wallet", label: "Wallet", icon: <WalletIcon weight="fill" size={18} /> },
     { to: "/super/routers", label: "Routers", icon: <NetworkIcon weight="fill" size={18} /> },
     { to: "/super/map", label: "Map", icon: <MapTrifoldIcon weight="fill" size={18} /> },
     { to: "/super/support", label: "Support", icon: <LifebuoyIcon weight="fill" size={18} /> },

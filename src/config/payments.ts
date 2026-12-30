@@ -1,7 +1,7 @@
 /* ============================================================================
  * Payment UI settings (ui/.env)
  *
- * Which aggregator takes the money (IntaSend / Flutterwave) and its keys
+ * Which aggregator takes the money (pawaPay; IntaSend / Flutterwave on hold) and its keys
  * are decided on the API (PAYMENT_PROVIDER, PAYOUT_PROVIDER): nothing
  * secret may live in a VITE_ variable, because Vite bakes them into the
  * public bundle. These settings only shape how the browser shows a

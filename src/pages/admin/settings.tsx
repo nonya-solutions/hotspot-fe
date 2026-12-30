@@ -348,7 +348,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         <span className="text-text/50 mt-0.5"><ChatTextIcon size={18} /></span>
                         <div>
                             <p className="text-sm font-medium">Text the Voucher Code</p>
-                            <p className="text-xs text-text/40 max-w-md">SMS the code to the buyer's phone after every purchase - on the portal, from the dashboard or by an agent.</p>
+                            <p className="text-xs text-text/40 max-w-md">SMS the code to the buyer's phone after every purchase - on the portal, from the dashboard or by an agent. Each text costs {getCurrency()} {Number(settings["sms.ratePerMessage"] ?? "35").toLocaleString()}, taken from your wallet.</p>
                         </div>
                     </div>
                     <Switch
@@ -504,7 +504,6 @@ const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) =>
         ["Voucher sale fee", `${settings["payments.voucherFeePercent"] ?? "3"}% of the price, taken from your wallet when a printed, agent or dashboard voucher is first used`],
         ["SMS rate", `${ugx(settings["sms.ratePerMessage"] ?? "35")} per message`],
         ["Mobile Money payout fee", mmFee ? `${mmFee}% of the amount` : `${bandRange(settings["disbursements.mobileMoneyFeeBands"]) || "By amount"}, by amount (MTN tariff)`],
-        ["Bank transfer payout fee", ugx(settings["disbursements.bankTransferFee"] ?? "5000")],
         ["Minimum payout", ugx(settings["disbursements.minimumAmount"] ?? "1000")],
         ["Maximum payout", ugx(settings["disbursements.maximumAmount"] ?? "10000000")],
     ]

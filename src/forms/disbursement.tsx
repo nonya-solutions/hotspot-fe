@@ -39,7 +39,7 @@ interface ModeCopy {
 }
 
 const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
-    create: { heading: "New Disbursement", description: "Send funds to a mobile money number or bank account", submitLabel: "Disburse Funds" },
+    create: { heading: "New Disbursement", description: "Send funds to a Mobile Money number", submitLabel: "Disburse Funds" },
     edit: { heading: "Edit Disbursement", description: "Modify scheduled disbursement details", submitLabel: "Save changes" },
 }
 
@@ -103,6 +103,9 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     const payoutCountry = (payoutMarket?.country || getCountry()) as Country
     const cur = getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
+    // Bank payouts are on hold while the payout provider only does Mobile
+    // Money (pawaPay); the API says when they are available.
+    const bankPayouts = payoutMarket?.bankPayouts === true
     const amountOk = Number(form.amount.replace(/\D/g, "")) > 0
     const destinationOk = isBank ? isAccountComplete(account) && Boolean(form.bankName) : isValidPhone(form.phoneAccount)
     // Fee preview, from the same platform settings the API charges with.
@@ -151,12 +154,12 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
                     <p className="text-sm text-text/60">{copy.description}</p>
                 </div>
 
-                <Dropdown
+                {(bankPayouts || isBank) && <Dropdown
                     label="Destination Type"
                     value={form.destinationType}
                     onChange={(val) => { setForm({ ...form, destinationType: val, bankName: val === "Mobile Money" ? "" : form.bankName, phoneAccount: "" }); setAccount(emptyAccount) }}
                     options={typeDropdown(payoutCountry)}
-                />
+                />}
 
                 {!isBank && (
                     <PhoneField

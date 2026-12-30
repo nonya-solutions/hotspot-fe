@@ -127,7 +127,7 @@ const SHOTS: Shot[] = [
     { file: "voucher-print.png", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
     { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
     { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
-    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN, Airtel or a bank. The fee is shown before you confirm." },
+    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN or Airtel. The fee is shown before you confirm." },
     { file: "wallet.png", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
     { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
     { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
@@ -331,7 +331,7 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
                     Turn your WiFi into a<br className="hidden sm:block" /> business that <span style={{ color: C.accent }}>runs itself</span>
                 </motion.h1>
                 <motion.p variants={fadeUp} className="mx-auto mt-6 max-w-2xl text-base sm:text-lg leading-relaxed" style={{ color: C.muted }}>
-                    Sell vouchers and Mobile Money access, watch every MikroTik live, and get paid to MTN, Airtel or your bank, all from one place.
+                    Sell vouchers and Mobile Money access, watch every MikroTik live, and get paid to MTN or Airtel, all from one place.
                 </motion.p>
 
                 <motion.form variants={fadeUp} onSubmit={submit} className="mx-auto mt-10 flex max-w-xl items-center rounded-full bg-white p-1.5 pl-6 transition-shadow duration-300 focus-within:shadow-[0_0_0_2px_#1e8c78,0_12px_36px_rgba(30,140,120,0.16)]" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 8px 30px rgba(13,12,34,0.06)` }}>
@@ -709,7 +709,6 @@ const Pricing = () => {
         ["Monthly fee", "None"],
         ["Setup fee", "None"],
         ["Mobile Money payout", mm ? `${mm}% of the amount` : bandRange(c?.["disbursements.mobileMoneyFeeBands"]) || "By amount"],
-        ["Bank payout", ugx(c?.["disbursements.bankTransferFee"] || "5000")],
         ["Minimum payout", ugx(c?.["disbursements.minimumAmount"] || "1000")],
         ["Maximum payout", ugx(c?.["disbursements.maximumAmount"] || "10000000")],
     ]
@@ -755,7 +754,7 @@ const Pricing = () => {
 const FAQS = [
     { q: "Which routers does NonyFi work with?", a: "MikroTik routers running RouterOS. You connect each one by pasting a single command; add as many routers as you run." },
     { q: "How do my customers pay?", a: "With a printed voucher code, or with MTN or Airtel Mobile Money right on the WiFi login page. Paid codes go onto your router automatically and the customer is connected." },
-    { q: "When do I get my money?", a: "Sales go into your NonyFi wallet. Withdraw to Mobile Money or a bank whenever you like; the fee is shown before you confirm." },
+    { q: "When do I get my money?", a: "Sales go into your NonyFi wallet. Withdraw to Mobile Money whenever you like; the fee is shown before you confirm." },
     { q: "Is my router safe?", a: "Routers talk to NonyFi over an encrypted VPN with a dedicated account. Remote access stays closed unless you open it." },
     { q: "What if my router loses internet?", a: "Vouchers already on the router keep working. Sales and stats pick up again once it's back online." },
     { q: "Can my staff use it?", a: "Yes. Add team members with roles, so agents can sell while you keep control of payouts and settings." },

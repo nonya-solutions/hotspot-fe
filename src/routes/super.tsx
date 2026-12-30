@@ -3,6 +3,7 @@ import SuperLayout from "../components/SuperLayout"
 import Overview from "../pages/super/overview"
 import Tenants from "../pages/super/tenants"
 import Payouts from "../pages/super/payouts"
+import Wallet from "../pages/super/wallet"
 import Routers from "../pages/super/routers"
 import RouterMap from "../pages/super/map"
 import Policy from "../pages/super/policy"
@@ -16,6 +17,7 @@ const Super = () => (
             <Route path="/" Component={Overview} />
             <Route path="/tenants" Component={Tenants} />
             <Route path="/payouts" Component={Payouts} />
+            <Route path="/wallet" Component={Wallet} />
             <Route path="/routers" Component={Routers} />
             <Route path="/map" Component={RouterMap} />
             <Route path="/support" Component={Support} />

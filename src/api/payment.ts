@@ -6,7 +6,7 @@ import { POLL_INTERVAL_MS, POLL_TIMEOUT_MS } from "../config/payments"
 /* ============================================================================
  * Payments — provider-neutral client
  *
- * The backend picks the aggregator (PAYMENT_PROVIDER, IntaSend by default)
+ * The backend picks the aggregator (PAYMENT_PROVIDER, pawaPay by default)
  * and keeps every key server-side. The browser only starts a payment and
  * polls its status; the provider's webhook settles it on the server.
  * ==========================================================================*/
@@ -37,7 +37,7 @@ export interface PaymentRecord {
     environment: "sandbox" | "live" | string
     failureReason?: string
     voucherCode?: string
-    /** Aggregator handling it: "intasend" | "flutterwave" */
+    /** Aggregator handling it: "pawapay" | "intasend" | "flutterwave" */
     provider: string
     /** Provider page the payer must open to authorise (Flutterwave UG). */
     checkoutUrl?: string
@@ -60,6 +60,8 @@ export interface PaymentMarket {
     dialCode: string      // e.g. "256"
     phoneExample: string  // local format, e.g. "0772 123 456"
     configured: boolean
+    /** Whether payouts can go to bank accounts (pawaPay: mobile money only). */
+    bankPayouts?: boolean
 }
 
 /** GET /payments/config: the collection provider's market, plus the

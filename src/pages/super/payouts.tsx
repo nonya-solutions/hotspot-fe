@@ -82,7 +82,7 @@ const Payouts = () => {
                             <DestLogo p={p} size={36} />
                             <div className="flex-1 min-w-0">
                                 <p className="font-medium truncate">{destination(p)}</p>
-                                <p className="text-xs text-text/50 truncate">{p.tenantName || `#${p.tenantId}`} · {p.reason}</p>
+                                <p className="text-xs text-text/50 truncate">{(p.platform ? "Platform wallet" : p.tenantName) || `#${p.tenantId}`} · {p.reason}</p>
                             </div>
                             <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium whitespace-nowrap bg-text/[0.04] ${statusStyle[p.status]}`}>{statusLabel[p.status] ?? p.status}</span>
                         </div>
@@ -123,7 +123,7 @@ const Payouts = () => {
                         {rows.map(p => (
                             <tr key={p.id} className="transition-colors hover:bg-text/[0.04]">
                                 <td className="px-4 py-3 whitespace-nowrap text-text/60">{new Date(p.createdAt).toLocaleString()}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">{p.tenantName || `#${p.tenantId}`}</td>
+                                <td className="px-4 py-3 whitespace-nowrap">{p.platform ? "Platform wallet" : p.tenantName || `#${p.tenantId}`}</td>
                                 <td className="px-4 py-3 whitespace-nowrap">
                                     <div className="flex items-center gap-2.5">
                                         <DestLogo p={p} />
@@ -175,8 +175,8 @@ const Payouts = () => {
                         </h3>
                         <p className="text-sm text-text/60">
                             {deciding.to === "success"
-                                ? "Marks the payout as paid. Do this once the money has actually been sent."
-                                : `Refunds ${formatUGX(deciding.payout.amount + deciding.payout.charges)} (amount + fee) to ${deciding.payout.tenantName || "the tenant"}'s wallet.`}
+                                ? "Sends the money now, so don't also pay it by hand."
+                                : `Refunds ${formatUGX(deciding.payout.amount + deciding.payout.charges)} (amount + fee) to ${deciding.payout.platform ? "the platform" : deciding.payout.tenantName || "the tenant"}'s wallet.`}
                         </p>
                     </>
                 )}

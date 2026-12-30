@@ -91,8 +91,39 @@ export interface Payout {
     amount: number
     charges: number
     reason: string
-    status: "pending" | "success" | "failed"
+    status: "pending" | "processing" | "success" | "failed"
     transactionId: string
+    /** A super admin's withdrawal of the platform's own earnings. */
+    platform: boolean
+    failureReason: string
+}
+
+/** The platform's own earnings (GET /platform/wallet). */
+export interface PlatformWallet {
+    commission: number
+    voucherFees: number
+    payoutFees: number
+    smsCharges: number
+    providerFees: number
+    uncollected: number
+    withdrawn: number
+    balance: number
+    owedToTenants: number
+    /** null when the payment provider doesn't report it. */
+    providerBalance: number | null
+    available: number
+    note: string
+    currency: string
+}
+
+/** The SMS provider's price and remaining credit (GET /platform/sms). */
+export interface SmsAccount {
+    provider: string
+    costPerSms: number
+    balance: number
+    currency: string
+    networks: Record<string, string> | null
+    notice: string
 }
 
 export interface SupportRequest {
@@ -170,6 +201,9 @@ export const platformKeys = {
     routerMap: ["platform", "routers", "map"] as const,
     payouts: (status: string) => ["platform", "payouts", status] as const,
     support: (status: string) => ["platform", "support", status] as const,
+    wallet: ["platform", "wallet"] as const,
+    withdrawals: ["platform", "wallet", "withdrawals"] as const,
+    sms: ["platform", "sms"] as const,
     contact: ["public", "contact"] as const,
 }
 
@@ -193,6 +227,11 @@ export const platformApi = {
         unwrap(Get<SupportRequest[]>(`platform/support-requests${status ? `?status=${status}` : ""}`)),
     updateSupportRequest: (id: number, body: { status?: "open" | "resolved"; note?: string }) =>
         unwrap(Patch<unknown, { status?: string; note?: string }>(`platform/support-requests/${id}`, body)),
+    wallet: () => unwrap(Get<PlatformWallet>("platform/wallet")),
+    withdrawals: () => unwrap(Get<Payout[]>("platform/disbursements?platform=true")),
+    withdraw: (body: { phoneAccount: string; amount: number }) =>
+        unwrap(Post<{ status: string }, { phoneAccount: string; amount: number }>("platform/wallet/withdraw", body, { timeoutMs: 60000, silent: true })),
+    smsAccount: () => unwrap(Get<SmsAccount>("platform/sms", { silent: true })),
     decidePayout: (id: number, status: "success" | "failed") =>
         unwrap(Patch<unknown, { status: string }>(`platform/disbursements/${id}`, { status })),
 }

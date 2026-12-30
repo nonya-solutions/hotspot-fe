@@ -106,6 +106,7 @@ const formatWhen = (v: unknown) => {
 const noteLabel = (note: string) => ({
   "collection": "Mobile Money sale",
   "voucher txn charges": "Sale fee",
+  "sms charges": "SMS",
   "txn charges": "Transaction fee",
   "disbursement": "Payout",
 } as Record<string, string>)[note] ?? (note ? note.charAt(0).toUpperCase() + note.slice(1) : "—")
