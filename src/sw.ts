@@ -43,14 +43,16 @@ self.addEventListener("push", event => {
     }
     const title = data.title || "NonyFi"
     event.waitUntil((async () => {
-        // The open app already shows it in the bell and as a toast.
+        // The open app already shows it in the bell and as a toast. A test
+        // (console, Testing page) is always shown.
         const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
-        if (windows.some(w => (w as WindowClient).focused)) return
+        if (data.kind !== "test" && windows.some(w => (w as WindowClient).focused)) return
         await self.registration.showNotification(title, {
             body: data.body || "",
             icon: "/icons/icon-192.png",
             badge: "/icons/favicon-64.png",
-            tag: data.tag || undefined,
+            // Repeating a tag replaces the old one silently; tests should alert each time.
+            tag: data.kind === "test" ? undefined : data.tag || undefined,
             data: { link: data.link || "/app" },
         })
     })())

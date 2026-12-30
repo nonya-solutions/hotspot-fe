@@ -5,7 +5,7 @@ import AccountSheet from "./AccountSheet"
 import Avatar from "./Avatar"
 import { Link, Navigate, NavLink, useNavigate } from "react-router"
 import {
-    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, GearSixIcon, FlaskIcon, UserIcon,
+    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, GearSixIcon, FlaskIcon, PaperPlaneTiltIcon, UserIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
 import PageTransition from "./PageTransition"
@@ -27,6 +27,7 @@ const links = [
     { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
     { to: "/super/sms", label: "SMS", icon: <ChatTextIcon weight="fill" size={18} /> },
     { to: "/super/settings", label: "Server settings", icon: <GearSixIcon weight="fill" size={18} /> },
+    { to: "/super/testing", label: "Testing", icon: <PaperPlaneTiltIcon weight="fill" size={18} /> },
     { to: "/super/development", label: "Development", icon: <FlaskIcon weight="fill" size={18} /> },
 ]
 

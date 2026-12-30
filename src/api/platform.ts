@@ -292,8 +292,13 @@ export const platformApi = {
     sms: () => unwrap(Get<SmsSettings>("platform/sms", { timeoutMs: 30000 })),
     saveSms: (body: { main: string; backup: string; keys: Record<string, Record<string, string>> }) =>
         unwrap(Put<unknown, typeof body>("platform/sms", body, { silent: true })),
+    /** provider "" sends it the way customers' texts go (main, then backup). */
     testSms: (body: { provider: string; phone: string }) =>
         unwrap(Post<{ message: string }, typeof body>("platform/sms/test", body, { timeoutMs: 45000, silent: true })),
+    testEmail: (body: { email: string }) =>
+        unwrap(Post<{ message: string }, typeof body>("platform/email/test", body, { timeoutMs: 45000, silent: true })),
+    testPush: () =>
+        unwrap(Post<{ message: string }, object>("platform/push/test", {}, { timeoutMs: 60000, silent: true })),
     serverSettings: () =>
         unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string } }>("platform/server-settings", { timeoutMs: 30000 })),
     saveServerSettings: (values: Record<string, string | null>) =>
