@@ -1,0 +1,148 @@
+import { useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import Dropdown from "../../components/Dropdown"
+import Modal from "../../components/Modal"
+import { SkeletonForm } from "../../components/Skeleton"
+import { platformApi, platformKeys, type ServerSetting } from "../../api/platform"
+import { notifyError, notifySuccess } from "../../utils/notify"
+
+const GROUPS: Record<string, { title: string; caption: string }> = {
+    payments: { title: "Payments", caption: "Mobile Money in and out, through pawaPay" },
+    email: { title: "Email", caption: "Who the platform's emails come from" },
+    links: { title: "Links", caption: "Public addresses" },
+    hotspot: { title: "Hotspot", caption: "What routers are set up with" },
+}
+
+/**
+ * Server settings that used to need an env file edit and a deploy. Only
+ * edited fields are sent; null puts back the server's own value. Secrets
+ * are write-only.
+ */
+const ServerSettings = () => {
+    const qc = useQueryClient()
+    const { data, isLoading, isError, error } = useQuery({ queryKey: platformKeys.serverSettings, queryFn: platformApi.serverSettings })
+    const [draft, setDraft] = useState<Record<string, string | null>>({})
+    const [confirmLive, setConfirmLive] = useState(false)
+
+    const dirty = Object.keys(draft).length > 0
+    const save = useMutation({
+        mutationFn: () => platformApi.saveServerSettings(draft),
+        onSuccess: () => {
+            notifySuccess("Settings saved")
+            setDraft({})
+            qc.invalidateQueries({ queryKey: ["platform"] })
+        },
+        onError: (e: Error) => notifyError(e.message),
+        onSettled: () => setConfirmLive(false),
+    })
+
+    const edit = (s: ServerSetting, value: string | null) =>
+        setDraft(d => {
+            const next = { ...d }
+            // Back to what is saved: nothing to send.
+            if (value === "" ? (s.type === "secret" || s.value === "") : value !== null && s.type !== "secret" && value === s.value) delete next[s.key]
+            else next[s.key] = value
+            return next
+        })
+
+    const submit = () => draft.PAWAPAY_ENV === "live" ? setConfirmLive(true) : save.mutate()
+
+    const groups = (data?.settings ?? []).reduce<Record<string, ServerSetting[]>>((acc, s) => {
+        ;(acc[s.group] ??= []).push(s)
+        return acc
+    }, {})
+
+    return (
+        <div className="flex flex-col gap-6 max-w-3xl">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h3 className="text-xl font-semibold">Server settings</h3>
+                    <p className="text-sm text-text/40">Changes apply as soon as you save, with no deploy</p>
+                </div>
+                <div className="flex gap-2">
+                    <button onClick={() => setDraft({})} disabled={!dirty || save.isPending} className="h-10 px-4 rounded-lg text-sm disabled:opacity-40 bg-text/[0.04]">
+                        Discard
+                    </button>
+                    <button onClick={submit} disabled={!dirty || save.isPending} className="h-10 px-4 rounded-lg bg-primary text-paper text-sm disabled:opacity-40">
+                        {save.isPending ? "Saving…" : "Save changes"}
+                    </button>
+                </div>
+            </div>
+
+            {isLoading && <SkeletonForm fields={6} />}
+            {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
+            {data && (
+                <p className={`rounded-lg px-4 py-3 text-sm ${data.payments.ok ? "bg-primary/10 text-primary" : "bg-orange-400/10 text-orange-400"}`}>
+                    {data.payments.message}
+                </p>
+            )}
+
+            {Object.entries(groups).map(([group, items]) => (
+                <section key={group} className="rounded-xl bg-pale">
+                    <div className="px-4 py-3">
+                        <p className="font-medium">{GROUPS[group]?.title ?? group}</p>
+                        <p className="text-xs text-text/40">{GROUPS[group]?.caption}</p>
+                    </div>
+                    <div className="divide-y divide-text/5">
+                        {items.map(s => {
+                            const edited = s.key in draft
+                            const reverting = draft[s.key] === null
+                            const value = edited ? draft[s.key] ?? "" : s.type === "secret" ? "" : s.value
+                            return (
+                                <div key={s.key} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-4">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium">
+                                            {s.label}
+                                            {edited && <span className="ml-2 text-xs text-primary">{reverting ? "will use the server's" : "edited"}</span>}
+                                        </p>
+                                        {s.description && <p className="text-xs text-text/50 max-w-md">{s.description}</p>}
+                                        {s.source === "console" && !edited && (
+                                            <button onClick={() => edit(s, null)} className="mt-1 text-xs text-text/50 hover:text-text">
+                                                Use the server's own value
+                                            </button>
+                                        )}
+                                    </div>
+                                    <div className="w-full sm:w-72 shrink-0">
+                                        {s.type === "select" ? (
+                                            <Dropdown value={value} placeholder="Not set" options={s.options ?? []} onChange={v => edit(s, v)} />
+                                        ) : (
+                                            <input
+                                                type={s.type === "secret" ? "password" : s.type === "email" ? "email" : "text"}
+                                                inputMode={s.type === "number" ? "numeric" : undefined}
+                                                autoComplete={s.type === "secret" ? "new-password" : "off"}
+                                                spellCheck={false}
+                                                aria-label={s.label}
+                                                className="bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                                                value={value}
+                                                placeholder={reverting ? "The server's value" : s.type === "secret" && s.set ? `Saved (${s.value}). Type to replace` : s.default || "Not set"}
+                                                onChange={e => edit(s, e.target.value)}
+                                            />
+                                        )}
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                </section>
+            ))}
+
+            <Modal
+                open={confirmLive}
+                onClose={save.isPending ? undefined : () => setConfirmLive(false)}
+                actions={
+                    <>
+                        <button onClick={() => setConfirmLive(false)} disabled={save.isPending} className="bg-pale px-4 h-10 rounded-lg">Cancel</button>
+                        <button onClick={() => save.mutate()} disabled={save.isPending} className="bg-primary text-paper px-4 h-10 rounded-lg disabled:opacity-40">
+                            {save.isPending ? "Switching…" : "Go live"}
+                        </button>
+                    </>
+                }
+            >
+                <p className="font-semibold">Take real money from now on?</p>
+                <p className="text-sm text-text/60">Customers will be charged for real. Test balances left in tenants' wallets could be withdrawn as real money, so clear them first.</p>
+            </Modal>
+        </div>
+    )
+}
+
+export default ServerSettings

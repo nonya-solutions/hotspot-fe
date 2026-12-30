@@ -116,14 +116,50 @@ export interface PlatformWallet {
     currency: string
 }
 
-/** The SMS provider's price and remaining credit (GET /platform/sms). */
+/** An SMS provider's price (0 when it doesn't say) and remaining credit. */
 export interface SmsAccount {
     provider: string
     costPerSms: number
     balance: number
+    /** "UGX", or "credits" (one per SMS). */
     currency: string
     networks: Record<string, string> | null
     notice: string
+}
+
+export interface SmsProvider {
+    name: string
+    label: string
+    site: string
+    role: "main" | "backup" | ""
+    /** All required keys are saved. */
+    ready: boolean
+    /** A secret's value is only a hint, such as "••••4f2a". */
+    fields: { key: string; label: string; secret: boolean; optional: boolean; set: boolean; value: string }[]
+    account: SmsAccount | null
+    problem: string
+}
+
+/** GET /platform/sms */
+export interface SmsSettings {
+    providers: SmsProvider[]
+    /** Who decides the provider: saved here, the server's env, or nobody. */
+    source: "console" | "server" | "off"
+    sending: string
+}
+
+/** One server setting (GET /platform/server-settings). */
+export interface ServerSetting {
+    key: string
+    label: string
+    group: string
+    type: "select" | "secret" | "text" | "email" | "url" | "number" | "hosts" | "ips"
+    options?: { value: string; label: string }[]
+    default: string
+    description: string
+    value: string
+    set: boolean
+    source: "console" | "server" | "default"
 }
 
 export interface SupportRequest {
@@ -204,6 +240,7 @@ export const platformKeys = {
     wallet: ["platform", "wallet"] as const,
     withdrawals: ["platform", "wallet", "withdrawals"] as const,
     sms: ["platform", "sms"] as const,
+    serverSettings: ["platform", "server-settings"] as const,
     contact: ["public", "contact"] as const,
 }
 
@@ -231,7 +268,15 @@ export const platformApi = {
     withdrawals: () => unwrap(Get<Payout[]>("platform/disbursements?platform=true")),
     withdraw: (body: { phoneAccount: string; amount: number }) =>
         unwrap(Post<{ status: string }, { phoneAccount: string; amount: number }>("platform/wallet/withdraw", body, { timeoutMs: 60000, silent: true })),
-    smsAccount: () => unwrap(Get<SmsAccount>("platform/sms", { silent: true })),
+    sms: () => unwrap(Get<SmsSettings>("platform/sms", { timeoutMs: 30000 })),
+    saveSms: (body: { main: string; backup: string; keys: Record<string, Record<string, string>> }) =>
+        unwrap(Put<unknown, typeof body>("platform/sms", body, { silent: true })),
+    testSms: (body: { provider: string; phone: string }) =>
+        unwrap(Post<{ message: string }, typeof body>("platform/sms/test", body, { timeoutMs: 45000, silent: true })),
+    serverSettings: () =>
+        unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string } }>("platform/server-settings", { timeoutMs: 30000 })),
+    saveServerSettings: (values: Record<string, string | null>) =>
+        unwrap(Put<unknown, { values: Record<string, string | null> }>("platform/server-settings", { values }, { silent: true })),
     decidePayout: (id: number, status: "success" | "failed") =>
         unwrap(Patch<unknown, { status: string }>(`platform/disbursements/${id}`, { status })),
 }

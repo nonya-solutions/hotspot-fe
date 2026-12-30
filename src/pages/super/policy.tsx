@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "react-router"
 import { SkeletonForm } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
 import { formatUGX } from "../../components/core"
@@ -14,22 +15,23 @@ const GROUPS: Record<string, { title: string; caption: string }> = {
     legal: { title: "Legal", caption: "Used on the Terms of Service and Privacy Policy pages" },
 }
 
-/** What WeSendAll charges the platform per SMS, against the rate being set. */
+/** What the main SMS provider charges the platform, against the rate being set. */
 const SmsMargin = ({ rate }: { rate: number }) => {
-    const { data, isLoading, error } = useQuery({ queryKey: platformKeys.sms, queryFn: platformApi.smsAccount, staleTime: 60_000, retry: false })
-    if (isLoading) return <p className="mt-1 text-xs text-text/40">Checking WeSendAll's price…</p>
-    if (!data) return <p className="mt-1 text-xs text-orange-400">{(error as Error | null)?.message ?? "WeSendAll's price is not available"}</p>
-    const margin = rate - data.costPerSms
-    const down = Object.entries(data.networks ?? {}).filter(([, s]) => s !== "up").map(([n]) => n.toUpperCase())
+    const { data, isLoading } = useQuery({ queryKey: platformKeys.sms, queryFn: platformApi.sms, staleTime: 60_000 })
+    if (isLoading) return <p className="mt-1 text-xs text-text/40">Checking your SMS provider's price…</p>
+    const p = data?.providers.find(x => x.name === data.sending)
+    const cost = p?.account?.costPerSms ?? 0
+    const link = <Link to="/super/sms" className="text-primary">SMS settings</Link>
+    if (data?.source === "off") return <p className="mt-1 text-xs text-orange-400">No texts are being sent. Set up a provider in {link}.</p>
+    if (!cost) return <p className="mt-1 text-xs text-text/50">{p?.label ?? "Your SMS provider"} doesn't report its price here. See {link}.</p>
+    const margin = rate - cost
+    const down = Object.entries(p?.account?.networks ?? {}).filter(([, s]) => s !== "up").map(([n]) => n.toUpperCase())
     return (
         <div className="mt-1 flex flex-col gap-0.5 text-xs">
             <p className={margin < 0 ? "text-danger" : "text-primary"}>
-                WeSendAll charges you {formatUGX(data.costPerSms)}. {margin < 0
+                {p?.label} charges you {formatUGX(cost)}. {margin < 0
                     ? `You lose ${formatUGX(-margin)} on every SMS.`
                     : margin === 0 ? "You make nothing on each SMS." : `You make ${formatUGX(margin)} on every SMS.`}
-            </p>
-            <p className="text-text/50">
-                WeSendAll credit: {formatUGX(data.balance)}{data.costPerSms > 0 && `, about ${Math.floor(data.balance / data.costPerSms).toLocaleString()} SMS`}
             </p>
             {down.length > 0 && <p className="text-orange-400">{down.join(" and ")} texts are down right now</p>}
         </div>

@@ -7,6 +7,8 @@ import Wallet from "../pages/super/wallet"
 import Routers from "../pages/super/routers"
 import RouterMap from "../pages/super/map"
 import Policy from "../pages/super/policy"
+import Sms from "../pages/super/sms"
+import ServerSettings from "../pages/super/settings"
 import Support from "../pages/super/support"
 import NotFound from "../pages/base/NotFound"
 
@@ -21,6 +23,8 @@ const Super = () => (
             <Route path="/routers" Component={Routers} />
             <Route path="/map" Component={RouterMap} />
             <Route path="/support" Component={Support} />
+            <Route path="/sms" Component={Sms} />
+            <Route path="/settings" Component={ServerSettings} />
             <Route path="/policy" Component={Policy} />
             <Route path="/*" Component={NotFound} />
         </Routes>
