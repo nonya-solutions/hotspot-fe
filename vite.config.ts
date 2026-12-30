@@ -31,7 +31,7 @@ export default defineConfig({
         launch_handler: { client_mode: ["navigate-existing", "auto"] },
         handle_links: "preferred",
         // Lets the website tell that the app is installed.
-        related_applications: [{ platform: "webapp", url: "https://hotspot.bvrdesign.africa/manifest.webmanifest" }],
+        related_applications: [{ platform: "webapp", url: "https://wifi.thenonya.com/manifest.webmanifest" }],
         prefer_related_applications: false,
         display: "standalone",
         // No orientation: the app follows the phone's own rotation setting.

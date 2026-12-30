@@ -15,7 +15,7 @@ import Skeleton from "../components/Skeleton"
 export const NEXT_KEY = "nf_next"
 
 /**
- * hotspot.bvrdesign.africa/remote - the router's own WebFig, full screen,
+ * wifi.thenonya.com/remote - the router's own WebFig, full screen,
  * for the owner and Hotspot Admins.
  *
  * The WebFig itself is framed from a separate port of the API (REMOTE_PORT):
