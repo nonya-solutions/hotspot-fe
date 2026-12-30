@@ -220,7 +220,7 @@ export default function Disbursements() {
             .then(res => { if (res.status < 400) setTopupFeePct(Number(res.data.platform?.["payments.topupFeePercent"]) || 0) })
             .catch(() => { /* the fee is also listed under Settings */ })
     }, [topupModalOpen])
-    const topupFee = Math.min(Number(topupAmountInput) || 0, Math.round((Number(topupAmountInput) || 0) * topupFeePct / 100))
+    const topupFee = Math.min(Number(topupAmountInput) || 0, Math.ceil((Number(topupAmountInput) || 0) * topupFeePct / 100 - 1e-6))
 
     const handleSubmit = async (values: DisbursementFormValues) => {
         setSubmitting(true)
