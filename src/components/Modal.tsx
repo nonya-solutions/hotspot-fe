@@ -34,6 +34,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
     const overlayTransition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const }
     const sheetTransition = { duration: 0.26, ease: [0.22, 1, 0.36, 1] as const }
 
+    // Scroll areas below use -m-1 p-1: room for field focus rings, which overflow would clip.
     const overlayStyles = "bg-scrim backdrop-blur-md backdrop-saturate-150"
 
     const content = (
@@ -71,7 +72,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 <div className="flex justify-center py-2 shrink-0 cursor-grab active:cursor-grabbing" aria-hidden>
                                     <span className="h-1.5 w-10 rounded-full bg-text/20" />
                                 </div>
-                                <div className="flex-grow overflow-y-auto min-h-0">
+                                <div className="flex-grow overflow-y-auto min-h-0 -m-1 p-1">
                                     {children}
                                 </div>
                                 {actions && (
@@ -104,7 +105,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 }
 
                                 {/* content - scrollable */}
-                                <div className="flex-grow overflow-auto min-h-0">
+                                <div className="flex-grow overflow-auto min-h-0 -m-1 p-1">
                                     {children}
                                 </div>
 
@@ -136,7 +137,7 @@ const Modal = ({ position = "center", onClose, children, className, open, action
                                 </div>
 
                                 {/* content - scrollable */}
-                                <div className="flex-grow overflow-y-auto min-h-0">
+                                <div className="flex-grow overflow-y-auto min-h-0 -m-1 p-1">
                                     {children}
                                 </div>
 
