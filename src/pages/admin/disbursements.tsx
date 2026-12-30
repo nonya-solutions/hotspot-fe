@@ -1,7 +1,5 @@
 import { useLive } from "../../live/stream"
 import {
-    DownloadSimple,
-    Users,
     PaperPlaneRight,
     Money,
     CheckCircle,
@@ -16,7 +14,6 @@ import StatCard from "../../components/StatCard"
 import { Get, Post } from "../../api/index"
 import Modal from "../../components/Modal"
 import { useAuthStore } from "../../store/auth"
-import { exportToCSV } from "../../utils/export"
 import PaymentModal from "../../components/PaymentModal"
 import MoneyField from "../../components/MoneyField"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
@@ -358,12 +355,6 @@ export default function Disbursements() {
                             </button>
                             <button type="button" onClick={() => setTopupModalOpen(true)} className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
                                 <Money /> Top up
-                            </button>
-                            <button className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
-                                <Users /> Recipients
-                            </button>
-                            <button type="button" onClick={() => exportToCSV(disbursements, "disbursements.csv")} className="flex items-center gap-2 px-3 sm:px-5 h-11 sm:h-12 rounded-lg text-sm hover:bg-pale bg-text/[0.04]">
-                                <DownloadSimple /> Export
                             </button>
                         </div>
                     </div>
