@@ -69,7 +69,9 @@ export const isLive = () => status === "open"
 const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
     router: [["router"], ["routers"], ["platform"]],
     payment: [["dashboard"]],
-    wallet: [["dashboard"], ["wallet"]],
+    // Fees taken from a business are the platform's income, so the super
+    // admin's wallet and overview refresh as well.
+    wallet: [["dashboard"], ["wallet"], ["platform", "wallet"], ["platform", "overview"]],
     transaction: [["dashboard"]],
     payout: [["dashboard"], ["platform"]],
     // Vouchers/sales/packages also reach the owner's agents (the server
