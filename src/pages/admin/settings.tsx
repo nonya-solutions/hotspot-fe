@@ -502,6 +502,7 @@ const PlatformFeesCard = ({ settings }: { settings: Record<string, string> }) =>
     const rows: [string, string][] = [
         ["Platform commission", `${settings["payments.commissionPercent"] ?? "10"}% of each Mobile Money sale`],
         ["Voucher sale fee", `${settings["payments.voucherFeePercent"] ?? "3"}% of the price, taken from your wallet when a printed, agent or dashboard voucher is first used`],
+        ["Top-up fee", Number(settings["payments.topupFeePercent"] || 0) > 0 ? `${settings["payments.topupFeePercent"]}% of each wallet top-up` : "None"],
         ["SMS rate", `${ugx(settings["sms.ratePerMessage"] ?? "35")} per message`],
         ["Mobile Money payout fee", mmFee ? `${mmFee}% of the amount` : `${bandRange(settings["disbursements.mobileMoneyFeeBands"]) || "By amount"}, by amount (MTN tariff)`],
         ["Minimum payout", ugx(settings["disbursements.minimumAmount"] ?? "1000")],

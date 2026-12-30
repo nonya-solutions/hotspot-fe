@@ -101,6 +101,7 @@ export interface Payout {
 /** The platform's own earnings (GET /platform/wallet). */
 export interface PlatformWallet {
     commission: number
+    topupFees: number
     voucherFees: number
     payoutFees: number
     smsCharges: number

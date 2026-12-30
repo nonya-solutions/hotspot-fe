@@ -63,6 +63,7 @@ const PlatformWallet = () => {
 
     const lines: [string, number][] = w ? [
         ["Commission on Mobile Money sales", w.commission],
+        ["Top-up fees", w.topupFees ?? 0],
         ["Voucher fees", w.voucherFees],
         ["Payout fees", w.payoutFees],
         ["SMS charges", w.smsCharges],

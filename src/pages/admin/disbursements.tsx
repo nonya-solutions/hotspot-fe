@@ -133,6 +133,7 @@ export default function Disbursements() {
 
     const [topupModalOpen, setTopupModalOpen] = useState(false)
     const [topupAmountInput, setTopupAmountInput] = useState("")
+    const [topupFeePct, setTopupFeePct] = useState(0)
     const [topupPaymentOpen, setTopupPaymentOpen] = useState(false)
     const [topupPaymentAmount, setTopupPaymentAmount] = useState(0)
 
@@ -213,6 +214,16 @@ export default function Disbursements() {
     useEffect(() => {
         loadStats()
     }, [])
+
+    // This business's own top-up fee, read each time the form opens so it
+    // matches what the API will charge.
+    useEffect(() => {
+        if (!topupModalOpen) return
+        Get<{ platform?: Record<string, string> }>("settings", { silent: true })
+            .then(res => { if (res.status < 400) setTopupFeePct(Number(res.data.platform?.["payments.topupFeePercent"]) || 0) })
+            .catch(() => { /* the fee is also listed under Settings */ })
+    }, [topupModalOpen])
+    const topupFee = Math.min(Number(topupAmountInput) || 0, Math.round((Number(topupAmountInput) || 0) * topupFeePct / 100))
 
     const handleSubmit = async (values: DisbursementFormValues) => {
         setSubmitting(true)
@@ -408,6 +419,13 @@ export default function Disbursements() {
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Top up wallet</h3>
                     <MoneyField label="Amount" value={topupAmountInput} onChange={setTopupAmountInput} hint={`At least ${money(getMinAmount())}`} />
+                    {topupFeePct > 0 && (
+                        <p className="text-sm text-text/60">
+                            {topupFee > 0
+                                ? `Fee ${money(topupFee)} (${topupFeePct}%). ${money(Number(topupAmountInput) - topupFee)} goes to your wallet.`
+                                : `A ${topupFeePct}% fee is taken from the amount.`}
+                        </p>
+                    )}
                 </div>
             </Modal>
 
