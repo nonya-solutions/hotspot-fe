@@ -27,6 +27,8 @@ export interface DisbursementFormModalProps {
     open: boolean
     onClose: () => void
     onSubmit: (values: DisbursementFormValues) => void
+    /** The payout request is running: shows progress and blocks a second send. */
+    submitting?: boolean
     initialValue?: (DisbursementFormValues & Base) | null
 }
 
@@ -74,7 +76,7 @@ const typeDropdown = (country?: string) => {
     ]
 }
 
-export default function DisbursementFormModal({ open, onClose, onSubmit, initialValue }: DisbursementFormModalProps) {
+export default function DisbursementFormModal({ open, onClose, onSubmit, initialValue, submitting = false }: DisbursementFormModalProps) {
     const [form, setForm] = useState<DisbursementFormValues>(emptyForm)
     const [account, setAccount] = useState<BankAccountValue>(emptyAccount)
 
@@ -121,7 +123,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     const canSubmit = !limitError && amountOk && destinationOk && (!isBank || Boolean(form.bankName))
 
     const handleSubmit = () => {
-        if (!canSubmit) return
+        if (!canSubmit || submitting) return
         // Amount: strip presentation commas. Mobile Money numbers are
         // already E.164 (PhoneField). Bank destinations are digits only.
         onSubmit({
@@ -135,15 +137,15 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     return (
         <Modal
             open={open}
-            onClose={onClose}
+            onClose={submitting ? undefined : onClose}
             position="right"
             actions={
                 <div className="flex gap-3 justify-end w-full">
-                    <button type="button" onClick={onClose} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale bg-text/[0.04]">
+                    <button type="button" onClick={onClose} disabled={submitting} className="h-11 px-5 rounded-lg text-text/70 hover:bg-pale disabled:opacity-50 bg-text/[0.04]">
                         Cancel
                     </button>
-                    <button type="button" onClick={handleSubmit} disabled={!canSubmit} className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-40">
-                        {copy.submitLabel}
+                    <button type="button" onClick={handleSubmit} disabled={!canSubmit || submitting} className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-40">
+                        {submitting ? (mode === "edit" ? "Saving…" : "Sending…") : copy.submitLabel}
                     </button>
                 </div>
             }

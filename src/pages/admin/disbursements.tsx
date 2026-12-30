@@ -119,9 +119,7 @@ export default function Disbursements() {
     const [disbursements, setDisbursements] = useState<Disbursement[]>([])
     const [totalDisbursements, setTotalDisbursements] = useState(0)
     const [loading, setLoading] = useState(true)
-    const [
-        // submitting
-        , setSubmitting] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
 
     const [search, setSearch] = useState("")
     const [debouncedSearch, setDebouncedSearch] = useState("")
@@ -379,6 +377,7 @@ export default function Disbursements() {
                 onClose={() => setModalOpen(false)}
                 onSubmit={handleSubmit}
                 initialValue={editingItem as unknown as (DisbursementFormValues & Base) | null}
+                submitting={submitting}
             />
 
             <Modal

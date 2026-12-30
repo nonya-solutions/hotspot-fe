@@ -163,7 +163,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                             disabled={suspend.isPending}
                             className={`h-10 px-4 rounded-lg text-sm whitespace-nowrap disabled:opacity-50 ${t.suspended ? "bg-primary text-paper" : "bg-danger/10 text-danger"}`}
                         >
-                            {t.suspended ? "Reinstate" : "Suspend"}
+                            {t.suspended ? (suspend.isPending ? "Reinstating…" : "Reinstate") : "Suspend"}
                         </button>
                     </section>
                 </>
@@ -175,10 +175,10 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
 
             <Modal
                 open={confirmSuspend}
-                onClose={() => setConfirmSuspend(false)}
+                onClose={suspend.isPending ? undefined : () => setConfirmSuspend(false)}
                 actions={
                     <>
-                        <button onClick={() => setConfirmSuspend(false)} className="bg-pale px-4 h-10 rounded-lg">Cancel</button>
+                        <button onClick={() => setConfirmSuspend(false)} disabled={suspend.isPending} className="disabled:opacity-50 bg-pale px-4 h-10 rounded-lg">Cancel</button>
                         <button onClick={() => suspend.mutate(true)} disabled={suspend.isPending} className="bg-danger text-paper px-4 h-10 rounded-lg disabled:opacity-60">
                             {suspend.isPending ? "Suspending…" : "Suspend"}
                         </button>

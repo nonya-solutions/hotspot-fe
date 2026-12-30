@@ -61,7 +61,7 @@ const RequestCard = ({ r }: { r: SupportRequest }) => {
                         onClick={() => update.mutate({ status: resolved ? "open" : "resolved" })}
                         className={`h-9 px-3 rounded-lg flex items-center gap-2 text-sm font-medium disabled:opacity-50 ${resolved ? "hover:bg-pale bg-text/[0.04]" : "bg-primary text-white"}`}
                     >
-                        <CheckCircleIcon size={15} weight="fill" /> {resolved ? "Reopen" : "Mark resolved"}
+                        <CheckCircleIcon size={15} weight="fill" /> {update.isPending && update.variables?.status ? "Saving…" : resolved ? "Reopen" : "Mark resolved"}
                     </button>
                 </div>
             </div>
@@ -92,7 +92,7 @@ const RequestCard = ({ r }: { r: SupportRequest }) => {
                     onClick={() => update.mutate({ note })}
                     className="h-10 px-4 rounded-lg text-sm disabled:opacity-40 hover:bg-pale bg-text/[0.04]"
                 >
-                    Save note
+                    {update.isPending && update.variables?.note !== undefined ? "Saving…" : "Save note"}
                 </button>
             </div>
         </div>

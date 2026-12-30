@@ -183,6 +183,7 @@ export default function Vouchers() {
     const [totalVouchers, setTotalVouchers] = useState(0)
     const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
+    const [bulkAction, setBulkAction] = useState<"deactivate" | "reactivate" | "delete" | null>(null)
 
     const [search, setSearch] = useState("")
     const [debouncedSearch, setDebouncedSearch] = useState("")
@@ -430,22 +431,29 @@ export default function Vouchers() {
         }
     }
 
+    const setSelectedActive = async (active: boolean) => {
+        setBulkAction(active ? "reactivate" : "deactivate")
+        await setActive(selectedVouchers.map(v => v.ID), active)
+        setSelectedVouchers([])
+        setBulkAction(null)
+    }
+
+    // Rows stay until the server confirms, so the button can show progress.
     const deleteSelected = async () => {
         const ids = selectedVouchers.map(v => v.ID)
-        const prevVouchers = vouchers
-        setVouchers(prev => prev.filter(v => v.ID === undefined || !ids.includes(v.ID)))
+        setBulkAction("delete")
         try {
             const res = await Post<null, { ids: number[] }>("vouchers/bulk-delete", { ids: ids as number[] })
-            if (res.status >= 400) {
-                setVouchers(prevVouchers)
-            } else {
+            if (res.status < 400) {
                 notifySuccess(pretty(res.msg))
+                setVouchers(prev => prev.filter(v => v.ID === undefined || !ids.includes(v.ID)))
+                setSelectedVouchers([])
                 await loadVouchers()
             }
         } catch {
-            setVouchers(prevVouchers)
+            // already shown as a toast by the API client
         } finally {
-            setSelectedVouchers([])
+            setBulkAction(null)
         }
     }
 
@@ -556,28 +564,30 @@ export default function Vouchers() {
                             {selectedVouchers.length} voucher{selectedVouchers.length > 1 ? "s" : ""} selected
                         </span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedVouchers([])} className="h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
+                            <button type="button" onClick={() => setSelectedVouchers([])} disabled={bulkAction !== null} className="disabled:opacity-50 h-11 px-5 rounded-lg text-text/70 hover:bg-text/5 bg-text/[0.04]">
                                 Cancel
                             </button>
                             <button
                                 type="button"
-                                onClick={() => { setActive(selectedVouchers.map(v => v.ID), false); setSelectedVouchers([]) }}
-                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
+                                onClick={() => setSelectedActive(false)}
+                                disabled={bulkAction !== null}
+                                className="disabled:opacity-50 flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
                             >
                                 <ProhibitIcon size={16} />
-                                Deactivate
+                                {bulkAction === "deactivate" ? "Deactivating…" : "Deactivate"}
                             </button>
                             <button
                                 type="button"
-                                onClick={() => { setActive(selectedVouchers.map(v => v.ID), true); setSelectedVouchers([]) }}
-                                className="flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
+                                onClick={() => setSelectedActive(true)}
+                                disabled={bulkAction !== null}
+                                className="disabled:opacity-50 flex items-center gap-2 h-11 px-5 rounded-lg bg-text/[0.06] hover:bg-pale"
                             >
                                 <ArrowCounterClockwiseIcon size={16} />
-                                Reactivate
+                                {bulkAction === "reactivate" ? "Reactivating…" : "Reactivate"}
                             </button>
-                            <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
+                            <button type="button" onClick={deleteSelected} disabled={bulkAction !== null} className="disabled:opacity-60 flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
                                 <TrashIcon size={16} weight="fill" />
-                                Delete selected
+                                {bulkAction === "delete" ? "Deleting…" : "Delete selected"}
                             </button>
                         </div>
                     </div>

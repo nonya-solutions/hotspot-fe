@@ -130,6 +130,7 @@ export default function Sales() {
 
     const [viewingItem, setViewingItem] = useState<Sale | null>(null)
     const [selectedItems, setSelectedItems] = useState<Sale[]>([])
+    const [deleting, setDeleting] = useState(false)
 
     useEffect(() => {
         const handle = setTimeout(() => setDebouncedSearch(search), 350)
@@ -179,23 +180,23 @@ export default function Sales() {
     useEffect(() => { loadSales() }, [page, debouncedSearch, startDate, endDate])
     useEffect(() => { loadStats() }, [startDate, endDate])
 
+    // Rows stay until the server confirms, so the button can show progress.
     const deleteSelected = async () => {
         const ids = selectedItems.map((s) => s.ID) as number[]
-        const prevSales = sales
-        setSales((prev) => prev.filter((s) => !ids.includes(s.ID as number)))
+        setDeleting(true)
         try {
             const res = await Post<null, { ids: number[] }>("sales/bulk-delete", { ids })
-            if (res.status >= 400) {
-                setSales(prevSales)
-            } else {
+            if (res.status < 400) {
                 notifySuccess(pretty(res.msg))
+                setSales((prev) => prev.filter((s) => !ids.includes(s.ID as number)))
+                setSelectedItems([])
                 await loadSales()
                 await loadStats()
             }
         } catch {
-            setSales(prevSales)
+            // already shown as a toast by the API client
         } finally {
-            setSelectedItems([])
+            setDeleting(false)
         }
     }
 
@@ -339,9 +340,9 @@ export default function Sales() {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-3 bg-pale p-4 rounded-lg">
                         <span className="text-sm font-medium">{selectedItems.length} row(s) selected</span>
                         <div className="flex gap-3">
-                            <button type="button" onClick={() => setSelectedItems([])} className="flex-1 sm:flex-none h-11 px-5 rounded-lg hover:bg-text/5 bg-text/[0.04]">Cancel</button>
-                            <button type="button" onClick={deleteSelected} className="flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
-                                <TrashIcon size={16} weight="fill" /> Delete selected
+                            <button type="button" onClick={() => setSelectedItems([])} disabled={deleting} className="disabled:opacity-50 flex-1 sm:flex-none h-11 px-5 rounded-lg hover:bg-text/5 bg-text/[0.04]">Cancel</button>
+                            <button type="button" onClick={deleteSelected} disabled={deleting} className="disabled:opacity-60 flex-1 sm:flex-none flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
+                                <TrashIcon size={16} weight="fill" /> {deleting ? "Deleting…" : "Delete selected"}
                             </button>
                         </div>
                     </div>

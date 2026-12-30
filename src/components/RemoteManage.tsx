@@ -112,7 +112,7 @@ const RemoteManage = ({ routerId, online }: { routerId: number; online: boolean 
                                 <button type="button" onClick={() => copy(relay.address)} className="h-11 w-11 rounded-lg bg-text/[0.06] flex items-center justify-center" aria-label="Copy address">
                                     {copied ? <CheckIcon size={16} className="text-primary" /> : <CopyIcon size={16} />}
                                 </button>
-                                <button type="button" onClick={closeRelay} disabled={relayBusy} className="h-11 w-11 rounded-lg bg-danger/10 text-danger flex items-center justify-center" aria-label="Close WinBox address">
+                                <button type="button" onClick={closeRelay} disabled={relayBusy} className="disabled:opacity-50 h-11 w-11 rounded-lg bg-danger/10 text-danger flex items-center justify-center" aria-label="Close WinBox address">
                                     <XIcon size={16} />
                                 </button>
                             </div>

@@ -35,6 +35,7 @@ const Users = () => {
   const [users, setUsers] = useState<User[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const [search, setSearch] = useState("")
   const [modalOpen, setModalOpen] = useState(false)
@@ -132,21 +133,21 @@ const Users = () => {
     }
   }
 
+  // Rows stay until the server confirms, so the button can show progress.
   const deleteSelected = async () => {
     const ids = selectedUsers.map(u => u.ID)
-    const prevUsers = users
-    setUsers(prev => prev.filter(u => !ids.includes(u.ID)))
+    setDeleting(true)
     try {
       const res = await Post<null, { ids: number[] }>("users/bulk-delete", { ids: ids as number[] })
-      if (res.status >= 400) {
-        setUsers(prevUsers)
-      } else {
-                    notifySuccess(pretty(res.msg))
-                }
+      if (res.status < 400) {
+        notifySuccess(pretty(res.msg))
+        setUsers(prev => prev.filter(u => !ids.includes(u.ID)))
+        setSelectedUsers([])
+      }
     } catch {
-      setUsers(prevUsers)
+      // already shown as a toast by the API client
     } finally {
-      setSelectedUsers([])
+      setDeleting(false)
     }
   }
 
@@ -199,12 +200,12 @@ const Users = () => {
               {selectedUsers.length} user{selectedUsers.length > 1 ? "s" : ""} selected
             </span>
             <div className="flex gap-3">
-              <button type="button" onClick={() => setSelectedUsers([])} className="h-11 px-5 rounded-lg text-text/70 bg-text/[0.04]">
+              <button type="button" onClick={() => setSelectedUsers([])} disabled={deleting} className="h-11 px-5 rounded-lg text-text/70 disabled:opacity-50 bg-text/[0.04]">
                 Cancel
               </button>
-              <button type="button" onClick={deleteSelected} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper">
+              <button type="button" onClick={deleteSelected} disabled={deleting} className="flex items-center gap-2 h-11 px-5 rounded-lg bg-danger text-paper disabled:opacity-60">
                 <TrashIcon size={16} weight="fill" />
-                Delete selected
+                {deleting ? "Deleting…" : "Delete selected"}
               </button>
             </div>
           </div>
