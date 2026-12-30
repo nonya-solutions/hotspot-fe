@@ -9,6 +9,7 @@ import { queryClient } from "./api/queryClient"
 import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
+import ConfirmIdentity from "./components/ConfirmIdentity"
 import PushSync from "./components/PushSync"
 import { getCountry, getCurrency, getMinAmount, setMarket } from "./utils/currency"
 import { useQuery } from "@tanstack/react-query"
@@ -73,6 +74,7 @@ const App = () => {
       <InstallModal />
       <PushSync />
       <ReceiptModal />
+      <ConfirmIdentity />
       </MotionConfig>
     </QueryClientProvider>
 

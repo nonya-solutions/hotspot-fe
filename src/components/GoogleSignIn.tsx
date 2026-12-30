@@ -17,7 +17,7 @@ import { User } from "../pages/admin/users"
  * same button falls back to the full-page redirect flow.
  */
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
+export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 const SCRIPT_SRC = "https://accounts.google.com/gsi/client"
 
 interface TokenResponse {
@@ -25,7 +25,7 @@ interface TokenResponse {
     error?: string
 }
 
-interface TokenClient {
+export interface TokenClient {
     requestAccessToken: (overrides?: { prompt?: string }) => void
 }
 
@@ -35,6 +35,8 @@ interface Gsi {
             initTokenClient: (cfg: {
                 client_id: string
                 scope: string
+                /** Preselects this account in Google's chooser. */
+                login_hint?: string
                 callback: (r: TokenResponse) => void
                 error_callback?: (e: { type: string }) => void
             }) => TokenClient
@@ -49,7 +51,7 @@ declare global {
 }
 
 let scriptPromise: Promise<Gsi> | null = null
-const loadGsi = () => {
+export const loadGsi = () => {
     if (window.google?.accounts?.oauth2) return Promise.resolve(window.google)
     if (!scriptPromise) {
         scriptPromise = new Promise<Gsi>((resolve, reject) => {
@@ -87,13 +89,13 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: keyof typeof LABELS }
     const [busy, setBusy] = useState(false)
 
     useEffect(() => {
-        if (!CLIENT_ID) return
+        if (!GOOGLE_CLIENT_ID) return
         let cancelled = false
         loadGsi()
             .then(g => {
                 if (cancelled) return
                 client.current = g.accounts.oauth2.initTokenClient({
-                    client_id: CLIENT_ID,
+                    client_id: GOOGLE_CLIENT_ID,
                     scope: "openid email profile",
                     callback: async ({ access_token }) => {
                         if (!access_token) return setBusy(false)

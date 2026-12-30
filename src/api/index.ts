@@ -4,6 +4,7 @@ import { notifyError } from "../utils/notify";
 import { track } from "../net/inflight";
 import { isOnline, reportNetworkFailure } from "../net/connectivity";
 import { API_BASE_URL } from "./base";
+import { askConfirm, ConfirmMethods } from "./confirm";
 
 export { API_BASE_URL };
 
@@ -19,6 +20,8 @@ export { API_BASE_URL };
  *  - Access tokens are short-lived: they're renewed just before they
  *    lapse, and a 401 triggers one silent refresh + retry. Concurrent
  *    callers share a single refresh.
+ *  - Sensitive actions answer 428: the user is asked to confirm it's them
+ *    (api/confirm.ts) and the request is repeated with that proof.
  *  - While offline, requests fail fast and quietly; the offline screen
  *    (components/OfflineScreen) tells the user instead of a toast storm.
  */
@@ -139,13 +142,14 @@ export const freshToken = async (): Promise<string | null> => {
   return token;
 };
 
-const headersFor = (token: string | null, json: boolean): HeadersInit => {
+const headersFor = (token: string | null, json: boolean, confirm: string | null = null): HeadersInit => {
   const routerId = useRouterStore.getState().activeRouterId;
   return {
     ...(json ? { "Content-Type": "application/json" } : {}),
     // Scopes every request to the router selected in the header switcher.
     ...(routerId ? { "X-Router-ID": String(routerId) } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(confirm ? { "X-Confirm": confirm } : {}),
   };
 };
 
@@ -182,6 +186,7 @@ async function request<T>(method: string, path: string, body: unknown, options?:
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const json = body !== undefined;
   let refreshed = false;
+  let confirm: string | null = null;
 
   try {
     if (!isOnline() && !navigator.onLine) throw new OfflineError();
@@ -190,7 +195,7 @@ async function request<T>(method: string, path: string, body: unknown, options?:
       const token = isAuthPath(path) ? useAuthStore.getState().token : await freshToken();
       let res: Response;
       try {
-        res = await attempt(url, { method, headers: headersFor(token, json), body: json ? JSON.stringify(body) : undefined }, timeoutMs, options?.signal);
+        res = await attempt(url, { method, headers: headersFor(token, json, confirm), body: json ? JSON.stringify(body) : undefined }, timeoutMs, options?.signal);
       } catch (e) {
         if (isAbort(e)) throw e;
         // Network failure or timeout: a read may be retried; a write may
@@ -208,6 +213,14 @@ async function request<T>(method: string, path: string, body: unknown, options?:
         refreshed = true;
         const next = await refreshSession();
         if (next) { n--; continue; }
+      }
+
+      // Sensitive action: nothing has run yet. Ask who is there, once.
+      if (res.status === 428 && !confirm) {
+        const methods = (await safeJson(res)).data as ConfirmMethods | undefined;
+        confirm = methods ? await askConfirm(methods) : null;
+        if (confirm) { n--; continue; }
+        return { status: 428, msg: "Cancelled. Nothing was changed." } as APIResponse<T>;
       }
 
       const retryable = read ? RETRYABLE_READ.has(res.status) : res.status === 429;

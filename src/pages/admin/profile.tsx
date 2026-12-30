@@ -8,7 +8,6 @@ import {
     LockKeyIcon,
     MonitorIcon,
     MoonIcon,
-    PhoneIcon,
     ShieldCheckIcon,
     SignOutIcon,
     SunIcon,
@@ -17,6 +16,7 @@ import {
 import Avatar from "../../components/Avatar"
 import ChangePasswordForm from "../../components/ChangePasswordForm"
 import Modal from "../../components/Modal"
+import PhoneSetting from "../../components/PhoneSetting"
 import Switch from "../../components/Switch"
 import { Post } from "../../api/index"
 import { useAuthStore } from "../../store/auth"
@@ -46,11 +46,11 @@ const Card = ({ icon, title, subtitle, children }: { icon: ReactNode; title: str
     </section>
 )
 
-const DetailRow = ({ icon, label, value, mono }: { icon: ReactNode; label: string; value?: string; mono?: boolean }) => (
+const DetailRow = ({ icon, label, value }: { icon: ReactNode; label: string; value?: string }) => (
     <div className="flex items-center gap-3 py-3">
         <span className="text-text/40 shrink-0">{icon}</span>
         <span className="text-sm text-text/50 w-28 shrink-0">{label}</span>
-        <span className={`text-sm min-w-0 flex-1 text-right sm:text-left break-words ${value ? "" : "text-text/30"} ${mono ? "font-mono" : ""}`}>
+        <span className={`text-sm min-w-0 flex-1 text-right sm:text-left break-words ${value ? "" : "text-text/30"}`}>
             {value || "Not set"}
         </span>
     </div>
@@ -120,7 +120,7 @@ const Profile = () => {
                         <div className="divide-y divide-text/[0.06] -my-3">
                             <DetailRow icon={<UserIcon size={16} />} label="Name" value={user?.name} />
                             <DetailRow icon={<EnvelopeSimpleIcon size={16} />} label="Email" value={user?.email} />
-                            <DetailRow icon={<PhoneIcon size={16} />} label="Phone" value={user?.phone} mono />
+                            <PhoneSetting />
                             <DetailRow icon={<ShieldCheckIcon size={16} />} label="Role" value={roleLabel(user?.role)} />
                         </div>
                     </Card>

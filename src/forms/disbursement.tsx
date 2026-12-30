@@ -2,7 +2,8 @@ import { useState, useEffect } from "react"
 import Modal from "../components/Modal"
 import { Base } from "../components/core"
 import Dropdown from "../components/Dropdown"
-import PhoneField, { isValidPhone } from "../components/PhoneField"
+import PhoneField, { isValidPhone, profilePhone } from "../components/PhoneField"
+import { useAuthStore } from "../store/auth"
 import type { Country } from "react-phone-number-input"
 import { usePaymentConfig } from "../api/payment"
 import MoneyField from "../components/MoneyField"
@@ -83,6 +84,13 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
     const mode: "create" | "edit" = initialValue ? "edit" : "create"
     const copy = MODE_COPY[mode]
 
+    // The payout provider's market (API config) decides which numbers
+    // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
+    const payoutMarket = usePaymentConfig().data?.payout
+    const payoutCountry = (payoutMarket?.country || getCountry()) as Country
+    // Most payouts go to the person making them.
+    const myPhone = profilePhone(useAuthStore(s => s.user?.phone), payoutCountry)
+
     useEffect(() => {
         if (open) {
             setForm(initialValue ? {
@@ -92,17 +100,15 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
                 amount: String(initialValue.amount).replace(/\B(?=(\d{3})+(?!\d))/g, ","),
                 reason: initialValue.reason,
                 payee: initialValue.payee ?? "",
-            } : emptyForm)
+            } : { ...emptyForm, phoneAccount: myPhone })
             setAccount(initialValue?.destinationType === "Bank Transfer"
                 ? { number: initialValue.phoneAccount, name: initialValue.payee ?? "" }
                 : emptyAccount)
         }
+        // myPhone is only a starting value: a late change must not reset the form.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, initialValue])
 
-    // The payout provider's market (API config) decides which numbers
-    // are accepted, e.g. Kenya while testing IntaSend in KE/KES.
-    const payoutMarket = usePaymentConfig().data?.payout
-    const payoutCountry = (payoutMarket?.country || getCountry()) as Country
     const cur = getCurrency()
     const isBank = form.destinationType === "Bank Transfer"
     // Bank payouts are on hold while the payout provider only does Mobile
@@ -159,7 +165,7 @@ export default function DisbursementFormModal({ open, onClose, onSubmit, initial
                 {(bankPayouts || isBank) && <Dropdown
                     label="Destination Type"
                     value={form.destinationType}
-                    onChange={(val) => { setForm({ ...form, destinationType: val, bankName: val === "Mobile Money" ? "" : form.bankName, phoneAccount: "" }); setAccount(emptyAccount) }}
+                    onChange={(val) => { setForm({ ...form, destinationType: val, bankName: val === "Mobile Money" ? "" : form.bankName, phoneAccount: val === "Mobile Money" ? myPhone : "" }); setAccount(emptyAccount) }}
                     options={typeDropdown(payoutCountry)}
                 />}
 

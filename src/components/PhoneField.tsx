@@ -1,4 +1,4 @@
-import PhoneInput, { isValidPhoneNumber, type Country } from "react-phone-number-input"
+import PhoneInput, { getCountryCallingCode, isValidPhoneNumber, type Country } from "react-phone-number-input"
 import "react-phone-number-input/style.css"
 // Bundled flags: the default loads them from a CDN, which shows a broken
 // image when that host is slow or blocked (e.g. behind the hotspot).
@@ -7,6 +7,7 @@ import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from "@headless
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react"
 import type { ComponentType } from "react"
 import { getCountry } from "../utils/currency"
+import { toE164 } from "../api/payment"
 
 /* The library's own country picker is a native <select>; this is the
    app's themed list instead (same Headless UI Listbox as Dropdown:
@@ -91,6 +92,15 @@ interface PhoneFieldProps {
 }
 
 export const isValidPhone = (v: string) => Boolean(v) && isValidPhoneNumber(v)
+
+/** The number saved on a profile, ready to prefill a field that takes
+ *  `country` numbers; "" when it is missing, wrong or from elsewhere. */
+export const profilePhone = (saved: string | undefined, country: Country) => {
+    if (!saved) return ""
+    const dial = getCountryCallingCode(country)
+    const phone = toE164(saved, dial)
+    return phone.startsWith(`+${dial}`) && isValidPhone(phone) ? phone : ""
+}
 
 export default function PhoneField({
     label,

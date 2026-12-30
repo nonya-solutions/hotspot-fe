@@ -5,7 +5,8 @@ import type { Country } from "react-phone-number-input"
 import { ArrowUpRightIcon, HandCoinsIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react"
 import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
-import PhoneField, { isValidPhone } from "../../components/PhoneField"
+import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
+import { useAuthStore } from "../../store/auth"
 import Skeleton from "../../components/Skeleton"
 import StatCard from "../../components/StatCard"
 import BankLogo, { networkForPhone } from "../../components/BankLogo"
@@ -34,6 +35,7 @@ const PlatformWallet = () => {
     const country = (market?.country || getCountry()) as Country
 
     const [open, setOpen] = useState(false)
+    const myPhone = useAuthStore(s => s.user?.phone)
     const [phone, setPhone] = useState("")
     const [amount, setAmount] = useState("")
 
@@ -56,7 +58,7 @@ const PlatformWallet = () => {
     const canSend = isValidPhone(phone) && value > 0 && !problem && !withdraw.isPending
 
     const start = () => {
-        setPhone("")
+        setPhone(profilePhone(myPhone, country))
         setAmount("")
         setOpen(true)
     }

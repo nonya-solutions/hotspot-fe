@@ -3,9 +3,9 @@ import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
 import AccountSheet from "./AccountSheet"
 import Avatar from "./Avatar"
-import { Navigate, NavLink, useNavigate } from "react-router"
+import { Link, Navigate, NavLink, useNavigate } from "react-router"
 import {
-    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, GearSixIcon,
+    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, GearSixIcon, FlaskIcon, UserIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
 import PageTransition from "./PageTransition"
@@ -27,6 +27,7 @@ const links = [
     { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
     { to: "/super/sms", label: "SMS", icon: <ChatTextIcon weight="fill" size={18} /> },
     { to: "/super/settings", label: "Server settings", icon: <GearSixIcon weight="fill" size={18} /> },
+    { to: "/super/development", label: "Development", icon: <FlaskIcon weight="fill" size={18} /> },
 ]
 
 const Nav = ({ onNavigate }: { onNavigate?: () => void }) => {
@@ -98,10 +99,10 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                         <div className="ml-auto flex items-center gap-2.5 sm:gap-3 min-w-0">
                             {/* The account's name and avatar, not its raw email (which read as
                                 a fixed admin address in the header). */}
-                            <span className="hidden sm:flex items-center gap-2 min-w-0" title={user?.email}>
+                            <Link to="/super/profile" className="hidden sm:flex items-center gap-2 min-w-0 hover:opacity-80" title={`Your profile (${user?.email})`}>
                                 <Avatar />
                                 <span className="text-sm font-medium truncate">{user?.name || "Account"}</span>
-                            </span>
+                            </Link>
                             {/* Phones: theme and sign-out live in the account sheet. */}
                             <span className="hidden sm:contents"><ThemeToggle /></span>
                             <NotificationBell />
@@ -111,7 +112,7 @@ const SuperLayout = ({ children }: { children: ReactNode }) => {
                             <button type="button" onClick={() => setSheet(true)} aria-label="Account" className="sm:hidden h-11 w-11 flex items-center justify-center rounded-full active:opacity-80">
                                 <Avatar />
                             </button>
-                            <AccountSheet open={sheet} onClose={() => setSheet(false)} onSignOut={() => setConfirmLogout(true)} links={[]} />
+                            <AccountSheet open={sheet} onClose={() => setSheet(false)} onSignOut={() => setConfirmLogout(true)} links={[{ to: "/super/profile", label: "Profile", icon: <UserIcon size={18} /> }]} />
                         </div>
                     </div>
                 </header>

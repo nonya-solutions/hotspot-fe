@@ -5,6 +5,7 @@ import { useRouterStore } from "./router";
 import { queryClient } from "../api/queryClient";
 import { API_BASE_URL } from "../api/base";
 import { abortAll } from "../net/inflight";
+import { cancelConfirm } from "../api/confirm";
 
 export const BASE_KEY = "jfjfvfnevnevbehbvjebcbahabbbbshjdbvhjdvbd";
 
@@ -90,6 +91,7 @@ export const useAuthStore = create<AuthStoreI>()(
  * and go to sign-in, coming back to this page afterwards.
  */
 export const dropSession = () => {
+  cancelConfirm();
   abortAll();
   useRouterStore.getState().setActiveRouterId(null);
   queryClient.clear();

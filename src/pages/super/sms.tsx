@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import type { Country } from "react-phone-number-input"
 import Dropdown from "../../components/Dropdown"
 import Modal from "../../components/Modal"
-import PhoneField, { isValidPhone } from "../../components/PhoneField"
+import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
+import { useAuthStore } from "../../store/auth"
 import { SkeletonForm } from "../../components/Skeleton"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type SmsAccount, type SmsProvider } from "../../api/platform"
@@ -26,6 +27,7 @@ const Sms = () => {
     const [roles, setRoles] = useState<{ main?: string; backup?: string }>({})
     const [keys, setKeys] = useState<Record<string, Record<string, string>>>({})
     const [testing, setTesting] = useState<SmsProvider | null>(null)
+    const myPhone = useAuthStore(s => s.user?.phone)
     const [phone, setPhone] = useState("")
 
     const providers = data?.providers ?? []
@@ -135,7 +137,7 @@ const Sms = () => {
                                     <a href={p.site} target="_blank" rel="noreferrer" className="text-xs text-primary">Open {p.label}</a>
                                 </div>
                                 <button
-                                    onClick={() => { setPhone(""); setTesting(p) }}
+                                    onClick={() => { setPhone(profilePhone(myPhone, country)); setTesting(p) }}
                                     disabled={!p.ready || !!keys[p.name]}
                                     className="h-9 px-3 rounded-lg text-sm bg-text/[0.04] disabled:opacity-40"
                                 >

@@ -117,6 +117,20 @@ export interface PlatformWallet {
     currency: string
 }
 
+/** What a test-data wipe would clear (POST /platform/development). */
+export interface DevStatus {
+    allowed: boolean
+    /** Why a wipe can't run now. */
+    reason: string
+    provider: string
+    environment: string
+    payments: number
+    transactions: number
+    payouts: number
+    balances: number
+    vouchers: number
+}
+
 /** An SMS provider's price (0 when it doesn't say) and remaining credit. */
 export interface SmsAccount {
     provider: string
@@ -272,6 +286,9 @@ export const platformApi = {
     withdrawals: () => unwrap(Get<Payout[]>("platform/disbursements?platform=true")),
     withdraw: (body: { phoneAccount: string; amount: number }) =>
         unwrap(Post<{ status: string }, { phoneAccount: string; amount: number }>("platform/wallet/withdraw", body, { timeoutMs: 60000, silent: true })),
+    openDevelopment: () => unwrap(Post<DevStatus, object>("platform/development", {}, { silent: true })),
+    wipeTestData: (body: { phrase: string; vouchers: boolean }) =>
+        unwrap(Post<DevStatus, typeof body>("platform/development/wipe", body, { timeoutMs: 60000, silent: true })),
     sms: () => unwrap(Get<SmsSettings>("platform/sms", { timeoutMs: 30000 })),
     saveSms: (body: { main: string; backup: string; keys: Record<string, Record<string, string>> }) =>
         unwrap(Put<unknown, typeof body>("platform/sms", body, { silent: true })),
