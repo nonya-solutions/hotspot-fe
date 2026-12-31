@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { formatPhoneNumber } from "react-phone-number-input"
 import type { Country } from "react-phone-number-input"
-import { ArrowUpRightIcon, HandCoinsIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react"
+import { ArrowUpRightIcon, BankIcon, HandCoinsIcon, UsersThreeIcon, WalletIcon } from "@phosphor-icons/react"
 import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
 import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
@@ -17,6 +17,8 @@ import { usePaymentConfig } from "../../api/payment"
 import { getCountry, getMinAmount } from "../../utils/currency"
 import { notifyError, notifySuccess } from "../../utils/notify"
 import { matches } from "../../utils/search"
+
+const PROVIDERS: Record<string, string> = { pawapay: "pawaPay", intasend: "IntaSend", flutterwave: "Flutterwave" }
 
 const STATUS: Record<string, { label: string; style: string }> = {
     pending: { label: "Pending", style: "text-orange-400" },
@@ -67,6 +69,9 @@ const PlatformWallet = () => {
         setOpen(true)
     }
 
+    const provider = PROVIDERS[market?.provider ?? ""] ?? "the payment provider"
+    const held = w?.providerBalance ?? null
+
     const lines: [string, number][] = w ? [
         ["Commission on Mobile Money sales", w.commission],
         ["Top-up fees", w.topupFees ?? 0],
@@ -74,6 +79,7 @@ const PlatformWallet = () => {
         ["PPPoE cash fees", w.pppoeFees],
         ["Payout fees", w.payoutFees],
         ["SMS charges", w.smsCharges],
+        ...(w.unrecorded > 0 ? [[`At ${provider}, not in the app's records`, w.unrecorded] as [string, number]] : []),
         ["Payment provider fees", -w.providerFees],
         ["Not collected yet (tenants below zero)", -w.uncollected],
         ["Withdrawn", -w.withdrawn],
@@ -102,13 +108,19 @@ const PlatformWallet = () => {
             {w && (
                 <>
                     <div className="flex flex-wrap gap-3">
+                        <StatCard
+                            icon={<BankIcon size={18} weight="fill" />}
+                            label={`Money at ${provider}`}
+                            title={held === null ? "—" : formatUGX(held)}
+                            caption={held === null ? "Couldn't be checked just now" : market?.environment === "sandbox" ? "Test money" : "Live balance"}
+                        />
                         <StatCard icon={<WalletIcon size={18} weight="fill" />} label="Available to withdraw" title={formatUGX(w.available)} caption="To Mobile Money, no fee" />
-                        <StatCard icon={<HandCoinsIcon size={18} weight="fill" />} label="Wallet balance" title={formatUGX(w.balance)} caption="Earned and not withdrawn" />
+                        <StatCard icon={<HandCoinsIcon size={18} weight="fill" />} label="Wallet balance" title={formatUGX(w.balance)} caption="Yours and not withdrawn" />
                         <StatCard
                             icon={<UsersThreeIcon size={18} weight="fill" />}
                             label="Owed to tenants"
                             title={formatUGX(w.owedToTenants)}
-                            caption={w.providerBalance === null ? "Not yours to withdraw" : `${formatUGX(w.providerBalance)} held at the payment provider`}
+                            caption="Not yours to withdraw"
                         />
                     </div>
                     {w.note && <p className="rounded-lg bg-orange-400/10 px-4 py-3 text-sm text-orange-400">{w.note}</p>}

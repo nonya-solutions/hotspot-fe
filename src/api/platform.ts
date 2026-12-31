@@ -113,6 +113,8 @@ export interface PlatformWallet {
     providerFees: number
     uncollected: number
     withdrawn: number
+    /** Money at the provider that no record explains, counted in balance. */
+    unrecorded: number
     balance: number
     owedToTenants: number
     /** null when the payment provider doesn't report it. */
