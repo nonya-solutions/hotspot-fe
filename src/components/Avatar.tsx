@@ -30,7 +30,7 @@ const Avatar = ({ src, name, variant = "sm" }: Props) => {
     const initials = initialsOf(name ?? userName)
     const size = variant === "sm" ? "h-9 w-9 text-xs" : "h-20 w-20 sm:h-24 sm:w-24 text-2xl sm:text-3xl"
 
-    if (photo && photo !== broken) return <img src={photo} alt="" onError={() => setBroken(photo)} className={`${size} shrink-0 rounded-full object-cover`} />
+    if (photo && photo !== broken) return <img src={photo} alt="" loading="lazy" onError={() => setBroken(photo)} className={`${size} shrink-0 rounded-full object-cover`} />
 
     return (
         <div className={`${size} rounded-full bg-primary/15 text-primary font-semibold flex items-center justify-center shrink-0 select-none`}>

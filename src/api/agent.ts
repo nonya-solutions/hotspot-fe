@@ -66,6 +66,7 @@ export interface AgentCollection {
     name: string
     email: string
     phone: string
+    photo?: string
     soldCount: number
     sold: number
     /** Everything sold: what the owner should collect. */

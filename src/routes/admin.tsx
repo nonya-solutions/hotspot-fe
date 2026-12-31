@@ -20,7 +20,7 @@ import { useQuery } from "@tanstack/react-query"
 import Modal from "../components/Modal"
 import { useNeedsPhone } from "../components/PhoneGate"
 import AddRouterFlow from "../components/AddRouterFlow"
-import { useAuthStore } from "../store/auth"
+import { useAuthStore, useVisiting } from "../store/auth"
 import { routerApi, unwrap } from "../api/routers"
 
 /**
@@ -47,8 +47,10 @@ const Admin = () => {
 
     // One question at a time: the phone number comes first (PhoneGate).
     const needsPhone = useNeedsPhone()
+    // A visiting super admin looks around without connecting a router.
+    const visiting = useVisiting()
     const status = gate.data
-    const locked = Boolean(status) && !status!.anyConnected && !needsPhone
+    const locked = Boolean(status) && !status!.anyConnected && !needsPhone && !visiting
     const start = status && status.routerCount > 0 ? "connect" : "create"
 
     // Super admins have no tenant workspace; send them to the console.

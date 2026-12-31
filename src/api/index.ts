@@ -1,4 +1,4 @@
-import { dropSession, useAuthStore } from "../store/auth";
+import { dropSession, endVisit, useAuthStore } from "../store/auth";
 import { useRouterStore } from "../store/router";
 import { notifyError } from "../utils/notify";
 import { track } from "../net/inflight";
@@ -102,6 +102,12 @@ let refreshing: Promise<string | null> | null = null;
  * session is over (the user is signed out) or the network failed.
  */
 export const refreshSession = (): Promise<string | null> => {
+  // A visit to someone's console isn't renewed: the cookie is the super
+  // admin's own. Leave; the page reloads, so callers just wait.
+  if (useAuthStore.getState().home) {
+    endVisit();
+    return new Promise(() => { /* the page is going away */ });
+  }
   if (!refreshing) {
     refreshing = (async () => {
       try {

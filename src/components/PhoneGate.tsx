@@ -13,7 +13,7 @@ import { notifySuccess } from "../utils/notify"
  * none at all (undefined): it is known after the next token renewal.
  */
 export const useNeedsPhone = () =>
-    useAuthStore(s => Boolean(s.token && s.user && !s.user.mustChangePassword && s.user.phone !== undefined && !isValidPhone(toE164(s.user.phone))))
+    useAuthStore(s => Boolean(s.token && s.user && !s.home && !s.user.mustChangePassword && s.user.phone !== undefined && !isValidPhone(toE164(s.user.phone))))
 
 /** Asks everyone without a phone number for one, before they go on. */
 const PhoneGate = () => {

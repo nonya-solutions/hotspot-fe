@@ -11,6 +11,7 @@ import Agent from "./agent"
 import Terms from "../pages/legal/terms"
 import Privacy from "../pages/legal/privacy"
 import PhoneGate from "../components/PhoneGate"
+import VisitBar from "../components/VisitBar"
 import Remote from "../pages/remote"
 
 
@@ -35,6 +36,7 @@ const index = () => {
                 <Route path="/*" Component={NotFound} />
             </Routes>
             <PhoneGate />
+            <VisitBar />
         </Layout>
     )
 }

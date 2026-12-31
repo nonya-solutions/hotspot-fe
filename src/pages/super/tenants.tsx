@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
+import Avatar from "../../components/Avatar"
 import Modal from "../../components/Modal"
-import { SkeletonForm, SkeletonList, SkeletonTable } from "../../components/Skeleton"
+import ConsoleTable, { Td } from "../../components/ConsoleTable"
+import OpenConsole from "../../components/OpenConsole"
+import Person from "../../components/Person"
+import { SkeletonForm, SkeletonList } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
 import { formatUGX } from "../../components/core"
 import { formatPolicyValue, platformApi, platformKeys, type Tenant } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
+import { photoUrl } from "../../utils/photo"
 
 const useDebounced = (v: string, ms = 300) => {
     const [d, setD] = useState(v)
@@ -70,13 +75,19 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
             ) : (
                 <>
                     <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                            <h3 className="text-lg font-semibold truncate">{t.name || t.email}</h3>
-                            <p className="text-sm text-text/50 truncate">{t.email}{t.phone && ` · ${t.phone}`}</p>
-                            <p className="text-xs text-text/40 mt-1">Joined {new Date(t.createdAt).toLocaleDateString()}</p>
+                        <div className="flex items-center gap-4 min-w-0">
+                            <Avatar variant="lg" name={t.name} src={photoUrl(t.photo)} />
+                            <div className="min-w-0">
+                                <h3 className="text-lg font-semibold truncate">{t.name || t.email}</h3>
+                                <p className="text-sm text-text/50 truncate">{t.email}</p>
+                                {t.phone && <p className="text-sm text-text/50">{t.phone}</p>}
+                                <p className="text-xs text-text/40 mt-1">Joined {new Date(t.createdAt).toLocaleDateString()}</p>
+                            </div>
                         </div>
                         <Pill suspended={t.suspended} />
                     </div>
+
+                    {!t.suspended && <OpenConsole userId={t.id} large />}
 
                     <div className="grid grid-cols-2 gap-2 text-sm">
                         {[
@@ -228,10 +239,7 @@ const Tenants = () => {
                 {rows.map(t => (
                     <button key={t.id} onClick={() => setOpenId(t.id)} className="text-left rounded-lg p-4 flex flex-col gap-3 active:bg-pale bg-text/[0.04]">
                         <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                                <p className="font-medium truncate">{t.name || "—"}</p>
-                                <p className="text-xs text-text/50 truncate">{t.email}</p>
-                            </div>
+                            <Person name={t.name} photo={t.photo} sub={t.email} />
                             <Pill suspended={t.suspended} />
                         </div>
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
@@ -244,46 +252,29 @@ const Tenants = () => {
                 ))}
             </div>
 
-            <div className="hidden md:block rounded-xl overflow-x-auto bg-pale">
-                <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-text/40">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">Tenant</th>
-                            <th className="px-4 py-2 font-medium">Status</th>
-                            <th className="px-4 py-2 font-medium">Routers</th>
-                            <th className="px-4 py-2 font-medium">Gross sales</th>
-                            <th className="px-4 py-2 font-medium">Commission</th>
-                            <th className="px-4 py-2 font-medium">Wallet</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {isLoading && (
-                            <tr><td colSpan={6} className="p-2"><SkeletonTable rows={5} cols={6} /></td></tr>
-                        )}
-                        {!isLoading && rows.length === 0 && (
-                            <tr><td colSpan={6} className="px-4 py-8 text-center text-text/40">No tenants found</td></tr>
-                        )}
-                        {rows.map(t => (
-                            <tr key={t.id} onClick={() => setOpenId(t.id)} className="cursor-pointer transition-colors hover:bg-text/[0.04]">
-                                <td className="px-4 py-3">
-                                    <p className="font-medium whitespace-nowrap">{t.name || "—"}</p>
-                                    <p className="text-xs text-text/50">{t.email}</p>
-                                </td>
-                                <td className="px-4 py-3"><Pill suspended={t.suspended} /></td>
-                                <td className="px-4 py-3 whitespace-nowrap">{t.onlineRouters} / {t.routers}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">{formatUGX(t.grossSales)}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">
-                                    {formatUGX(t.commission)}
-                                    <span className={`ml-1 text-xs ${t.overrides["payments.commissionPercent"] !== undefined ? "text-primary" : "text-text/40"}`}>
-                                        {t.commissionPercent}%
-                                    </span>
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap">{formatUGX(t.balance)}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <ConsoleTable
+                loading={isLoading}
+                empty={rows.length === 0 ? "No tenants found" : undefined}
+                columns={[
+                    { label: "Tenant" }, { label: "Status" }, { label: "Routers online", right: true },
+                    { label: "Gross sales", right: true }, { label: "Commission", right: true }, { label: "Wallet", right: true }, { label: "" },
+                ]}
+            >
+                {rows.map(t => (
+                    <tr key={t.id} onClick={() => setOpenId(t.id)} className="cursor-pointer transition-colors hover:bg-text/[0.04]">
+                        <Td><Person name={t.name} photo={t.photo} sub={t.email} /></Td>
+                        <Td><Pill suspended={t.suspended} /></Td>
+                        <Td right className={t.routers ? "" : "text-text/40"}>{t.routers ? `${t.onlineRouters} of ${t.routers}` : "None"}</Td>
+                        <Td right className={t.grossSales ? "" : "text-text/40"}>{formatUGX(t.grossSales)}</Td>
+                        <Td right>
+                            <p className={t.commission ? "" : "text-text/40"}>{formatUGX(t.commission)}</p>
+                            <p className={`text-xs ${t.overrides["payments.commissionPercent"] !== undefined ? "text-primary" : "text-text/40"}`}>{t.commissionPercent}%</p>
+                        </Td>
+                        <Td right className={t.balance ? "font-medium" : "text-text/40"}>{formatUGX(t.balance)}</Td>
+                        <Td right>{!t.suspended && <OpenConsole userId={t.id} />}</Td>
+                    </tr>
+                ))}
+            </ConsoleTable>
 
             <Modal open={openId !== null} onClose={() => setOpenId(null)} position="right">
                 {openId !== null && <TenantDrawer id={openId} onClose={() => setOpenId(null)} />}

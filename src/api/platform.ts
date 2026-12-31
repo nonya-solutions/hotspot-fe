@@ -51,6 +51,8 @@ export interface Tenant {
     name: string
     email: string
     phone: string
+    /** Photo keys: see utils/photo.ts. */
+    photo?: string
     suspended: boolean
     createdAt: string
     routers: number
@@ -74,6 +76,7 @@ export interface PlatformRouter {
     isActive: boolean
     tenantId: number
     tenantName: string
+    tenantPhoto?: string
     connected: boolean
     online: boolean
     lastSeen: string
@@ -85,6 +88,7 @@ export interface Payout {
     createdAt: string
     tenantId: number
     tenantName: string
+    tenantPhoto?: string
     destinationType: string
     bankName: string
     phoneAccount: string
@@ -194,6 +198,7 @@ export interface SupportRequest {
     /** Set when the email belongs to an account. */
     accountId: number | null
     accountName: string
+    accountPhoto?: string
     accountRole: string
 }
 

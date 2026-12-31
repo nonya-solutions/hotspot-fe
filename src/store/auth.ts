@@ -14,6 +14,9 @@ export interface AuthStoreI {
   /** When the access token lapses (ms since epoch); renewed just before. */
   expiresAt: number | null;
   user: User | null;
+  /** A super admin's own sign-in, kept while they visit someone's console
+   *  (token and user are that person's meanwhile). */
+  home: { token: string; expiresAt: number | null; user: User } | null;
   lock: boolean;
   setLock: (v: boolean) => void;
   setUser: (v: User) => void;
@@ -31,6 +34,7 @@ export const useAuthStore = create<AuthStoreI>()(
     (set) => ({
       token: null,
       expiresAt: null,
+      home: null,
       lock: true,
       setLock: (v: boolean) => {
         set({ lock: v });
@@ -41,7 +45,7 @@ export const useAuthStore = create<AuthStoreI>()(
         // from a previous session or account into this one.
         abortAll();
         queryClient.clear();
-        set({ token, user, expiresAt: toMs(expiresAtSec) });
+        set({ token, user, expiresAt: toMs(expiresAtSec), home: null });
       },
       setSession: (token, expiresAtSec, user) => {
         set(s => ({ token, expiresAt: toMs(expiresAtSec), user: user ? { ...s.user, ...user } as User : s.user }));
@@ -58,7 +62,8 @@ export const useAuthStore = create<AuthStoreI>()(
         }).catch(() => { /* offline: the cookie expires on its own */ });
         // Stop phone notifications for this account on this device (the
         // next person to sign in here subscribes it for themselves).
-        const token = useAuthStore.getState().token;
+        const { home, token: current } = useAuthStore.getState();
+        const token = home?.token ?? current;
         navigator.serviceWorker?.getRegistration()
           .then(r => r?.pushManager?.getSubscription())
           .then(sub => {
@@ -75,7 +80,7 @@ export const useAuthStore = create<AuthStoreI>()(
         localStorage.removeItem(BASE_KEY);
         useRouterStore.getState().setActiveRouterId(null);
         queryClient.clear();
-        set({ token: null, user: null, expiresAt: null, lock: true });
+        set({ token: null, user: null, expiresAt: null, home: null, lock: true });
       },
       setUser: (user) => set({ user }),
     }),
@@ -86,6 +91,33 @@ export const useAuthStore = create<AuthStoreI>()(
   )
 );
 
+/** Whether a super admin is in someone else's console. */
+export const useVisiting = () => useAuthStore(s => s.home !== null);
+
+// Both load the page afresh, so nothing of one account is left on the
+// other's screens.
+
+/** Go into someone's console with the pass from POST /auth/visit/:id. */
+export const startVisit = (token: string, user: User, expiresAtSec?: number) => {
+  const now = useAuthStore.getState();
+  if (!now.token || !now.user || now.home) return;
+  abortAll();
+  useRouterStore.getState().setActiveRouterId(null);
+  useAuthStore.setState({ token, user, expiresAt: toMs(expiresAtSec), home: { token: now.token, expiresAt: now.expiresAt, user: now.user } });
+  window.location.assign("/app");
+};
+
+/** Back to the super admin's own console. */
+export const endVisit = () => {
+  const { home } = useAuthStore.getState();
+  if (!home) return;
+  cancelConfirm();
+  abortAll();
+  useRouterStore.getState().setActiveRouterId(null);
+  useAuthStore.setState({ ...home, home: null });
+  window.location.assign("/super/tenants");
+};
+
 /**
  * Clear the local session without calling the server (it already said no)
  * and go to sign-in, coming back to this page afterwards.
@@ -95,7 +127,7 @@ export const dropSession = () => {
   abortAll();
   useRouterStore.getState().setActiveRouterId(null);
   queryClient.clear();
-  useAuthStore.setState({ token: null, user: null, expiresAt: null, lock: true });
+  useAuthStore.setState({ token: null, user: null, expiresAt: null, home: null, lock: true });
   const here = window.location.pathname;
   if (!here.startsWith("/auth") && here !== "/" && !here.startsWith("/payment")) {
     sessionStorage.setItem("nf_next", here + window.location.search);

@@ -3,7 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { formatPhoneNumber } from "react-phone-number-input"
 import Modal from "../../components/Modal"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
-import { SkeletonList, SkeletonTable } from "../../components/Skeleton"
+import ConsoleTable, { Td } from "../../components/ConsoleTable"
+import Person from "../../components/Person"
+import { SkeletonList } from "../../components/Skeleton"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type Payout } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
@@ -102,55 +104,43 @@ const Payouts = () => {
                 ))}
             </div>
 
-            <div className="hidden md:block rounded-xl overflow-x-auto bg-pale">
-                <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-text/40">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">Requested</th>
-                            <th className="px-4 py-2 font-medium">Tenant</th>
-                            <th className="px-4 py-2 font-medium">Destination</th>
-                            <th className="px-4 py-2 font-medium">Amount</th>
-                            <th className="px-4 py-2 font-medium">Fee</th>
-                            <th className="px-4 py-2 font-medium">Status</th>
-                            <th className="px-4 py-2 font-medium" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {isLoading && <tr><td colSpan={7} className="p-2"><SkeletonTable rows={5} cols={6} /></td></tr>}
-                        {!isLoading && rows.length === 0 && (
-                            <tr><td colSpan={7} className="px-4 py-8 text-center text-text/40">Nothing here</td></tr>
-                        )}
-                        {rows.map(p => (
-                            <tr key={p.id} className="transition-colors hover:bg-text/[0.04]">
-                                <td className="px-4 py-3 whitespace-nowrap text-text/60">{new Date(p.createdAt).toLocaleString()}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">{p.platform ? "Platform wallet" : p.tenantName || `#${p.tenantId}`}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">
-                                    <div className="flex items-center gap-2.5">
-                                        <DestLogo p={p} />
-                                        <div>
-                                            <p>{destination(p)}</p>
-                                            <p className="text-xs text-text/40">{p.destinationType} · {p.reason}</p>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap font-medium">{formatUGX(p.amount)}</td>
-                                <td className="px-4 py-3 whitespace-nowrap text-text/60">{formatUGX(p.charges)}</td>
-                                <td className="px-4 py-3">
-                                    <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium bg-text/[0.04] ${statusStyle[p.status]}`}>{statusLabel[p.status] ?? p.status}</span>
-                                </td>
-                                <td className="px-4 py-3">
-                                    {p.status === "pending" && (
-                                        <div className="flex gap-2 justify-end">
-                                            <button onClick={() => setDeciding({ payout: p, to: "failed" })} className="h-8 px-3 rounded-lg bg-danger/10 text-danger text-xs">Reject</button>
-                                            <button onClick={() => setDeciding({ payout: p, to: "success" })} className="h-8 px-3 rounded-lg bg-primary text-paper text-xs">Approve</button>
-                                        </div>
-                                    )}
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <ConsoleTable
+                loading={isLoading}
+                empty={rows.length === 0 ? "Nothing here" : undefined}
+                columns={[
+                    { label: "Tenant" }, { label: "Requested" }, { label: "Destination" }, { label: "Amount", right: true },
+                    { label: "Fee", right: true }, { label: "Status" }, { label: "" },
+                ]}
+            >
+                {rows.map(p => (
+                    <tr key={p.id} className="transition-colors hover:bg-text/[0.04]">
+                        <Td>{p.platform ? "Platform wallet" : <Person name={p.tenantName || `#${p.tenantId}`} photo={p.tenantPhoto} />}</Td>
+                        <Td className="text-text/60">{new Date(p.createdAt).toLocaleString()}</Td>
+                        <Td>
+                            <div className="flex items-center gap-2.5">
+                                <DestLogo p={p} />
+                                <div>
+                                    <p>{destination(p)}</p>
+                                    <p className="text-xs text-text/40">{p.destinationType} · {p.reason}</p>
+                                </div>
+                            </div>
+                        </Td>
+                        <Td right className="font-medium">{formatUGX(p.amount)}</Td>
+                        <Td right className="text-text/60">{formatUGX(p.charges)}</Td>
+                        <Td>
+                            <span className={`rounded-lg px-2.5 py-0.5 text-xs font-medium bg-text/[0.04] ${statusStyle[p.status]}`}>{statusLabel[p.status] ?? p.status}</span>
+                        </Td>
+                        <Td>
+                            {p.status === "pending" && (
+                                <div className="flex gap-2 justify-end">
+                                    <button onClick={() => setDeciding({ payout: p, to: "failed" })} className="h-8 px-3 rounded-lg bg-danger/10 text-danger text-xs">Reject</button>
+                                    <button onClick={() => setDeciding({ payout: p, to: "success" })} className="h-8 px-3 rounded-lg bg-primary text-paper text-xs">Approve</button>
+                                </div>
+                            )}
+                        </Td>
+                    </tr>
+                ))}
+            </ConsoleTable>
 
             <Modal
                 open={deciding !== null}

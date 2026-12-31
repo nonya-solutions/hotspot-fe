@@ -7,6 +7,7 @@ import { Get, Post, Put, DeleteReq } from "../../api/index"
 import { notifySuccess, pretty, notifyInvite } from "../../utils/notify"
 import CredentialsModal, { Credentials } from "../../components/CredentialsModal"
 import Modal from "../../components/Modal"
+import Person from "../../components/Person"
 import Switch from "../../components/Switch"
 
 export interface User extends Base {
@@ -155,13 +156,11 @@ const Users = () => {
 
   const overrides: Partial<Record<keyof User, ColumnOverride<User>>> = {
     email: { hidden: true },
+    photo: { hidden: true },
     name: {
       label: "Name",
       render: (_v, row) => (
-        <div>
-          <div className="">{row.name}</div>
-          <div className="text-xs text-text/40">{row.email}</div>
-        </div>
+        <Person name={row.name} photo={row.photo} sub={row.email} />
       ),
     },
     phone: { label: "Phone" },

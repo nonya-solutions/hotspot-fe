@@ -3,6 +3,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TicketIcon } from "@phosphor-icons/react"
 import { AgentCollection, CollectionRecord, SoldVoucher, collectionKeys, collectionsApi, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
+import Avatar from "../../components/Avatar"
+import Person from "../../components/Person"
 import DatePicker from "../../components/DatePicker"
 import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
@@ -10,6 +12,7 @@ import StatCard from "../../components/StatCard"
 import { SkeletonList } from "../../components/Skeleton"
 import { getCurrency } from "../../utils/currency"
 import { notifySuccess } from "../../utils/notify"
+import { photoUrl } from "../../utils/photo"
 
 const dayLabel = (s: string) => {
     const [y, m, d] = s.split("-").map(Number)
@@ -207,9 +210,12 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-lg">
-            <div>
-                <h3 className="text-lg font-semibold">{agent.name || agent.email}</h3>
-                <p className="text-sm text-text/50">{periodLabel(from, to)}</p>
+            <div className="flex items-center gap-3">
+                <Avatar name={agent.name || agent.email} src={photoUrl(agent.photo)} />
+                <div className="min-w-0">
+                    <h3 className="text-lg font-semibold">{agent.name || agent.email}</h3>
+                    <p className="text-sm text-text/50">{periodLabel(from, to)}</p>
+                </div>
             </div>
             <div className="bg-pale rounded-xl px-4 divide-y divide-text/5">
                 {[
@@ -306,8 +312,7 @@ const Collections = () => {
                             <button type="button" onClick={() => { setCollectNow(false); setOpen(a) }}
                                 className="text-left grid grid-cols-2 gap-x-4 gap-y-1 items-center lg:contents">
                                 <div className="min-w-0 col-span-2 lg:col-span-1">
-                                    <p className="truncate">{a.name || a.email}</p>
-                                    <p className="text-xs text-text/45 truncate">{a.soldCount} vouchers{a.phone ? ` · ${a.phone}` : ""}</p>
+                                    <Person name={a.name || a.email} photo={a.photo} sub={`${a.soldCount} vouchers${a.phone ? ` · ${a.phone}` : ""}`} />
                                 </div>
                                 <p className="text-sm lg:text-right"><span className="lg:hidden text-text/45">Sold </span>{money(a.sold, cur)}</p>
                                 <p className="text-sm text-right"><span className="lg:hidden text-text/45">Collected </span>{a.collected ? money(a.collected, cur) : "—"}</p>

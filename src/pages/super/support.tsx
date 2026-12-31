@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckCircleIcon, EnvelopeSimpleIcon, LifebuoyIcon, PhoneIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { formatPhoneNumber } from "react-phone-number-input"
+import OpenConsole from "../../components/OpenConsole"
+import Person from "../../components/Person"
 import { SkeletonList } from "../../components/Skeleton"
 import { platformApi, platformKeys, type SupportRequest } from "../../api/platform"
 import { notifySuccess, pretty } from "../../utils/notify"
@@ -43,10 +45,10 @@ const RequestCard = ({ r }: { r: SupportRequest }) => {
                         </span>
                         <span className="text-xs text-text/40">{new Date(r.createdAt).toLocaleString()}</span>
                     </div>
-                    <p className="mt-2 font-medium break-all">{r.email}</p>
-                    {r.name && <p className="text-sm text-text/60">{r.name}</p>}
+                    <div className="mt-3"><Person name={r.name || r.accountName || r.email} photo={r.accountPhoto} sub={r.name || r.accountName ? r.email : undefined} /></div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {r.accountId && r.accountRole !== "super-admin" && <OpenConsole userId={r.accountId} />}
                     <a href={replyLink(r)} className="h-9 px-3 rounded-lg flex items-center gap-2 text-sm hover:bg-pale bg-text/[0.04]">
                         <EnvelopeSimpleIcon size={15} /> Reply
                     </a>

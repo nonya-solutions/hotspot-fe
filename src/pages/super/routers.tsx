@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
-import { SkeletonList, SkeletonTable } from "../../components/Skeleton"
+import ConsoleTable, { Td } from "../../components/ConsoleTable"
+import Person from "../../components/Person"
+import { SkeletonList } from "../../components/Skeleton"
 import { platformApi, platformKeys, type PlatformRouter } from "../../api/platform"
 
 const State = ({ r }: { r: PlatformRouter }) => {
@@ -58,40 +60,27 @@ const Routers = () => {
                 ))}
             </div>
 
-            <div className="hidden md:block rounded-xl overflow-x-auto bg-pale">
-                <table className="w-full text-sm">
-                    <thead className="text-left text-xs text-text/40">
-                        <tr>
-                            <th className="px-4 py-2 font-medium">Router</th>
-                            <th className="px-4 py-2 font-medium">Tenant</th>
-                            <th className="px-4 py-2 font-medium">Status</th>
-                            <th className="px-4 py-2 font-medium">Last seen</th>
-                            <th className="px-4 py-2 font-medium">Added</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {isLoading && <tr><td colSpan={5} className="p-2"><SkeletonTable rows={5} cols={5} /></td></tr>}
-                        {!isLoading && rows.length === 0 && (
-                            <tr><td colSpan={5} className="px-4 py-8 text-center text-text/40">No routers</td></tr>
-                        )}
-                        {rows.map(r => (
-                            <tr key={r.id} className="transition-colors hover:bg-text/[0.04]">
-                                <td className="px-4 py-3">
-                                    <p className="font-medium whitespace-nowrap">
-                                        {r.name}
-                                        {!r.isActive && <span className="ml-2 text-xs text-text/40">(inactive)</span>}
-                                    </p>
-                                    <p className="text-xs text-text/40">{r.location}</p>
-                                </td>
-                                <td className="px-4 py-3 whitespace-nowrap">{r.tenantName || `#${r.tenantId}`}</td>
-                                <td className="px-4 py-3"><State r={r} /></td>
-                                <td className="px-4 py-3 whitespace-nowrap text-text/60">{r.lastSeen ? new Date(r.lastSeen).toLocaleString() : "Never"}</td>
-                                <td className="px-4 py-3 whitespace-nowrap text-text/60">{new Date(r.createdAt).toLocaleDateString()}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            <ConsoleTable
+                loading={isLoading}
+                empty={rows.length === 0 ? "No routers" : undefined}
+                columns={[{ label: "Router" }, { label: "Tenant" }, { label: "Status" }, { label: "Last seen" }, { label: "Added" }]}
+            >
+                {rows.map(r => (
+                    <tr key={r.id} className="transition-colors hover:bg-text/[0.04]">
+                        <Td>
+                            <p className="font-medium">
+                                {r.name}
+                                {!r.isActive && <span className="ml-2 text-xs text-text/40">(inactive)</span>}
+                            </p>
+                            <p className="text-xs text-text/40">{r.location}</p>
+                        </Td>
+                        <Td><Person name={r.tenantName || `#${r.tenantId}`} photo={r.tenantPhoto} /></Td>
+                        <Td><State r={r} /></Td>
+                        <Td className="text-text/60">{r.lastSeen ? new Date(r.lastSeen).toLocaleString() : "Never"}</Td>
+                        <Td className="text-text/60">{new Date(r.createdAt).toLocaleDateString()}</Td>
+                    </tr>
+                ))}
+            </ConsoleTable>
         </div>
     )
 }

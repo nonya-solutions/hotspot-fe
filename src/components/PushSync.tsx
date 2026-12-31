@@ -20,7 +20,8 @@ const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000
  */
 const PushSync = () => {
     const userId = useAuthStore(s => s.user?.email ?? null)
-    const signedIn = useAuthStore(s => Boolean(s.token))
+    // Not while visiting: this device is the super admin's, not theirs.
+    const signedIn = useAuthStore(s => Boolean(s.token) && !s.home)
     const { pathname } = useLocation()
     const perms = usePermissions()
     const installAvailable = useInstallAvailable()
