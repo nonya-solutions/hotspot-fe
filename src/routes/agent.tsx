@@ -1,15 +1,19 @@
-import { Navigate, Route, Routes } from "react-router"
+import { Navigate, Route, Routes, useLocation } from "react-router"
 import AgentLayout from "../components/AgentLayout"
 import { useAuthStore } from "../store/auth"
-import { AGENT_ROLE } from "../api/agent"
+import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import AgentSales from "../pages/agent/sales"
 import AgentVouchers from "../pages/agent/vouchers"
 import AgentAccount from "../pages/agent/account"
 
 const Agent = () => {
     const { token, user } = useAuthStore()
+    const { pathname } = useLocation()
     if (!token) return <Navigate to="/auth/login" replace />
     if (user?.mustChangePassword) return <Navigate to="/auth/password" replace />
+    // Hotspot Managers have the same pages inside their own dashboard; links
+    // here (notifications, "Vouchers with you") lead there.
+    if (user?.role === MANAGER_ROLE) return <Navigate to={pathname.startsWith("/agent/vouchers") ? "/admin/my-vouchers" : "/admin/my-sales"} replace />
     if (user && user.role !== AGENT_ROLE) return <Navigate to="/app" replace />
 
     return (

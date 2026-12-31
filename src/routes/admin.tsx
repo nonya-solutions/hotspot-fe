@@ -17,6 +17,8 @@ import PPPoE from "../pages/admin/pppoe"
 import settings from "../pages/admin/settings"
 import Roles from "../pages/admin/roles"
 import profile from "../pages/admin/profile"
+import AgentSales from "../pages/agent/sales"
+import AgentVouchers from "../pages/agent/vouchers"
 import { useQuery } from "@tanstack/react-query"
 import Modal from "../components/Modal"
 import { useNeedsPhone } from "../components/PhoneGate"
@@ -58,11 +60,14 @@ const Admin = () => {
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
     // Agents sell from their own portal; the owner's dashboard isn't theirs.
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
-    // Hotspot Managers view collections and vouchers (and their own profile).
+    // Hotspot Managers view collections and vouchers (and their own profile),
+    // and sell like an agent: their own sales and vouchers.
     if (user?.role === MANAGER_ROLE) return (
         <Routes>
             <Route path="/collections" Component={collections} />
             <Route path="/vouchers" element={<Vouchers readOnly />} />
+            <Route path="/my-sales" Component={AgentSales} />
+            <Route path="/my-vouchers" Component={AgentVouchers} />
             <Route path="/profile" Component={profile} />
             <Route path="*" element={<Navigate to="/admin/collections" replace />} />
         </Routes>

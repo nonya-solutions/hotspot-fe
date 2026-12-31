@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CoinsIcon, HandCoinsIcon, HourglassIcon, TicketIcon } from "@phosphor-icons/react"
-import { AgentCollection, CollectionRecord, SoldVoucher, collectionKeys, collectionsApi, money } from "../../api/agent"
+import { AgentCollection, CollectionRecord, MANAGER_ROLE, SoldVoucher, collectionKeys, collectionsApi, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
+import { useAuthStore } from "../../store/auth"
 import Avatar from "../../components/Avatar"
 import Person from "../../components/Person"
 import DatePicker from "../../components/DatePicker"
@@ -15,6 +16,12 @@ import { getCurrency } from "../../utils/currency"
 import { notifySuccess } from "../../utils/notify"
 import { matches } from "../../utils/search"
 import { photoUrl } from "../../utils/photo"
+
+/** A manager sells too, but someone else records the cash they hand over. */
+const useIsOwnRow = () => {
+    const user = useAuthStore(s => s.user)
+    return (a: AgentCollection) => user?.role === MANAGER_ROLE && user.ID === a.agentId
+}
 
 const dayLabel = (s: string) => {
     const [y, m, d] = s.split("-").map(Number)
@@ -216,6 +223,7 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
     const range = { from, to }
     const records = useQuery({ queryKey: collectionKeys.records(agent.agentId, range), queryFn: () => collectionsApi.records(agent.agentId, range) })
     const [recording, setRecording] = useState(Boolean(startRecording))
+    const mine = useIsOwnRow()(agent)
 
     return (
         <div className="flex flex-col gap-4 w-full max-w-lg">
@@ -239,7 +247,9 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
                 ))}
             </div>
 
-            {recording ? (
+            {mine ? (
+                <p className="text-sm text-text/50">These are your own sales. The owner or another manager records the cash you hand over.</p>
+            ) : recording ? (
                 <RecordForm agent={agent} from={from} to={to} cur={cur} onDone={() => setRecording(false)} onCancel={() => setRecording(false)} />
             ) : (
                 <button type="button" onClick={() => setRecording(true)}
@@ -268,6 +278,7 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
  */
 const Collections = () => {
     const qc = useQueryClient()
+    const isOwnRow = useIsOwnRow()
     const [from, setFrom] = useState(daysAgo(0))
     const [to, setTo] = useState(daysAgo(0))
     const [open, setOpen] = useState<AgentCollection | null>(null)
@@ -337,10 +348,10 @@ const Collections = () => {
                             </button>
                             <div className="flex lg:justify-end">
                                 {/* Always available: cash can be owed from an earlier period too. */}
-                                <button type="button" onClick={() => { setCollectNow(true); setOpen(a) }}
+                                {!isOwnRow(a) && <button type="button" onClick={() => { setCollectNow(true); setOpen(a) }}
                                     className="flex w-full lg:w-auto items-center justify-center gap-1.5 h-10 px-4 rounded-lg bg-primary/10 text-primary text-sm font-medium transition hover:bg-primary/15">
                                     <HandCoinsIcon size={16} weight="fill" /> Collect
-                                </button>
+                                </button>}
                             </div>
                         </div>
                     ))}

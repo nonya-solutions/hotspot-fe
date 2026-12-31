@@ -47,7 +47,7 @@ interface ModeCopy {
 }
 
 const MODE_COPY: Record<"create" | "edit", ModeCopy> = {
-    create: { heading: "Add a team member", description: "They get their own sign-in. Agents sell vouchers from the agent portal.", submitLabel: "Add member" },
+    create: { heading: "Add a team member", description: "They get their own sign-in. Agents sell vouchers. Hotspot Managers sell too, and collect the agents' cash.", submitLabel: "Add member" },
     edit: { heading: "Edit user", description: "Update this user's details", submitLabel: "Save changes" },
 }
 

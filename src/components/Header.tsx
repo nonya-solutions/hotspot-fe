@@ -19,7 +19,7 @@ const Header = ({ onMenuClick }: HeaderProps) => {
     const [open, setOpen] = useState(false)
     const [sheet, setSheet] = useState(false)
     const { logout, user } = useAuthStore()
-    // Hotspot Managers have no routers or settings, only collections and vouchers.
+    // Hotspot Managers have no routers or settings, only collections, vouchers and their own sales.
     const manager = user?.role === MANAGER_ROLE
     const navigate = useNavigate()
 
