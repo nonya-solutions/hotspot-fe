@@ -179,7 +179,8 @@ const DetailRow = ({ label, value, mono = false }: { label: string; value: React
     </div>
 )
 
-export default function Vouchers() {
+/** readOnly (Hotspot Managers): look only, nothing to generate, print or change. */
+export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
     const [vouchers, setVouchers] = useState<Voucher[]>([])
     const [totalVouchers, setTotalVouchers] = useState(0)
     const [loading, setLoading] = useState(true)
@@ -510,9 +511,9 @@ export default function Vouchers() {
         <div className="flex flex-col gap-6 w-full pb-10">
 
             <div className="flex flex-wrap gap-3">
-                <StatCard loading={loading} icon={<Ticket size={18} weight="fill" />} to="/admin/sales" label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
-                <StatCard loading={loading} icon={<CheckCircle size={18} weight="fill" />} to="/admin/router" label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
-                <StatCard loading={loading} icon={<XCircle size={18} weight="fill" />} to="/admin/support" label="Expired" title={String(stats.expired)} caption="Past expiry date" />
+                <StatCard loading={loading} icon={<Ticket size={18} weight="fill" />} to={readOnly ? undefined : "/admin/sales"} label="Total Vouchers" title={String(stats.total)} caption="All time generated" />
+                <StatCard loading={loading} icon={<CheckCircle size={18} weight="fill" />} to={readOnly ? undefined : "/admin/router"} label="Unused" title={String(stats.unused)} caption={`${stats.onRouter} loaded on the router${stats.pendingSync ? ` · ${stats.pendingSync} syncing` : ""}`} />
+                <StatCard loading={loading} icon={<XCircle size={18} weight="fill" />} to={readOnly ? undefined : "/admin/support"} label="Expired" title={String(stats.expired)} caption="Past expiry date" />
             </div>
 
             <div className="flex flex-col lg:flex-row gap-4  text-text">
@@ -606,6 +607,7 @@ export default function Vouchers() {
 
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                             <DatePicker start={startDate} setStart={setStartDate} end={endDate} setEnd={setEndDate} />
+                            {!readOnly && <>
                             <button type="button" onClick={() => setModalOpen(true)} className="flex items-center gap-2 px-5 h-12 bg-primary text-paper rounded-lg  ">
                                 <PlusIcon /> Generate
                             </button>
@@ -616,6 +618,7 @@ export default function Vouchers() {
                             >
                                 <DownloadSimple /> Download by Note
                             </button>
+                            </>}
                         </div>
                     </div>
                 )}
@@ -634,25 +637,26 @@ export default function Vouchers() {
                 data={vouchers}
                 overrides={overrides}
                 onSelectionChange={setSelectedVouchers}
+                selectable={!readOnly}
                 ribbon={voucherRibbon}
                 columns={["username", "package", "status", "firstLogin", "expiresOn"]}
                 renderRowActions={voucher => (
                     <RowActionsMenu
                         onDetails={() => setDetailsVoucher(voucher)}
-                        onDelete={() => deleteVoucher(voucher)}
-                        actions={[voucher.disabled
+                        onDelete={readOnly ? undefined : () => deleteVoucher(voucher)}
+                        actions={readOnly ? [] : [voucher.disabled
                             ? { label: "Reactivate", icon: <ArrowCounterClockwiseIcon size={16} />, onClick: () => setActive([voucher.ID], true) }
                             : { label: "Deactivate", icon: <ProhibitIcon size={16} />, onClick: () => setActive([voucher.ID], false) }]}
                     />
                 )}
             />
 
-            <VoucherFormModal
+            {!readOnly && <VoucherFormModal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
                 onSubmit={handleSubmit}
                 submitting={submitting}
-            />
+            />}
 
             <Modal
                 open={!!detailsVoucher}

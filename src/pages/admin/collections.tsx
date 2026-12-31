@@ -8,10 +8,12 @@ import Person from "../../components/Person"
 import DatePicker from "../../components/DatePicker"
 import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
+import SearchField from "../../components/SearchField"
 import StatCard from "../../components/StatCard"
 import { SkeletonList } from "../../components/Skeleton"
 import { getCurrency } from "../../utils/currency"
 import { notifySuccess } from "../../utils/notify"
+import { matches } from "../../utils/search"
 import { photoUrl } from "../../utils/photo"
 
 const dayLabel = (s: string) => {
@@ -170,10 +172,16 @@ const SaleRow = ({ v, cur }: { v: SoldVoucher; cur: string }) => {
 /** Every transaction behind what the agent owes, 50 a page. */
 const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: string; to: string; cur: string }) => {
     const [page, setPage] = useState(1)
+    const [search, setSearch] = useState("")
+    const [q, setQ] = useState("")
+    useEffect(() => {
+        const t = setTimeout(() => { setQ(search.trim()); setPage(1) }, 300)
+        return () => clearTimeout(t)
+    }, [search])
     const range = { from, to }
     const sales = useQuery({
-        queryKey: collectionKeys.sales(agent.agentId, range, page),
-        queryFn: () => collectionsApi.sales(agent.agentId, range, page),
+        queryKey: collectionKeys.sales(agent.agentId, range, page, q),
+        queryFn: () => collectionsApi.sales(agent.agentId, range, page, q),
         placeholderData: keepPreviousData,
     })
     const d = sales.data
@@ -184,9 +192,10 @@ const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: st
                 <p className="text-sm font-medium">Sales in this period</p>
                 {d && <p className="text-xs text-text/50">{d.count} {d.count === 1 ? "sale" : "sales"} · {money(d.amount, d.currency || cur)}</p>}
             </div>
+            <SearchField value={search} onChange={setSearch} placeholder="Search code, phone or name" className="w-full" />
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[45vh] overflow-y-auto">
                 {sales.isLoading && <SkeletonList rows={3} className="p-5" />}
-                {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">No sales in this period.</p>}
+                {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">{q ? "No sales match that search." : "No sales in this period."}</p>}
                 {d?.items.map(v => <SaleRow key={v.id} v={v} cur={cur} />)}
             </div>
             {pages > 1 && (
@@ -273,8 +282,10 @@ const Collections = () => {
     const cur = data?.currency || getCurrency()
     const loading = list.isLoading
     const rangeLabel = from === to ? dayLabel(from) : `${dayLabel(from)} – ${dayLabel(to)}`
+    const [search, setSearch] = useState("")
     // Agents who still owe the most first.
     const agents = [...(data?.agents ?? [])].sort((a, b) => b.outstanding - a.outstanding || b.expected - a.expected || b.sold - a.sold)
+    const shown = agents.filter(a => matches(search, a.name, a.email, a.phone))
     // Keep the open agent's numbers current when the list refreshes.
     const openAgent = open ? agents.find(a => a.agentId === open.agentId) ?? open : null
 
@@ -294,6 +305,8 @@ const Collections = () => {
                 <StatCard loading={loading} icon={<HourglassIcon size={18} weight="fill" />} label="Still owed" title={money(data?.outstanding ?? 0, cur)} caption="Sold minus collected" />
             </div>
 
+            <SearchField value={search} onChange={setSearch} placeholder="Search agent, email or phone" />
+
             <div className="bg-pale rounded-xl overflow-hidden">
                 <div className="hidden lg:grid grid-cols-[1fr_9rem_9rem_9rem_8rem] gap-4 px-4 py-3 text-xs text-text/45 border-b border-text/5">
                     <span>Agent</span>
@@ -306,8 +319,9 @@ const Collections = () => {
                 {!loading && agents.length === 0 && (
                     <p className="p-5 text-sm text-text/50">No agents yet. Add team members under Users, then give them vouchers to sell.</p>
                 )}
+                {agents.length > 0 && shown.length === 0 && <p className="p-5 text-sm text-text/50">No agents match that search.</p>}
                 <div className="divide-y divide-text/5">
-                    {agents.map(a => (
+                    {shown.map(a => (
                         <div key={a.agentId} className="flex flex-col gap-2 px-4 py-3 hover:bg-text/[0.03] lg:grid lg:grid-cols-[1fr_9rem_9rem_9rem_8rem] lg:items-center lg:gap-4">
                             <button type="button" onClick={() => { setCollectNow(false); setOpen(a) }}
                                 className="text-left grid grid-cols-2 gap-x-4 gap-y-1 items-center lg:contents">

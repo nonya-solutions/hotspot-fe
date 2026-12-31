@@ -92,7 +92,7 @@ const AgentSales = () => {
                 <StatCard loading={loading} icon={<HandCoinsIcon size={18} weight="fill" />} label="To hand over" title={money(data?.rangeNet ?? 0, cur)} caption="Everything you sold" />
                 <StatCard loading={loading} icon={<CalendarCheckIcon size={18} weight="fill" />} label="Today" title={money(data?.todayAmount ?? 0, cur)} caption={`${data?.todayCount ?? 0} vouchers`} />
                 <StatCard loading={loading} icon={<ReceiptIcon size={18} weight="fill" />} label="All time" title={money(data?.allAmount ?? 0, cur)} caption={`${data?.allCount ?? 0} vouchers`} />
-                <StatCard loading={loading} icon={<TicketIcon size={18} weight="fill" />} label="Vouchers with you" title={String(data?.onHand ?? 0)} caption="Not used yet" />
+                <StatCard loading={loading} icon={<TicketIcon size={18} weight="fill" />} to="/agent/vouchers" label="Vouchers with you" title={String(data?.onHand ?? 0)} caption="Not used yet" />
             </div>
 
             <div className="rounded-xl p-4 bg-pale">

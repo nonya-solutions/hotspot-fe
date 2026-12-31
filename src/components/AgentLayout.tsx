@@ -1,6 +1,6 @@
 import { ReactNode, useState } from "react"
 import { useNavigate } from "react-router"
-import { ChartLineUpIcon, ListIcon, PowerIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react"
+import { ChartLineUpIcon, ListIcon, PowerIcon, ReceiptIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import Logo from "./Logo"
 import SideNav, { type NavGroup } from "./SideNav"
@@ -16,6 +16,7 @@ import { agentApi, agentKeys } from "../api/agent"
 const groups: NavGroup[] = [{
     items: [
         { to: "/agent", label: "My sales", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
+        { to: "/agent/vouchers", label: "My vouchers", icon: <ReceiptIcon weight="fill" size={18} /> },
         { to: "/agent/account", label: "Account", icon: <UserCircleIcon weight="fill" size={18} /> },
     ],
 }]

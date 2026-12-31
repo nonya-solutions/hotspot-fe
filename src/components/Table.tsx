@@ -48,6 +48,8 @@ export interface Props<T extends object> {
      * Fired whenever the selection changes, with the currently selected rows.
      */
     onSelectionChange?: (rows: T[]) => void
+    /** false: no checkboxes, for pages where rows can only be read. */
+    selectable?: boolean
 
     /**
      * When provided, renders pagination controls below the table.
@@ -300,6 +302,7 @@ const Table = <T extends object>({
     renderRowActions,
     CheckboxComponent = Checkbox,
     onSelectionChange,
+    selectable = true,
     pagination,
     loading,
     ribbon,
@@ -447,7 +450,7 @@ const Table = <T extends object>({
             {/* Mobile: one card per row */}
             <div className="md:hidden flex flex-col gap-3">
                 <div className="flex items-center justify-between px-1">
-                    <label className="flex items-center gap-2 text-sm text-text/60">
+                    {selectable ? <label className="flex items-center gap-2 text-sm text-text/60">
                         <CheckboxComponent
                             checked={allSelected}
                             indeterminate={someSelected}
@@ -455,7 +458,7 @@ const Table = <T extends object>({
                             aria-label="Select all rows"
                         />
                         Select all
-                    </label>
+                    </label> : <span />}
                     <span className="text-xs text-text/40">{rows.length} shown</span>
                 </div>
 
@@ -468,13 +471,13 @@ const Table = <T extends object>({
                     >
                         {rb && <CornerRibbon {...rb} />}
                         <div className="flex items-start gap-3">
-                            <div className="pt-0.5">
+                            {selectable && <div className="pt-0.5">
                                 <CheckboxComponent
                                     checked={selected.has(rowIndex)}
                                     onChange={() => toggleRow(rowIndex)}
                                     aria-label={`Select row ${rowIndex + 1}`}
                                 />
-                            </div>
+                            </div>}
                             <div className="flex-1 min-w-0 font-medium break-words">
                                 {titleColumn !== undefined && renderCell(row, titleColumn)}
                             </div>
@@ -503,14 +506,14 @@ const Table = <T extends object>({
                 <table className="w-full border-separate border-spacing-0 text-left">
                     <thead>
                         <tr className="text-sm text-text/50">
-                            <th scope="col" className="w-10 pb-3 pl-2 font-normal align-middle">
+                            {selectable && <th scope="col" className="w-10 pb-3 pl-2 font-normal align-middle">
                                 <CheckboxComponent
                                     checked={allSelected}
                                     indeterminate={someSelected}
                                     onChange={toggleAll}
                                     aria-label="Select all rows"
                                 />
-                            </th>
+                            </th>}
                             {visibleColumns.map((column, index) => (
                                 <th scope="col" key={index} className="min-w-[120px] px-3 pb-3 font-normal whitespace-nowrap align-middle">
                                     {label(column)}
@@ -527,13 +530,13 @@ const Table = <T extends object>({
                                 key={rowIndex}
                                 className={`group/row transition-colors ${selected.has(rowIndex) ? "bg-primary/10" : "hover:bg-text/[0.04]"}`}
                             >
-                                <td className="w-10 py-3 pl-2 align-middle rounded-l-lg">
+                                {selectable && <td className="w-10 py-3 pl-2 align-middle rounded-l-lg">
                                     <CheckboxComponent
                                         checked={selected.has(rowIndex)}
                                         onChange={() => toggleRow(rowIndex)}
                                         aria-label={`Select row ${rowIndex + 1}`}
                                     />
-                                </td>
+                                </td>}
                                 {visibleColumns.map((column, columnIndex) => (
                                     <td
                                         key={columnIndex}

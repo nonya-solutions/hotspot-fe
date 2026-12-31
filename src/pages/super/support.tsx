@@ -4,9 +4,11 @@ import { CheckCircleIcon, EnvelopeSimpleIcon, LifebuoyIcon, PhoneIcon, UserCircl
 import { formatPhoneNumber } from "react-phone-number-input"
 import OpenConsole from "../../components/OpenConsole"
 import Person from "../../components/Person"
+import SearchField from "../../components/SearchField"
 import { SkeletonList } from "../../components/Skeleton"
 import { platformApi, platformKeys, type SupportRequest } from "../../api/platform"
 import { notifySuccess, pretty } from "../../utils/notify"
+import { matches } from "../../utils/search"
 
 const FILTERS = [
     { value: "open", label: "Open" },
@@ -104,18 +106,22 @@ const RequestCard = ({ r }: { r: SupportRequest }) => {
 /** Help requests sent from outside the app, e.g. "Forgot password?". */
 const Support = () => {
     const [status, setStatus] = useState("open")
+    const [search, setSearch] = useState("")
     const { data, isLoading } = useQuery({
         queryKey: platformKeys.support(status),
         queryFn: () => platformApi.supportRequests(status),
         refetchInterval: 60_000,
     })
-    const rows = data ?? []
+    const rows = (data ?? []).filter(r => matches(search, r.name, r.email, r.phone, r.accountName, r.message, r.note, TOPIC[r.topic]))
 
     return (
         <div className="flex flex-col gap-6 max-w-4xl">
-            <div>
-                <h3 className="text-xl font-semibold">Support requests</h3>
-                <p className="text-sm text-text/40">Sent from the sign-in page, for example when someone forgets their password</p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl font-semibold">Support requests</h3>
+                    <p className="text-sm text-text/40">Sent from the sign-in page, for example when someone forgets their password</p>
+                </div>
+                <SearchField value={search} onChange={setSearch} placeholder="Search name, email or message" />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -134,7 +140,7 @@ const Support = () => {
             {!isLoading && rows.length === 0 && (
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-text/15 py-14 text-center text-sm text-text/50">
                     <LifebuoyIcon size={28} className="text-text/30" />
-                    {status === "open" ? "No open requests. All caught up." : "Nothing here."}
+                    {search.trim() ? "No requests match that search." : status === "open" ? "No open requests. All caught up." : "Nothing here."}
                 </div>
             )}
             <div className="flex flex-col gap-3">

@@ -8,13 +8,15 @@ import { MANAGER_ROLE } from "../api/agent"
 
 const collections = { to: "/admin/collections", label: "Collections", icon: <HandCoinsIcon weight="fill" size={18} /> }
 
+const vouchers = { to: "/admin/vouchers", label: "Vouchers", icon: <ReceiptIcon weight="fill" size={18} /> }
+
 const groups: NavGroup[] = [
     { items: [{ to: "/admin", label: "Dashboard", icon: <HouseIcon weight="fill" size={18} />, end: true }] },
     {
         title: "Selling",
         items: [
             { to: "/admin/sales", label: "Sales", icon: <CoinsIcon weight="fill" size={18} /> },
-            { to: "/admin/vouchers", label: "Vouchers", icon: <ReceiptIcon weight="fill" size={18} /> },
+            vouchers,
             { to: "/admin/packages", label: "Packages", icon: <PackageIcon weight="fill" size={18} /> },
         ],
     },
@@ -52,8 +54,8 @@ const groups: NavGroup[] = [
 
 const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
     const role = useAuthStore(s => s.user?.role)
-    // Hotspot Managers only have the collections view.
-    return <SideNav groups={role === MANAGER_ROLE ? [{ items: [collections] }] : groups} onNavigate={onNavigate} />
+    // Hotspot Managers collect cash and look at vouchers.
+    return <SideNav groups={role === MANAGER_ROLE ? [{ items: [collections, vouchers] }] : groups} onNavigate={onNavigate} />
 }
 
 export default Sidebar

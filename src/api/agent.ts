@@ -31,6 +31,35 @@ export interface SoldVoucher {
     soldAt: string
 }
 
+export type VoucherState = "unused" | "used" | "expired" | "deactivated"
+
+/** A voucher the owner attached to this agent. */
+export interface AgentVoucher extends SoldVoucher {
+    data: string
+    state: VoucherState
+    firstLogin: string
+    note: string
+}
+
+export interface AgentVoucherPage {
+    items: AgentVoucher[]
+    /** Matching the search and state; the counts below cover all of them. */
+    total: number
+    page: number
+    limit: number
+    all: number
+    unused: number
+    used: number
+    expired: number
+    deactivated: number
+}
+
+export interface AgentVoucherQuery {
+    page: number
+    q: string
+    state: VoucherState | ""
+}
+
 export interface AgentDayPoint {
     /** YYYY-MM-DD */
     date: string
@@ -153,6 +182,8 @@ export const agentApi = {
         if (to) params.set("to", to)
         return unwrap(Get<AgentSalesPage>(`agent/sales?${params}`))
     },
+    vouchers: ({ page, q, state }: AgentVoucherQuery) =>
+        unwrap(Get<AgentVoucherPage>(`agent/vouchers?${new URLSearchParams({ page: String(page), limit: "20", q, state })}`)),
     /** Returns a fresh session: every other device is signed out. */
     changePassword: (body: { currentPassword?: string; newPassword: string }) =>
         Post<{ token: string; expiresAt: number }, { currentPassword?: string; newPassword: string }>("auth/password", body),
@@ -161,14 +192,15 @@ export const agentApi = {
 export const agentKeys = {
     me: ["agent", "me"] as const,
     sales: (query: AgentSalesQuery) => ["agent", "sales", query] as const,
+    vouchers: (query: AgentVoucherQuery) => ["agent", "vouchers", query] as const,
 }
 
 /** The owner's view of their agents' takings (/agents/*). */
 export const collectionsApi = {
     list: ({ from, to }: Range) => unwrap(Get<Collections>(`agents/collections?${new URLSearchParams({ from, to })}`)),
     /** Every sale behind an agent's takings for the range, 50 a page. */
-    sales: (agentId: number, { from, to }: Range, page = 1) =>
-        unwrap(Get<AgentSalesDetail>(`agents/${agentId}/sales?${new URLSearchParams({ from, to, page: String(page) })}`)),
+    sales: (agentId: number, { from, to }: Range, page = 1, q = "") =>
+        unwrap(Get<AgentSalesDetail>(`agents/${agentId}/sales?${new URLSearchParams({ from, to, page: String(page), q })}`)),
     records: (agentId: number, { from, to }: Range) =>
         unwrap(Get<CollectionRecordPage>(`agents/${agentId}/collections?${new URLSearchParams({ from, to })}`)),
     record: (agentId: number, body: NewCollectionRecord) =>
@@ -177,7 +209,7 @@ export const collectionsApi = {
 
 export const collectionKeys = {
     list: (range: Range) => ["collections", "list", range] as const,
-    sales: (agentId: number, range: Range, page: number) => ["collections", "sales", agentId, range, page] as const,
+    sales: (agentId: number, range: Range, page: number, q: string) => ["collections", "sales", agentId, range, page, q] as const,
     records: (agentId: number, range: Range) => ["collections", "records", agentId, range] as const,
 }
 

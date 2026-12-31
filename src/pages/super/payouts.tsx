@@ -5,10 +5,12 @@ import Modal from "../../components/Modal"
 import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import ConsoleTable, { Td } from "../../components/ConsoleTable"
 import Person from "../../components/Person"
+import SearchField from "../../components/SearchField"
 import { SkeletonList } from "../../components/Skeleton"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type Payout } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
+import { matches } from "../../utils/search"
 
 const FILTERS = [
     { value: "pending", label: "Awaiting approval" },
@@ -39,6 +41,7 @@ const destination = (p: Payout) =>
 const Payouts = () => {
     const qc = useQueryClient()
     const [status, setStatus] = useState("pending")
+    const [search, setSearch] = useState("")
     const { data, isLoading } = useQuery({ queryKey: platformKeys.payouts(status), queryFn: () => platformApi.payouts(status) })
     const [deciding, setDeciding] = useState<{ payout: Payout; to: "success" | "failed" } | null>(null)
 
@@ -52,13 +55,17 @@ const Payouts = () => {
         onError: (e: Error) => notifyError(e.message),
     })
 
-    const rows = data ?? []
+    const rows = (data ?? []).filter(p => matches(search, p.platform ? "Platform wallet" : p.tenantName, p.phoneAccount, p.bankName, p.reason, p.transactionId, p.amount))
+    const nothing = search.trim() ? "No payouts match that search" : "Nothing here"
 
     return (
         <div className="flex flex-col gap-6">
-            <div>
-                <h3 className="text-xl font-semibold">Payouts</h3>
-                <p className="text-sm text-text/40">Approve tenant withdrawals, or reject them to refund the wallet</p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                    <h3 className="text-xl font-semibold">Payouts</h3>
+                    <p className="text-sm text-text/40">Approve tenant withdrawals, or reject them to refund the wallet</p>
+                </div>
+                <SearchField value={search} onChange={setSearch} placeholder="Search tenant, number or ID" />
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -77,7 +84,7 @@ const Payouts = () => {
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
                 {isLoading && <SkeletonList rows={4} />}
-                {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">Nothing here</p>}
+                {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">{nothing}</p>}
                 {rows.map(p => (
                     <div key={p.id} className="rounded-xl p-4 flex flex-col gap-3 bg-pale">
                         <div className="flex items-start gap-3">
@@ -106,7 +113,7 @@ const Payouts = () => {
 
             <ConsoleTable
                 loading={isLoading}
-                empty={rows.length === 0 ? "Nothing here" : undefined}
+                empty={rows.length === 0 ? nothing : undefined}
                 columns={[
                     { label: "Tenant" }, { label: "Requested" }, { label: "Destination" }, { label: "Amount", right: true },
                     { label: "Fee", right: true }, { label: "Status" }, { label: "" },

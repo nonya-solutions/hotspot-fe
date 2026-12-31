@@ -186,6 +186,13 @@ export interface BackupStatus {
     to: string[]
 }
 
+/** The key that locks saved keys and router passwords (GET /platform/secret-key). */
+export interface SecretKeyStatus {
+    ready: boolean
+    /** Saved values the current key can't open. */
+    locked: { settings: number; smsProviders: number; routers: number }
+}
+
 /** One server setting (GET /platform/server-settings). */
 export interface ServerSetting {
     key: string
@@ -284,6 +291,7 @@ export const platformKeys = {
     sms: ["platform", "sms"] as const,
     serverSettings: ["platform", "server-settings"] as const,
     backup: ["platform", "backup"] as const,
+    secretKey: ["platform", "secret-key"] as const,
     contact: ["public", "contact"] as const,
 }
 
@@ -328,6 +336,9 @@ export const platformApi = {
         unwrap(Post<{ message: string }, object>("platform/push/test", {}, { timeoutMs: 60000, silent: true })),
     testStorage: () =>
         unwrap(Post<{ message: string }, object>("platform/storage/test", {}, { timeoutMs: 45000, silent: true })),
+    secretKey: () => unwrap(Get<SecretKeyStatus>("platform/secret-key")),
+    showSecretKey: () => unwrap(Post<{ key: string }, object>("platform/secret-key/show", {}, { silent: true })),
+    unlockSecrets: (key: string) => unwrap(Post<{ message: string }, { key: string }>("platform/secret-key/unlock", { key }, { silent: true })),
     backup: () => unwrap(Get<BackupStatus>("platform/backup")),
     sendBackup: () => unwrap(Post<{ message: string }, object>("platform/backup", {}, { silent: true })),
     serverSettings: () =>

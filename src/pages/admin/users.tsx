@@ -1,3 +1,4 @@
+import { matches } from "../../utils/search"
 import { KeyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
@@ -86,9 +87,8 @@ const Users = () => {
     loadUsers()
   }, [])
 
-  const q = search.trim().toLowerCase()
   // Tolerate partial rows (e.g. a member just created, before the list reloads).
-  const filteredUsers = users.filter(u => !q || `${u?.name ?? ""} ${u?.email ?? ""}`.toLowerCase().includes(q))
+  const filteredUsers = users.filter(u => matches(search, u?.name, u?.email, u?.phone, u?.role))
 
   const handleSubmit = async (values: UserFormValues) => {
     setSubmitting(true)

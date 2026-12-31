@@ -11,7 +11,7 @@ import collections from "../pages/admin/collections"
 import packages from "../pages/admin/packages"
 import transactions from "../pages/admin/transactions"
 import disbursements from "../pages/admin/disbursements"
-import vouchers from "../pages/admin/vouchers"
+import Vouchers from "../pages/admin/vouchers"
 import remote from "../pages/admin/remote"
 import settings from "../pages/admin/settings"
 import Roles from "../pages/admin/roles"
@@ -57,10 +57,11 @@ const Admin = () => {
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
     // Agents sell from their own portal; the owner's dashboard isn't theirs.
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
-    // Hotspot Managers only view collections (and their own profile).
+    // Hotspot Managers view collections and vouchers (and their own profile).
     if (user?.role === MANAGER_ROLE) return (
         <Routes>
             <Route path="/collections" Component={collections} />
+            <Route path="/vouchers" element={<Vouchers readOnly />} />
             <Route path="/profile" Component={profile} />
             <Route path="*" element={<Navigate to="/admin/collections" replace />} />
         </Routes>
@@ -80,7 +81,7 @@ const Admin = () => {
                 <Route path="/packages" Component={packages} />
                 <Route path="/transactions" Component={transactions} />
                 <Route path="/disbursements" Component={disbursements} />
-                <Route path="/vouchers" Component={vouchers} />
+                <Route path="/vouchers" element={<Vouchers />} />
                 <Route path="/remote" Component={remote} />
                 <Route path="/roles" Component={Roles} />
                 <Route path="/settings" Component={settings} />

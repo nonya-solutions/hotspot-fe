@@ -2,9 +2,11 @@ import { CaretDownIcon, CheckIcon, PlusIcon, WifiHighIcon } from "@phosphor-icon
 import { useEffect, useMemo, useRef, useState } from "react"
 import Modal from "./Modal"
 import AddRouterFlow from "./AddRouterFlow"
+import SearchField from "./SearchField"
 import { SkeletonList } from "./Skeleton"
 import { useRouters, useSwitchRouter } from "../api/routers"
 import { useRouterStore } from "../store/router"
+import { matches } from "../utils/search"
 
 const StatusDot = ({ online, connected }: { online: boolean; connected: boolean }) => (
     <span
@@ -24,6 +26,7 @@ const RouterSwitcher = () => {
     const switchRouter = useSwitchRouter()
     const [open, setOpen] = useState(false)
     const [adding, setAdding] = useState(false)
+    const [search, setSearch] = useState("")
     const ref = useRef<HTMLDivElement>(null)
 
     const routers = useMemo(() => data?.routers ?? [], [data])
@@ -49,7 +52,7 @@ const RouterSwitcher = () => {
         <div className="relative min-w-0" ref={ref}>
             <button
                 type="button"
-                onClick={() => setOpen(o => !o)}
+                onClick={() => { setSearch(""); setOpen(o => !o) }}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 className="font-semibold text-xs sm:text-sm items-center gap-2 flex text-primary bg-primary/10 h-11 sm:h-9 px-3.5 rounded-lg min-w-0 max-w-full sm:max-w-xs transition hover:bg-primary/15"
@@ -68,9 +71,14 @@ const RouterSwitcher = () => {
                     className="absolute left-0 top-[calc(100%+6px)] z-30 w-72 max-w-[calc(100vw-32px)] rounded-xl bg-overlay shadow-lg py-1.5"
                 >
                     <p className="px-3 pt-2 pb-1 text-[11px] uppercase tracking-wide text-text/40">Your routers</p>
+                    {routers.length > 5 && (
+                        <div className="px-3 py-1.5">
+                            <SearchField value={search} onChange={setSearch} placeholder="Search routers" className="w-full" />
+                        </div>
+                    )}
                     <div className="max-h-72 overflow-auto">
                         {isLoading && <SkeletonList rows={2} className="px-3 py-2" />}
-                        {routers.map(r => (
+                        {routers.filter(r => matches(search, r.name)).map(r => (
                             <button
                                 key={r.id}
                                 type="button"

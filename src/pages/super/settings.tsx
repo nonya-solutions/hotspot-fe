@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Dropdown from "../../components/Dropdown"
+import SecretKey from "../../components/SecretKey"
 import Modal from "../../components/Modal"
 import { SkeletonForm } from "../../components/Skeleton"
 import { platformApi, platformKeys, type ServerSetting } from "../../api/platform"
@@ -140,6 +141,8 @@ const ServerSettings = () => {
                     </div>
                 </section>
             ))}
+
+            <SecretKey />
 
             <Modal
                 open={confirmLive}

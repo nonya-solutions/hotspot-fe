@@ -7,6 +7,7 @@ import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
 import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
 import { useAuthStore } from "../../store/auth"
+import SearchField from "../../components/SearchField"
 import Skeleton from "../../components/Skeleton"
 import StatCard from "../../components/StatCard"
 import BankLogo, { networkForPhone } from "../../components/BankLogo"
@@ -15,6 +16,7 @@ import { platformApi, platformKeys } from "../../api/platform"
 import { usePaymentConfig } from "../../api/payment"
 import { getCountry, getMinAmount } from "../../utils/currency"
 import { notifyError, notifySuccess } from "../../utils/notify"
+import { matches } from "../../utils/search"
 
 const STATUS: Record<string, { label: string; style: string }> = {
     pending: { label: "Pending", style: "text-orange-400" },
@@ -31,6 +33,8 @@ const PlatformWallet = () => {
     const qc = useQueryClient()
     const { data: w, isLoading, isError, error } = useQuery({ queryKey: platformKeys.wallet, queryFn: platformApi.wallet })
     const { data: history } = useQuery({ queryKey: platformKeys.withdrawals, queryFn: platformApi.withdrawals })
+    const [search, setSearch] = useState("")
+    const withdrawals = (history ?? []).filter(p => matches(search, p.phoneAccount, p.tenantName, p.amount, p.transactionId, STATUS[p.status]?.label))
     const market = usePaymentConfig().data?.payout
     const country = (market?.country || getCountry()) as Country
 
@@ -124,10 +128,13 @@ const PlatformWallet = () => {
             )}
 
             <section className="flex flex-col gap-3">
-                <p className="font-medium">Withdrawals</p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="font-medium">Withdrawals</p>
+                    {(history ?? []).length > 0 && <SearchField value={search} onChange={setSearch} placeholder="Search number, name or amount" />}
+                </div>
                 <div className="rounded-xl bg-pale divide-y divide-text/5">
-                    {(history ?? []).length === 0 && <p className="px-4 py-8 text-center text-sm text-text/40">No withdrawals yet</p>}
-                    {(history ?? []).map(p => (
+                    {withdrawals.length === 0 && <p className="px-4 py-8 text-center text-sm text-text/40">{search.trim() ? "No withdrawals match that search" : "No withdrawals yet"}</p>}
+                    {withdrawals.map(p => (
                         <div key={p.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                             <div className="flex-1 min-w-0">
                                 <p className="truncate">{formatPhoneNumber(p.phoneAccount) || p.phoneAccount}</p>
