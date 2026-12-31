@@ -32,7 +32,7 @@ export const CHECKOUT_HOSTS: string[] = (
 export const POLL_INTERVAL_MS = num(env.VITE_PAYMENT_POLL_INTERVAL_MS as string | undefined, 4000)
 
 /** How long to keep waiting before telling the payer to check later. */
-export const POLL_TIMEOUT_MS = num(env.VITE_PAYMENT_POLL_TIMEOUT_MS as string | undefined, 180000)
+export const POLL_TIMEOUT_MS = num(env.VITE_PAYMENT_POLL_TIMEOUT_MS as string | undefined, 300000)
 
 /** Whether a URL may be shown in the payment iframe. */
 export const isFramableCheckout = (url: string): boolean => {

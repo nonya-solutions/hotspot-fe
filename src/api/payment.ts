@@ -141,13 +141,13 @@ export const paymentsApi = {
  * Helpers
  * ==========================================================================*/
 
-/** Poll verify every `intervalMs` up to `maxAttempts` times
+/** Poll verify every `intervalMs` for up to `timeoutMs`
  *  (defaults from VITE_PAYMENT_POLL_INTERVAL_MS / _TIMEOUT_MS). */
 export const pollVerify = async (
     reference: string,
     {
         intervalMs = POLL_INTERVAL_MS,
-        maxAttempts = Math.ceil(POLL_TIMEOUT_MS / POLL_INTERVAL_MS),
+        timeoutMs = POLL_TIMEOUT_MS,
     } = {}
 ): Promise<PaymentResult> => {
     // The live stream announces the outcome the moment the provider
@@ -156,8 +156,9 @@ export const pollVerify = async (
     const live = waitForPaymentEvent(reference)
     // After the event fires once, later rounds fall back to the timer.
     let signal: Promise<boolean> = live.promise.then(() => true)
+    const deadline = Date.now() + timeoutMs
     try {
-        for (let i = 0; i < maxAttempts; i++) {
+        while (Date.now() < deadline) {
             const wait = isLive() ? Math.max(intervalMs, 10_000) : intervalMs
             const settled = await Promise.race([
                 new Promise<boolean>(r => setTimeout(() => r(false), wait)),

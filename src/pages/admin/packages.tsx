@@ -140,7 +140,7 @@ const Packages = () => {
 
     const overrides: Partial<Record<keyof Package, ColumnOverride<Package>>> = {
         name: { label: "Package name" },
-        price: { label: "Price", render: (v) => <span>{formatUGX(Number(v) || 0)}</span> },
+        price: { label: "Price", render: (v) => <span>{Number(v) ? formatUGX(Number(v)) : "Free"}</span> },
         duration: { label: "Validity" },
         dataLimit: { label: "Data allowance" },
         speedLimit: { label: "Max speed" },

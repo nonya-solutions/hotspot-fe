@@ -278,6 +278,23 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
             </div>
         </SectionCard>
         <TrialCard settings={settings} save={save} />
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Connection sharing</h3>
+                <p className="text-sm text-text/40">Stops customers from passing their connection on to other devices.</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
+                <div>
+                    <p className="text-sm font-medium">Block phone hotspots</p>
+                    <p className="text-xs text-text/40 max-w-md">Devices connected through a customer's phone get no internet. Extra access points must be in bridge (access point) mode, not router mode.</p>
+                </div>
+                <Switch
+                    checked={settings["portal.blockTethering"] !== "false"}
+                    onChange={v => save("portal.blockTethering", String(v))}
+                    aria-label="Block phone hotspots"
+                />
+            </div>
+        </SectionCard>
     </div>
 )
 
