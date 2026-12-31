@@ -79,7 +79,7 @@ const Form = ({ methods, done }: { methods: ConfirmMethods; done: (token: string
             </div>
 
             {methods.password && (
-                <AuthField label="Password" type="password" icon={<LockSimpleIcon size={18} />} value={password} onChange={setPassword} autoComplete="current-password" autoFocus />
+                <AuthField label="Password" type="password" icon={<LockSimpleIcon size={18} />} value={password} onChange={setPassword} typed autoFocus />
             )}
             {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 

@@ -6,6 +6,7 @@ import Modal from "../../components/Modal"
 import { SkeletonForm } from "../../components/Skeleton"
 import { platformApi, platformKeys, type ServerSetting } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
+import { masked, noFill } from "../../utils/noFill"
 
 const GROUPS: Record<string, { title: string; caption: string }> = {
     payments: { title: "Payments", caption: "Choose the gateway first, then enter its keys" },
@@ -123,12 +124,13 @@ const ServerSettings = () => {
                                             <Dropdown value={value} placeholder="Not set" options={s.options ?? []} onChange={v => edit(s, v)} />
                                         ) : (
                                             <input
-                                                type={s.type === "secret" ? "password" : s.type === "email" ? "email" : "text"}
+                                                type={s.type === "email" ? "email" : "text"}
                                                 inputMode={s.type === "number" ? "numeric" : undefined}
-                                                autoComplete={s.type === "secret" ? "new-password" : "off"}
+                                                autoComplete="off"
                                                 spellCheck={false}
+                                                {...(s.type === "secret" ? noFill : {})}
                                                 aria-label={s.label}
-                                                className="bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                                                className={`bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 ${s.type === "secret" ? masked : ""}`}
                                                 value={value}
                                                 placeholder={reverting ? "The server's value" : s.type === "secret" && s.set ? `Saved (${s.value}). Type to replace` : s.default || "Not set"}
                                                 onChange={e => edit(s, e.target.value)}

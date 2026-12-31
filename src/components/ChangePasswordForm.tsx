@@ -43,7 +43,7 @@ const ChangePasswordForm = ({ forced, onDone }: { forced?: boolean; onDone?: () 
     return (
         <form onSubmit={submit} className="flex flex-col gap-4">
             {!forced && (
-                <AuthField label="Current password" type="password" icon={<LockSimpleIcon size={18} />} value={current} onChange={setCurrent} autoComplete="current-password" />
+                <AuthField label="Current password" type="password" icon={<LockSimpleIcon size={18} />} value={current} onChange={setCurrent} typed />
             )}
             <AuthField label="New password" type="password" icon={<LockSimpleIcon size={18} />} value={next} onChange={setNext} placeholder="At least 8 characters" autoComplete="new-password" />
             <AuthField label="Confirm new password" type="password" icon={<LockSimpleIcon size={18} />} value={confirm} onChange={setConfirm} autoComplete="new-password" />

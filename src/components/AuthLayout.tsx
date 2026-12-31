@@ -2,6 +2,7 @@ import { ReactNode, useState } from "react"
 import { ArrowLeftIcon, EyeIcon, EyeSlashIcon } from "@phosphor-icons/react"
 import Logo from "./Logo"
 import { Link } from "react-router"
+import { masked, noFill } from "../utils/noFill"
 
 /**
  * Shared shell for login and sign-up: a full-bleed photo on the left
@@ -76,10 +77,12 @@ interface AuthFieldProps {
     autoComplete?: string
     trailing?: ReactNode
     autoFocus?: boolean
+    /** Never let the browser fill this in; it must be typed. */
+    typed?: boolean
 }
 
 /** Labelled input with a leading icon; passwords get a show/hide toggle. */
-export const AuthField = ({ label, icon, type = "text", value, onChange, placeholder, autoComplete, trailing, autoFocus }: AuthFieldProps) => {
+export const AuthField = ({ label, icon, type = "text", value, onChange, placeholder, autoComplete, trailing, autoFocus, typed }: AuthFieldProps) => {
     const [show, setShow] = useState(false)
     const isPassword = type === "password"
     return (
@@ -97,7 +100,8 @@ export const AuthField = ({ label, icon, type = "text", value, onChange, placeho
                     placeholder={placeholder}
                     autoComplete={autoComplete}
                     autoFocus={autoFocus}
-                    className="h-full w-full min-w-0 bg-transparent outline-none placeholder:text-text/45"
+                    {...(typed ? noFill : {})}
+                    className={`h-full w-full min-w-0 bg-transparent outline-none placeholder:text-text/45 ${typed && isPassword && !show ? masked : ""}`}
                 />
                 {isPassword && (
                     <button

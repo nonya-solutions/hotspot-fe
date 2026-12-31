@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { platformApi, platformKeys } from "../api/platform"
 import { copyNow } from "./setup/routerProbe"
 import { notifyError, notifySuccess } from "../utils/notify"
+import { masked, noFill } from "../utils/noFill"
 
 /**
  * The key that locks saved keys and router passwords. It can be shown, to
@@ -77,11 +78,10 @@ const SecretKey = () => {
             {entering && (
                 <form className="flex flex-col sm:flex-row gap-2" onSubmit={e => { e.preventDefault(); if (!unlock.isPending) unlock.mutate() }}>
                     <input
-                        type="password"
-                        autoComplete="off"
+                        {...noFill}
                         aria-label="Older secret key"
                         placeholder="Older secret key"
-                        className="bg-field rounded-lg h-11 flex-1 min-w-0 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                        className={`bg-field rounded-lg h-11 flex-1 min-w-0 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 ${masked}`}
                         value={old}
                         onChange={e => setOld(e.target.value)}
                     />

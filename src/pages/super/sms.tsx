@@ -11,6 +11,7 @@ import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type SmsAccount, type SmsProvider } from "../../api/platform"
 import { getCountry } from "../../utils/currency"
 import { notifyError, notifyExactError, notifySuccess } from "../../utils/notify"
+import { masked, noFill } from "../../utils/noFill"
 
 const credit = (a: SmsAccount) =>
     a.currency === "credits" ? `${a.balance.toLocaleString()} credits` : formatUGX(a.balance)
@@ -149,10 +150,11 @@ const Sms = () => {
                                     <label key={f.key} className="flex flex-col gap-1 min-w-0">
                                         <span className="text-sm text-text/60">{f.label}{f.optional && " (optional)"}</span>
                                         <input
-                                            type={f.secret ? "password" : "text"}
-                                            autoComplete={f.secret ? "new-password" : "off"}
+                                            type="text"
+                                            autoComplete="off"
                                             spellCheck={false}
-                                            className="bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                                            {...(f.secret ? noFill : {})}
+                                            className={`bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 ${f.secret ? masked : ""}`}
                                             value={keys[p.name]?.[f.key] ?? (f.secret ? "" : f.value)}
                                             placeholder={f.secret && f.set ? `Saved (${f.value}). Type to replace` : "Not set"}
                                             onChange={e => {
