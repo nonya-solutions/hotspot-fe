@@ -260,7 +260,6 @@ export default function Sales() {
 
     const printSale = (v: Sale) => printReceipt({
         title: "Sale receipt",
-        reference: v.username,
         amount: price(v),
         amountCaption: channelLabel(v.channel),
         lines: [

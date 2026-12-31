@@ -114,7 +114,6 @@ const noteLabel = (note: string) => ({
 
 const printTransaction = (t: Transaction) => printReceipt({
   title: "Transaction receipt",
-  reference: t.transactionId,
   amount: `${t.operation === "topup" ? "+" : "−"} ${formatUGX(t.amount)}`,
   amountCaption: noteLabel(t.note),
   lines: [
