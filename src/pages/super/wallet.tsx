@@ -71,6 +71,7 @@ const PlatformWallet = () => {
         ["Commission on Mobile Money sales", w.commission],
         ["Top-up fees", w.topupFees ?? 0],
         ["Voucher fees", w.voucherFees],
+        ["PPPoE cash fees", w.pppoeFees],
         ["Payout fees", w.payoutFees],
         ["SMS charges", w.smsCharges],
         ["Payment provider fees", -w.providerFees],

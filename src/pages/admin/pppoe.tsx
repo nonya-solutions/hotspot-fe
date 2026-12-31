@@ -194,6 +194,8 @@ const PPPoE = () => {
         onSuccess: (_r, v) => { notifySuccess(v.on ? "PPPoE is on" : "PPPoE is off"); refresh() },
     })
 
+    const askPlan = plans.find(p => p.ID === ask?.user.packageId)
+    const renewFee = Math.round((Number(askPlan?.price) || 0) * (data?.cashFeePercent ?? 0) / 100)
     const users = data?.users ?? []
     const routers = data?.routers ?? []
     const shown = users.filter(u => matches(search, u.name, u.username, u.phone, u.address, u.packageName))
@@ -373,6 +375,9 @@ const PPPoE = () => {
                                 ? "Disconnects them now, and their payment link stops working. This can't be undone."
                                 : `Adds one more period of ${ask.user.packageName} on top of any time left, and restarts their data. Use this when they've paid you directly.`}
                         </p>
+                        {ask.what === "renew" && renewFee > 0 && (
+                            <p className="mt-2 text-sm text-text/60">A fee of <span className="font-medium text-text">{formatUGX(renewFee)}</span> ({data?.cashFeePercent}%) is taken from your wallet.</p>
+                        )}
                     </>
                 )}
             </Modal>

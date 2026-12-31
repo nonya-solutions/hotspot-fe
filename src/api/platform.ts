@@ -107,6 +107,7 @@ export interface PlatformWallet {
     commission: number
     topupFees: number
     voucherFees: number
+    pppoeFees: number
     payoutFees: number
     smsCharges: number
     providerFees: number

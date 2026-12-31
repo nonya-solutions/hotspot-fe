@@ -81,7 +81,7 @@ export const pppoeKeys = {
 
 export const pppoeApi = {
     access: () => unwrap(Get<{ allowed: boolean }>("pppoe/access", { silent: true })),
-    list: () => unwrap(Get<{ users: PPPoEUser[]; routers: PPPoERouter[] }>("pppoe")),
+    list: () => unwrap(Get<{ users: PPPoEUser[]; routers: PPPoERouter[]; cashFeePercent: number }>("pppoe")),
     create: (body: PPPoEInput) => unwrap(Post<{ user: PPPoEUser; password: string }, PPPoEInput>("pppoe", body)),
     update: (id: number, body: PPPoEInput) => unwrap(Put<PPPoEUser, PPPoEInput>(`pppoe/${id}`, body)),
     login: (id: number) => unwrap(Get<{ username: string; password: string }>(`pppoe/${id}/login`)),
