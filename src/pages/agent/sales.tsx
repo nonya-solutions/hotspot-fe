@@ -5,6 +5,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recha
 import { SoldVoucher, agentApi, agentKeys, money } from "../../api/agent"
 import { useLive } from "../../live/stream"
 import Modal from "../../components/Modal"
+import CodeBox from "../../components/CodeBox"
 import StatCard from "../../components/StatCard"
 import DatePicker from "../../components/DatePicker"
 import { SkeletonChart, SkeletonList } from "../../components/Skeleton"
@@ -165,10 +166,7 @@ const AgentSales = () => {
             <Modal open={Boolean(open)} onClose={() => setOpen(null)}>
                 {open && (
                     <div className="flex flex-col gap-4">
-                        <div>
-                            <p className="text-xs text-text/45 mb-1">Voucher code</p>
-                            <p className="font-mono text-3xl font-bold tracking-[0.12em] select-all">{open.code}</p>
-                        </div>
+                        <CodeBox label="Voucher code" code={open.code} />
                         <div className="bg-pale rounded-xl px-4 divide-y divide-text/5">
                             {[
                                 ["Package", [open.package, open.duration].filter(Boolean).join(" · ")],

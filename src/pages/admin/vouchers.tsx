@@ -24,6 +24,7 @@ import {
 import VoucherPreviewModal from "../../components/VoucherPreviewModal"
 import { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
 import Modal from "../../components/Modal"
+import CodeBox from "../../components/CodeBox"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
 import { SkeletonList, SkeletonChart } from "../../components/Skeleton"
@@ -672,12 +673,10 @@ export default function Vouchers() {
                     <div className="flex flex-col gap-1 p-1">
                         <div className="relative overflow-hidden mb-2 flex items-center justify-between rounded-xl bg-pale p-4 pr-20">
                             {voucherRibbon(detailsVoucher) && <CornerRibbon {...voucherRibbon(detailsVoucher)!} />}
-                            <div>
-                                <h3 className="text-base font-medium font-mono">{detailsVoucher.username}</h3>
-                                <p className="text-xs text-text/40 mt-1">Voucher details</p>
-                            </div>
+                            <h3 className="text-base font-medium">Voucher details</h3>
                             <StatusPill status={detailsVoucher.status} disabled={detailsVoucher.disabled} />
                         </div>
+                        <CodeBox label="Voucher code" code={detailsVoucher.username} className="bg-pale p-4 mb-2" />
 
                         <DetailRow label="Package" value={detailsVoucher.package} />
                         {detailsVoucher.packagePrice && (

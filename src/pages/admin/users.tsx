@@ -13,6 +13,8 @@ export interface User extends Base {
   name: string
   email: string
   phone: string
+  /** Key of the profile photo ("" for none), see utils/photo.ts. */
+  photo?: string
   role: string
   /** invited (hasn't signed in yet) | active | external (own account). */
   status?: string

@@ -299,6 +299,8 @@ export const platformApi = {
         unwrap(Post<{ message: string }, typeof body>("platform/email/test", body, { timeoutMs: 45000, silent: true })),
     testPush: () =>
         unwrap(Post<{ message: string }, object>("platform/push/test", {}, { timeoutMs: 60000, silent: true })),
+    testStorage: () =>
+        unwrap(Post<{ message: string }, object>("platform/storage/test", {}, { timeoutMs: 45000, silent: true })),
     serverSettings: () =>
         unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string }; sending: { sms: boolean; email: boolean } }>("platform/server-settings", { timeoutMs: 30000 })),
     saveServerSettings: (values: Record<string, string | null>) =>

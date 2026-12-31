@@ -129,16 +129,36 @@ const PushTest = () => {
     )
 }
 
-/** Checks that texts, emails and phone notifications really go out. */
+const StorageTest = () => {
+    const test = useMutation({
+        mutationFn: platformApi.testStorage,
+        onSuccess: r => notifySuccess(r.message),
+        onError: (e: Error) => notifyExactError(e.message),
+    })
+
+    return (
+        <Section
+            title="File storage"
+            caption={<>Saves, reads and removes a small file in the S3 bucket. The bucket is set in <Link to="/super/settings" className="text-primary">Server settings</Link>.</>}
+        >
+            <button onClick={() => test.mutate()} disabled={test.isPending} className={button}>
+                {test.isPending ? "Testing…" : "Test storage"}
+            </button>
+        </Section>
+    )
+}
+
+/** Checks that messages really go out and that files can be stored. */
 const Testing = () => (
     <div className="flex flex-col gap-6 max-w-3xl">
         <div>
             <h3 className="text-xl font-semibold">Testing</h3>
-            <p className="text-sm text-text/40">Check that messages reach people, using the settings in use now</p>
+            <p className="text-sm text-text/40">Check that messages and file storage work, using the settings in use now</p>
         </div>
         <TextTest />
         <EmailTest />
         <PushTest />
+        <StorageTest />
     </div>
 )
 

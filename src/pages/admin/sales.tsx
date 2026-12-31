@@ -14,6 +14,7 @@ import DatePicker from "../../components/DatePicker"
 import { exportToCSV } from "../../utils/export"
 import { printReceipt } from "../../utils/receipt"
 import Modal from "../../components/Modal"
+import CodeBox from "../../components/CodeBox"
 import StatCard from "../../components/StatCard"
 import { Base } from "../../components/core"
 import { Get, Post } from "../../api/index"
@@ -246,7 +247,6 @@ export default function Sales() {
 
     const detailRows: { label: string; value: React.ReactNode; className?: string }[] = viewingItem
         ? [
-            { label: "Voucher", value: viewingItem.username, className: "font-mono font-medium break-all" },
             { label: "Package", value: viewingItem.package?.name ?? "—", className: "font-semibold" },
             { label: "Amount", value: price(viewingItem) },
             { label: "Sold via", value: channelLabel(viewingItem.channel) },
@@ -396,6 +396,7 @@ export default function Sales() {
                     </div>
                     {viewingItem && (
                         <div className="flex flex-col gap-3 sm:gap-4 text-sm">
+                            <CodeBox label="Voucher" code={viewingItem.username} />
                             {detailRows.map((row) => (
                                 <div key={row.label} className="bg-pale p-3 rounded-lg flex flex-col gap-1">
                                     <span className="text-xs text-text/50">{row.label}</span>

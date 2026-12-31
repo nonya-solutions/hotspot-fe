@@ -9,6 +9,7 @@ import { notifyError, notifySuccess } from "../../utils/notify"
 const GROUPS: Record<string, { title: string; caption: string }> = {
     payments: { title: "Payments", caption: "Choose the gateway first, then enter its keys" },
     email: { title: "Email", caption: "Who the platform's emails come from" },
+    storage: { title: "File storage (Amazon S3)", caption: "Where profile photos are kept. Check it on the Testing page after saving" },
     links: { title: "Links", caption: "Public addresses" },
     hotspot: { title: "Hotspot", caption: "What routers are set up with" },
 }

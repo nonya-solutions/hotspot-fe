@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { Link, useLocation, useNavigate } from "react-router"
-import { EnvelopeSimpleIcon, LockSimpleIcon, PasswordIcon } from "@phosphor-icons/react"
+import { EnvelopeSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react"
 import { Post } from "../../api"
 import { AuthField, AuthLayout } from "../../components/AuthLayout"
+import CodeInput from "../../components/CodeInput"
 import ForgotPasswordModal from "../../components/ForgotPasswordModal"
 import Loader from "../../components/Loader"
 import { useAuthStore } from "../../store/auth"
@@ -82,21 +83,15 @@ const Forgot = () => {
         >
             {minutes ? (
                 <form onSubmit={e => { e.preventDefault(); void reset() }} className="flex flex-col gap-4">
-                    <AuthField
-                        label="6-digit code"
-                        icon={<PasswordIcon size={18} />}
-                        value={code}
-                        onChange={v => setCode(v.replace(/\D/g, "").slice(0, 6))}
-                        placeholder="123456"
-                        autoComplete="one-time-code"
-                        inputMode="numeric"
-                        autoFocus
-                        trailing={
-                            <button type="button" onClick={e => { e.preventDefault(); void send() }} disabled={wait > 0 || busy} className="text-xs font-normal text-primary hover:underline disabled:text-text/40 disabled:no-underline">
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between text-sm font-medium text-text/75">
+                            6-digit code
+                            <button type="button" onClick={() => void send()} disabled={wait > 0 || busy} className="text-xs font-normal text-primary hover:underline disabled:text-text/40 disabled:no-underline">
                                 {wait > 0 ? `Send again in ${wait}s` : "Send again"}
                             </button>
-                        }
-                    />
+                        </div>
+                        <CodeInput label="6-digit code" value={code} onChange={setCode} autoFocus />
+                    </div>
                     <AuthField label="New password" type="password" icon={<LockSimpleIcon size={18} />} value={password} onChange={setPassword} placeholder="At least 8 characters" autoComplete="new-password" />
                     <AuthField label="Confirm new password" type="password" icon={<LockSimpleIcon size={18} />} value={again} onChange={setAgain} autoComplete="new-password" />
                     <button type="submit" disabled={busy} className={buttonClass}>

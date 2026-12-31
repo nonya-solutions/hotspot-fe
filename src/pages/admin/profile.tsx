@@ -13,10 +13,10 @@ import {
     SunIcon,
     UserIcon,
 } from "@phosphor-icons/react"
-import Avatar from "../../components/Avatar"
 import ChangePasswordForm from "../../components/ChangePasswordForm"
 import Modal from "../../components/Modal"
 import PhoneSetting from "../../components/PhoneSetting"
+import PhotoSetting from "../../components/PhotoSetting"
 import Switch from "../../components/Switch"
 import { Post } from "../../api/index"
 import { useAuthStore } from "../../store/auth"
@@ -96,7 +96,7 @@ const Profile = () => {
             {/* Identity */}
             <section className="rounded-2xl bg-pale px-4 sm:px-8 py-6">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-                    <Avatar variant="lg" />
+                    <PhotoSetting />
                     <div className="min-w-0 flex-1">
                         <h2 className="text-xl sm:text-2xl font-bold break-words">{user?.name || "Your profile"}</h2>
                         <p className="text-sm text-text/60 break-all">{user?.email}</p>

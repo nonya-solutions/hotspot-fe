@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { PhoneIcon } from "@phosphor-icons/react"
 import { agentApi, agentKeys } from "../../api/agent"
 import ChangePasswordForm from "../../components/ChangePasswordForm"
+import PhotoSetting from "../../components/PhotoSetting"
 import { AppPermissions } from "../../components/PermissionPrompt"
 
 const AgentAccount = () => {
@@ -14,6 +15,10 @@ const AgentAccount = () => {
                 <h3 className="text-xl font-semibold tracking-tight">Account</h3>
                 <p className="text-sm text-text/45">Your details and password.</p>
             </div>
+
+            <section className="bg-pale rounded-xl p-5 flex justify-center">
+                <PhotoSetting />
+            </section>
 
             <section className="bg-pale rounded-xl p-5 divide-y divide-text/5">
                 {[

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { CheckIcon, CopyIcon, PaperPlaneTiltIcon, WhatsappLogoIcon, WarningIcon } from "@phosphor-icons/react"
 import Modal from "./Modal"
+import CodeBox from "./CodeBox"
 import { whatsappLink } from "../api/agent"
 import { notifySuccess } from "../utils/notify"
 
@@ -53,11 +54,11 @@ const CredentialsModal = ({ open, onClose, credentials, name, phone, business, e
         }
     }
 
-    const Row = ({ label, value, id, mono }: { label: string; value: string; id: string; mono?: boolean }) => (
+    const Row = ({ label, value, id }: { label: string; value: string; id: string }) => (
         <div className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
                 <p className="text-xs text-text/45">{label}</p>
-                <p className={`text-sm truncate select-all ${mono ? "font-mono text-base tracking-wide font-semibold" : ""}`}>{value}</p>
+                <p className="text-sm truncate select-all">{value}</p>
             </div>
             <button
                 type="button"
@@ -91,8 +92,8 @@ const CredentialsModal = ({ open, onClose, credentials, name, phone, business, e
                 <div className="rounded-lg bg-pale px-4 divide-y divide-text/5">
                     <Row label="Sign-in page" value={credentials.loginUrl} id="url" />
                     <Row label="Email" value={credentials.email} id="email" />
-                    <Row label="Temporary password" value={credentials.password} id="pw" mono />
                 </div>
+                <CodeBox label="Temporary password" code={credentials.password} />
 
                 <div className="grid grid-cols-2 gap-3">
                     <a
