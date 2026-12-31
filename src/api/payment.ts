@@ -41,6 +41,8 @@ export interface PaymentRecord {
     provider: string
     /** Provider page the payer must open to authorise (Flutterwave UG). */
     checkoutUrl?: string
+    /** What to try when the PIN prompt has not appeared. */
+    promptHelp?: string[]
 }
 
 export interface PaymentResult {
@@ -49,6 +51,7 @@ export interface PaymentResult {
     transactionId?: string
     message?: string
     voucherCode?: string
+    promptHelp?: string[]
 }
 
 /** One provider's market, as configured on the API. */
@@ -97,6 +100,7 @@ const toResult = (p: PaymentRecord | undefined, reference: string): PaymentResul
         transactionId: p?.providerRef,
         message: p?.failureReason || p?.message,
         voucherCode: p?.voucherCode,
+        promptHelp: p?.promptHelp,
     }
 }
 
@@ -148,7 +152,8 @@ export const pollVerify = async (
     {
         intervalMs = POLL_INTERVAL_MS,
         timeoutMs = POLL_TIMEOUT_MS,
-    } = {}
+        onPending,
+    }: { intervalMs?: number; timeoutMs?: number; onPending?: (result: PaymentResult) => void } = {}
 ): Promise<PaymentResult> => {
     // The live stream announces the outcome the moment the provider
     // confirms it; polling stays as the fallback (and slows down while
@@ -167,6 +172,7 @@ export const pollVerify = async (
             if (settled) signal = new Promise<boolean>(() => {})
             const result = await paymentsApi.verify(reference)
             if (result.status !== "pending") return result
+            onPending?.(result)
         }
     } finally {
         live.cancel()

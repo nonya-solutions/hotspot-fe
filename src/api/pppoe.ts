@@ -70,6 +70,7 @@ export interface PPPoEPayment {
     status: "pending" | "processing" | "successful" | "failed" | "canceled"
     message: string
     checkoutUrl?: string
+    promptHelp?: string[]
 }
 
 export const pppoeKeys = {

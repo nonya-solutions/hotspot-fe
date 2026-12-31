@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { CheckCircleIcon } from "@phosphor-icons/react"
 import { pppoeApi, type PPPoEPayment } from "../api/pppoe"
 import Logo from "../components/Logo"
+import PromptHelp from "../components/PromptHelp"
 import PhoneField, { isValidPhone } from "../components/PhoneField"
 import { SkeletonForm } from "../components/Skeleton"
 import { POLL_INTERVAL_MS } from "../config/payments"
@@ -79,6 +80,7 @@ const Pay = () => {
                             <div className="rounded-xl bg-pale p-4 flex flex-col gap-3" role="status">
                                 <p className="font-medium">Approve the payment on your phone</p>
                                 <p className="text-sm text-text/60">Enter your Mobile Money PIN to pay {price}. This page updates by itself.</p>
+                                <PromptHelp steps={payment?.promptHelp} />
                                 {payment?.checkoutUrl && (
                                     <a href={payment.checkoutUrl} target="_blank" rel="noopener noreferrer" className="h-11 px-5 rounded-lg bg-primary text-paper flex items-center self-start">Continue to pay</a>
                                 )}

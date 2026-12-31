@@ -5,6 +5,7 @@ import { useAuthStore } from "../store/auth"
 import PhoneField, { isValidPhone } from "./PhoneField"
 import { notifyError, notifySuccess } from "../utils/notify"
 import CheckoutWindow from "./CheckoutWindow"
+import PromptHelp from "./PromptHelp"
 import { formatPhoneNumber } from "react-phone-number-input"
 import type { Country } from "react-phone-number-input"
 import {
@@ -77,6 +78,7 @@ export default function PaymentModal({
     // the dashboard never navigates away while it waits.
     const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null)
     const [windowOpen, setWindowOpen] = useState(true)
+    const [promptHelp, setPromptHelp] = useState<string[]>()
 
     useEffect(() => {
         if (open) {
@@ -92,6 +94,7 @@ export default function PaymentModal({
 
     const handlePay = async () => {
         if (!isValidPhone(phone)) return
+        setPromptHelp(undefined)
         setStep("pending")
         try {
             const started = await paymentsApi.initiate({
@@ -121,7 +124,7 @@ export default function PaymentModal({
                 notifySuccess("Approve the Mobile Money prompt on your phone")
             }
 
-            const res = await pollVerify(started.reference)
+            const res = await pollVerify(started.reference, { onPending: r => setPromptHelp(r.promptHelp) })
             setCheckoutUrl(null)
             if (res.status === "successful") {
                 notifySuccess(res.transactionId ? `Payment confirmed · Ref ${res.transactionId}` : "Payment confirmed")
@@ -232,6 +235,7 @@ export default function PaymentModal({
                                 Enter your Mobile Money PIN to approve it.
                             </p>
                         </div>
+                        <PromptHelp steps={promptHelp} />
                     </div>
                 )}
             </div>
