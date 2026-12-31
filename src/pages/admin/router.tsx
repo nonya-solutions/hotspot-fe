@@ -95,12 +95,14 @@ const Routers = () => {
     }, [dashboard?.uptimeSeconds])
 
     const online = Boolean(dashboard?.online)
+    // Connected but too busy to reply: the numbers are not from now.
+    const fresh = online && dashboard?.answering !== false
     const readings = (dashboard?.stats ?? []).filter(p => p.at)
     const series = withBreaks(readings)
     // No readings yet: show a dash, not a zero that was never measured.
     const latest = readings.length ? readings[readings.length - 1] : null
-    const when = (now: string) => !latest ? "No readings yet" : online ? now : "When it last checked in"
-    const period = online || !latest ? "last 30 min" : "before it went offline"
+    const when = (now: string) => !latest ? "No readings yet" : fresh ? now : "When it last checked in"
+    const period = fresh || !latest ? "last 30 min" : online ? "up to its last reply" : "before it went offline"
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ["routers"] })
 
@@ -193,6 +195,14 @@ const Routers = () => {
                 </div>
             )}
 
+            {/* Connected, but not replying to our checks */}
+            {online && !fresh && (
+                <div className="rounded-lg bg-text/[0.04] p-4 text-sm text-text/70">
+                    This router is connected, but it isn't replying to our checks right now, usually because it is busy.
+                    Customers can keep browsing. The numbers below are from {dashboard?.lastSeen ?? "before"}.
+                </div>
+            )}
+
             {/* Not connected: show how to connect this router */}
             {dashboard && !connected && (
                 <div className="rounded-xl p-4 sm:p-5 bg-pale">
@@ -205,7 +215,7 @@ const Routers = () => {
                 <div className="flex flex-wrap gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[180px]" />)}</div>
             ) : (
                 <div className="flex flex-wrap gap-3">
-                    <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={online ? formatUptime(uptime) : "—"} caption={online ? "Since the router last booted" : "Router offline"} />
+                    <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={fresh ? formatUptime(uptime) : "—"} caption={fresh ? "Since the router last booted" : online ? "Waiting for the router to reply" : "Router offline"} />
                     <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/analytics" label="Active users" title={latest ? String(latest.activeUsers) : "—"} caption={when("Logged into the hotspot now")} />
                     <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={latest ? `${Math.round(latest.cpu)}%` : "—"} caption={when("Right now")} />
                     <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={latest ? `${latest.memory.toFixed(1)}%` : "—"} caption={when("Memory in use")} />

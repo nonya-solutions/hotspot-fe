@@ -7,8 +7,8 @@
  * certificate, not a redirect: a service worker can't update through one),
  * or those phones never receive this.
  */
-const HOME = "https://wifi.thenonya.com"
-const OLD_HOSTS = ["hotspot.bvrdesign.africa"]
+export const HOME = "https://wifi.thenonya.com"
+const OLD_HOSTS = ["hotspot.bvrdesign.africa", "hotspotv1.netlify.app"]
 
 /** True when this page is on an old address and is leaving it. */
 export const leaving = typeof window !== "undefined" && OLD_HOSTS.includes(window.location.hostname)

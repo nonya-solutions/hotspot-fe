@@ -1,10 +1,13 @@
+import { HOME } from "../pwa/domain"
+
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 
 // Where Google sends the user back after they approve. Must be added to
 // "Authorized redirect URIs" on this OAuth client in Google Cloud Console —
 // separate from "Authorized JavaScript origins", which is a different field
 // used only by the GIS SDK flow this replaces.
-const REDIRECT_URI = `${window.location.origin}/auth/oauth`
+// Always the current address, whichever one the app was opened from.
+const REDIRECT_URI = `${import.meta.env.PROD ? HOME : window.location.origin}/auth/oauth`
 
 /**
  * Sends the browser to Google's own hosted consent screen using the

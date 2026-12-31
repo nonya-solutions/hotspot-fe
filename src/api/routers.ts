@@ -74,6 +74,8 @@ export interface RouterDashboard {
     uptimeSeconds: number
     lastSeen?: string
     online: boolean
+    /** False = connected, but not replying to our checks (numbers are old). */
+    answering?: boolean
 }
 
 export interface RouterUpdate {

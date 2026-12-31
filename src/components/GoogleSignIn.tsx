@@ -4,6 +4,7 @@ import GoogleIcon from "../assets/google.svg"
 import { Post } from "../api"
 import { useAuthStore } from "../store/auth"
 import { redirectToGoogleAuth } from "../hooks/oauth"
+import { notifyWarning } from "../utils/notify"
 import { User } from "../pages/admin/users"
 
 /**
@@ -113,7 +114,11 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: keyof typeof LABELS }
                         }
                     },
                     // Popup closed or blocked: just re-enable the button.
-                    error_callback: () => setBusy(false),
+                    error_callback: e => {
+                        setBusy(false)
+                        if (e.type === "popup_failed_to_open")
+                            notifyWarning("Your browser blocked Google's window. Allow pop-ups for this site, then try again.")
+                    },
                 })
             })
             .catch(() => {
@@ -124,7 +129,14 @@ const GoogleSignIn = ({ text = "continue_with" }: { text?: keyof typeof LABELS }
         }
     }, [navigate, setAuth])
 
-    const start = () => {
+    const start = async () => {
+        // Google's script can still be loading: give it a moment before
+        // leaving the page for the slower full-page sign-in.
+        if (!client.current && GOOGLE_CLIENT_ID) {
+            setBusy(true)
+            await Promise.race([loadGsi().catch(() => null), new Promise(r => setTimeout(r, 6000))])
+            setBusy(false)
+        }
         if (client.current) {
             setBusy(true)
             client.current.requestAccessToken({ prompt: "select_account" })
