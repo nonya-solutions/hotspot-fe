@@ -133,6 +133,18 @@ export interface DevStatus {
     payouts: number
     balances: number
     vouchers: number
+    /** What resetting the whole app would remove. */
+    reset: {
+        /** Why it can't run now. */
+        reason: string
+        accounts: number
+        routers: number
+        vouchers: number
+        livePayments: number
+        superAdmins: number
+        /** A backup was emailed in the last hour. */
+        backedUp: boolean
+    }
 }
 
 /** An SMS provider's price (0 when it doesn't say) and remaining credit. */
@@ -167,12 +179,19 @@ export interface SmsSettings {
     sending: string
 }
 
+/** GET /platform/backup: the latest database backup and when the next is due. */
+export interface BackupStatus {
+    last: { id: number; status: "running" | "sent" | "failed"; manual: boolean; sentTo: string; size: number; error: string; startedAt: string } | null
+    next: string | null
+    to: string[]
+}
+
 /** One server setting (GET /platform/server-settings). */
 export interface ServerSetting {
     key: string
     label: string
     group: string
-    type: "select" | "secret" | "text" | "email" | "url" | "number" | "hosts" | "ips"
+    type: "select" | "secret" | "text" | "email" | "emails" | "url" | "number" | "hosts" | "ips"
     options?: { value: string; label: string }[]
     default: string
     description: string
@@ -264,6 +283,7 @@ export const platformKeys = {
     withdrawals: ["platform", "wallet", "withdrawals"] as const,
     sms: ["platform", "sms"] as const,
     serverSettings: ["platform", "server-settings"] as const,
+    backup: ["platform", "backup"] as const,
     contact: ["public", "contact"] as const,
 }
 
@@ -294,6 +314,8 @@ export const platformApi = {
     openDevelopment: () => unwrap(Post<DevStatus, object>("platform/development", {}, { silent: true })),
     wipeTestData: (body: { phrase: string; vouchers: boolean }) =>
         unwrap(Post<DevStatus, typeof body>("platform/development/wipe", body, { timeoutMs: 60000, silent: true })),
+    resetApp: (body: { phrase: string; withoutBackup: boolean }) =>
+        unwrap(Post<{ accounts: number }, typeof body>("platform/development/reset", body, { timeoutMs: 60000, silent: true })),
     sms: () => unwrap(Get<SmsSettings>("platform/sms", { timeoutMs: 30000 })),
     saveSms: (body: { main: string; backup: string; keys: Record<string, Record<string, string>> }) =>
         unwrap(Put<unknown, typeof body>("platform/sms", body, { silent: true })),
@@ -306,6 +328,8 @@ export const platformApi = {
         unwrap(Post<{ message: string }, object>("platform/push/test", {}, { timeoutMs: 60000, silent: true })),
     testStorage: () =>
         unwrap(Post<{ message: string }, object>("platform/storage/test", {}, { timeoutMs: 45000, silent: true })),
+    backup: () => unwrap(Get<BackupStatus>("platform/backup")),
+    sendBackup: () => unwrap(Post<{ message: string }, object>("platform/backup", {}, { silent: true })),
     serverSettings: () =>
         unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string }; sending: { sms: boolean; email: boolean } }>("platform/server-settings", { timeoutMs: 30000 })),
     saveServerSettings: (values: Record<string, string | null>) =>

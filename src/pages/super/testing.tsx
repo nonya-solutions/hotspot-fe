@@ -148,17 +148,59 @@ const StorageTest = () => {
     )
 }
 
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+const fileSize = (n: number) => n < 1048576 ? `${Math.ceil(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`
+
+const BackupTest = () => {
+    const qc = useQueryClient()
+    const { data } = useQuery({
+        queryKey: platformKeys.backup,
+        queryFn: platformApi.backup,
+        refetchInterval: q => q.state.data?.last?.status === "running" ? 4000 : false,
+    })
+    const start = useMutation({
+        mutationFn: platformApi.sendBackup,
+        onSuccess: r => notifySuccess(r.message),
+        onError: (e: Error) => notifyError(e.message),
+        onSettled: () => qc.invalidateQueries({ queryKey: platformKeys.backup }),
+    })
+    const last = data?.last
+    const running = last?.status === "running"
+
+    return (
+        <Section
+            title="Database backup"
+            caption={<>Emails a zipped copy of the database to {data?.to.join(", ") || "the saved address"}. The time and address are set in <Link to="/super/settings" className="text-primary">Server settings</Link>.</>}
+        >
+            {data && (
+                <div className="text-sm text-text/60">
+                    {last?.status === "sent" && <p>Last sent {when(last.startedAt)} ({fileSize(last.size)})</p>}
+                    {!last && <p>No backup has been sent yet</p>}
+                    <p>{data.next ? `Next: ${when(data.next)}` : "Automatic backups are off"}</p>
+                </div>
+            )}
+            {last?.status === "failed" && (
+                <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{when(last.startedAt)}: {last.error}</p>
+            )}
+            <button onClick={() => start.mutate()} disabled={running || start.isPending} className={button}>
+                {running || start.isPending ? "Sending…" : "Send a backup now"}
+            </button>
+        </Section>
+    )
+}
+
 /** Checks that messages really go out and that files can be stored. */
 const Testing = () => (
     <div className="flex flex-col gap-6 max-w-3xl">
         <div>
             <h3 className="text-xl font-semibold">Testing</h3>
-            <p className="text-sm text-text/40">Check that messages and file storage work, using the settings in use now</p>
+            <p className="text-sm text-text/40">Check that messages, file storage and backups work, using the settings in use now</p>
         </div>
         <TextTest />
         <EmailTest />
         <PushTest />
         <StorageTest />
+        <BackupTest />
     </div>
 )
 
