@@ -18,6 +18,7 @@ import Roles from "../pages/admin/roles"
 import profile from "../pages/admin/profile"
 import { useQuery } from "@tanstack/react-query"
 import Modal from "../components/Modal"
+import { useNeedsPhone } from "../components/PhoneGate"
 import AddRouterFlow from "../components/AddRouterFlow"
 import { useAuthStore } from "../store/auth"
 import { routerApi, unwrap } from "../api/routers"
@@ -44,8 +45,10 @@ const Admin = () => {
         staleTime: Infinity,
     })
 
+    // One question at a time: the phone number comes first (PhoneGate).
+    const needsPhone = useNeedsPhone()
     const status = gate.data
-    const locked = Boolean(status) && !status!.anyConnected
+    const locked = Boolean(status) && !status!.anyConnected && !needsPhone
     const start = status && status.routerCount > 0 ? "connect" : "create"
 
     // Super admins have no tenant workspace; send them to the console.

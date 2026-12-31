@@ -4,6 +4,7 @@ import { useAuthStore } from "../store/auth"
 import { syncPush, usePermissions } from "../pwa/permissions"
 import { shouldOffer, useInstallAvailable } from "../pwa/install"
 import PermissionPrompt from "./PermissionPrompt"
+import { useNeedsPhone } from "./PhoneGate"
 
 const ASKED_KEY = "nonyfi.notifications.askedAt"
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000
@@ -24,6 +25,7 @@ const PushSync = () => {
     const perms = usePermissions()
     const installAvailable = useInstallAvailable()
     const [ask, setAsk] = useState(false)
+    const needsPhone = useNeedsPhone()
     const inApp = /^\/(admin|agent|super)/.test(pathname)
 
     useEffect(() => {
@@ -31,11 +33,11 @@ const PushSync = () => {
     }, [signedIn, userId, perms.notifications])
 
     useEffect(() => {
-        if (!signedIn || !inApp || ask || perms.notifications !== "prompt" || shouldOffer()) return
+        if (!signedIn || !inApp || needsPhone || ask || perms.notifications !== "prompt" || shouldOffer()) return
         const at = Number(localStorage.getItem(ASKED_KEY) || 0)
         if (Date.now() - at < SNOOZE_MS) return
         setAsk(true)
-    }, [signedIn, inApp, perms.notifications, installAvailable, ask])
+    }, [signedIn, inApp, needsPhone, perms.notifications, installAvailable, ask])
 
     const close = () => {
         localStorage.setItem(ASKED_KEY, String(Date.now()))

@@ -2,15 +2,17 @@ import { useEffect, useState } from "react"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
 import { User } from "../pages/admin/users"
-import PhoneField from "../components/PhoneField"
+import PhoneField, { isValidPhone } from "../components/PhoneField"
 import Switch from "../components/Switch"
+import { toE164 } from "../api/payment"
+import { notifyError } from "../utils/notify"
 
 export interface UserFormValues {
     name: string
     email: string
     phone: string
     role: string
-    /** Email the generated sign-in details (create only). */
+    /** Send the generated sign-in details (create only). */
     sendInvite?: boolean
 }
 
@@ -80,7 +82,7 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
                     ? {
                         name: initialValue.name,
                         email: initialValue.email,
-                        phone: initialValue.phone,
+                        phone: toE164(initialValue.phone ?? ""),
                         role: initialValue.role,
                     }
                     : emptyForm
@@ -93,6 +95,7 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
 
     const handleSubmit = () => {
         if (submitting) return
+        if (!isValidPhone(form.phone)) return notifyError("Enter a valid phone number.")
         onSubmit(form)
     }
 
@@ -146,10 +149,10 @@ const UserFormModal = ({ open, onClose, onSubmit, initialValue, submitting = fal
                 {mode === "create" && (
                     <div className="flex items-center justify-between gap-4 rounded-lg bg-text/[0.03] px-4 py-3">
                         <div>
-                            <p className="text-sm font-medium">Email an invitation</p>
+                            <p className="text-sm font-medium">Send an invitation</p>
                             <p className="text-xs text-text/45">Sends the sign-in link and a temporary password. You can also share them on WhatsApp next.</p>
                         </div>
-                        <Switch checked={form.sendInvite !== false} onChange={v => setForm(p => ({ ...p, sendInvite: v }))} aria-label="Email an invitation" />
+                        <Switch checked={form.sendInvite !== false} onChange={v => setForm(p => ({ ...p, sendInvite: v }))} aria-label="Send an invitation" />
                     </div>
                 )}
             </div>

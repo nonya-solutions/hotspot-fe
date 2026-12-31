@@ -71,23 +71,23 @@ export const notifyInfo = (msg: string) => {
 }
 
 /**
- * One clear toast for what happened to an email the server tried to send
- * (status/message from the API: sent, failed, pending, log, skipped).
+ * One clear toast for what happened to an invitation the server tried to
+ * send by email or text (status/message from the API: sent, failed,
+ * pending, log, skipped).
  */
-export const notifyEmail = (status?: string, message?: string, to?: string) => {
-    const who = to ? ` to ${to}` : ""
+export const notifyInvite = (status?: string, message = "") => {
     switch (status) {
         case "sent":
-            notifySuccess(`Invitation emailed${who}`)
+            notifySuccess(`Invitation sent. ${message}`)
             break
         case "failed":
-            notifyError(`Email not sent${who}. ${message || ""} Share the details by WhatsApp or copy instead.`.replace(/\s+/g, " "))
+            notifyError(`Invitation not sent. ${message} Share the details by WhatsApp or copy instead.`.replace(/\s+/g, " "))
             break
         case "pending":
-            notifyInfo(`Still sending the email${who}. Share the details another way if it doesn't arrive.`)
+            notifyInfo("Still sending the invitation. Share the details another way if it doesn't arrive.")
             break
         case "log":
-            notifyWarning("Email isn't switched on yet, so nothing was emailed. Share the details by WhatsApp or copy.")
+            notifyWarning("Email isn't switched on yet, so nothing was sent. Share the details by WhatsApp or copy.")
             break
     }
 }

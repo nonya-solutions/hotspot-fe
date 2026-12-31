@@ -64,7 +64,7 @@ const Sms = () => {
         <div className="flex flex-col gap-6 max-w-3xl">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h3 className="text-xl font-semibold">SMS</h3>
+                    <h3 className="text-xl font-semibold">SMS providers</h3>
                     <p className="text-sm text-text/40">
                         Who sends voucher codes. What tenants pay per text is in <Link to="/super/policy" className="text-primary">Platform policy</Link>.
                     </p>

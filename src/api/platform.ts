@@ -300,7 +300,7 @@ export const platformApi = {
     testPush: () =>
         unwrap(Post<{ message: string }, object>("platform/push/test", {}, { timeoutMs: 60000, silent: true })),
     serverSettings: () =>
-        unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string } }>("platform/server-settings", { timeoutMs: 30000 })),
+        unwrap(Get<{ settings: ServerSetting[]; payments: { ok: boolean; message: string }; sending: { sms: boolean; email: boolean } }>("platform/server-settings", { timeoutMs: 30000 })),
     saveServerSettings: (values: Record<string, string | null>) =>
         unwrap(Put<unknown, { values: Record<string, string | null> }>("platform/server-settings", { values }, { silent: true })),
     decidePayout: (id: number, status: "success" | "failed") =>

@@ -4,7 +4,7 @@ import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import UserFormModal, { UserFormValues } from "../../forms/user"
 import { Base } from "../../components/core"
 import { Get, Post, Put, DeleteReq } from "../../api/index"
-import { notifySuccess, pretty, notifyEmail } from "../../utils/notify"
+import { notifySuccess, pretty, notifyInvite } from "../../utils/notify"
 import CredentialsModal, { Credentials } from "../../components/CredentialsModal"
 import Modal from "../../components/Modal"
 import Switch from "../../components/Switch"
@@ -56,7 +56,7 @@ const Users = () => {
       if (res.status >= 400) return
       setUsers(prev => prev.map(u => (u.ID === resetting.ID ? res.data.member : u)))
       if (res.data.credentials) setShared({ user: res.data.member, credentials: res.data.credentials, email: res.data.email, reset: true })
-      notifyEmail(res.data.email, res.data.emailMessage, res.data.member?.email)
+      notifyInvite(res.data.email, res.data.emailMessage)
       setResetting(null)
     } catch {
       // already shown as a toast by the API client
@@ -108,7 +108,7 @@ const Users = () => {
         const { member, credentials, email, emailMessage } = res.data
         setUsers(prev => [...prev.filter(u => u.ID !== member.ID), member])
         if (credentials) setShared({ user: member, credentials, email, emailMessage, reset: false })
-        notifyEmail(email, emailMessage, member?.email)
+        notifyInvite(email, emailMessage)
       }
       setModalOpen(false)
     } catch {

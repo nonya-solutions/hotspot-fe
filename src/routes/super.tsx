@@ -9,6 +9,7 @@ import RouterMap from "../pages/super/map"
 import Policy from "../pages/super/policy"
 import Sms from "../pages/super/sms"
 import ServerSettings from "../pages/super/settings"
+import Messages from "../pages/super/messages"
 import Testing from "../pages/super/testing"
 import Development from "../pages/super/development"
 import Profile from "../pages/admin/profile"
@@ -28,6 +29,7 @@ const Super = () => (
             <Route path="/support" Component={Support} />
             <Route path="/sms" Component={Sms} />
             <Route path="/settings" Component={ServerSettings} />
+            <Route path="/messages" Component={Messages} />
             <Route path="/testing" Component={Testing} />
             <Route path="/development" Component={Development} />
             <Route path="/profile" Component={Profile} />

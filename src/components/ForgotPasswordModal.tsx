@@ -7,7 +7,7 @@ import { publicApi, useContact } from "../api/platform"
 import { notifySuccess } from "../utils/notify"
 
 /**
- * "Forgot password?" help: sends a support request that the platform's
+ * Help for people the reset code (pages/auth/forgot) can't reach: sends a support request that the platform's
  * super admins see in the console (Support). The reply goes to the email
  * given here. Contact details come from the platform settings.
  */
@@ -80,7 +80,7 @@ const ForgotPasswordModal = ({ open, onClose, email: initialEmail = "" }: { open
                         <LifebuoyIcon size={22} weight="fill" />
                     </span>
                     <div className="min-w-0">
-                        <h2 className="text-lg font-semibold">Reset your password</h2>
+                        <h2 className="text-lg font-semibold">Get help signing in</h2>
                         <p className="text-sm text-text/55">
                             Tell us the email you sign in with. Our support team will verify it's you and help you get back in.
                         </p>

@@ -10,6 +10,7 @@ import Super from "./super"
 import Agent from "./agent"
 import Terms from "../pages/legal/terms"
 import Privacy from "../pages/legal/privacy"
+import PhoneGate from "../components/PhoneGate"
 import Remote from "../pages/remote"
 
 
@@ -33,6 +34,7 @@ const index = () => {
                 <Route path="/remote" Component={Remote} />
                 <Route path="/*" Component={NotFound} />
             </Routes>
+            <PhoneGate />
         </Layout>
     )
 }

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckIcon, CopyIcon, EnvelopeSimpleIcon, WhatsappLogoIcon, WarningIcon } from "@phosphor-icons/react"
+import { CheckIcon, CopyIcon, PaperPlaneTiltIcon, WhatsappLogoIcon, WarningIcon } from "@phosphor-icons/react"
 import Modal from "./Modal"
 import { whatsappLink } from "../api/agent"
 import { notifySuccess } from "../utils/notify"
@@ -114,22 +114,22 @@ const CredentialsModal = ({ open, onClose, credentials, name, phone, business, e
 
                 {emailState === "sent" && (
                     <p className="flex items-center gap-2 text-xs text-primary">
-                        <EnvelopeSimpleIcon size={14} /> Emailed to {credentials.email}.
+                        <PaperPlaneTiltIcon size={14} /> {emailMessage}
                     </p>
                 )}
                 {emailState === "pending" && (
                     <p className="flex items-center gap-2 text-xs text-text/55">
-                        <EnvelopeSimpleIcon size={14} /> Still sending to {credentials.email}. Share the details above if it doesn't arrive.
+                        <PaperPlaneTiltIcon size={14} /> Still sending. Share the details above if it doesn't arrive.
                     </p>
                 )}
                 {emailState === "failed" && (
                     <p className="flex items-start gap-2 text-xs text-danger">
-                        <WarningIcon size={14} className="mt-0.5 shrink-0" /> Email not sent. {emailMessage} Share the details above instead.
+                        <WarningIcon size={14} className="mt-0.5 shrink-0" /> {emailMessage} Share the details above instead.
                     </p>
                 )}
                 {emailState === "log" && (
                     <p className="flex items-center gap-2 text-xs text-orange-400">
-                        <WarningIcon size={14} /> Email isn't switched on yet, so nothing was emailed. Share the details above instead.
+                        <WarningIcon size={14} /> Email isn't switched on yet, so nothing was sent. Share the details above instead.
                     </p>
                 )}
                 <p className="text-xs text-text/40">

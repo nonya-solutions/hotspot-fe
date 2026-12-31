@@ -5,6 +5,7 @@ import { useAuthStore } from "../../store/auth"
 import { User } from "../admin/users"
 import Loader from "../../components/Loader"
 import { notifyError } from "../../utils/notify"
+import PhoneField, { isValidPhone } from "../../components/PhoneField"
 import GoogleSignIn from "../../components/GoogleSignIn"
 import { AuthField, AuthLayout, OrDivider } from "../../components/AuthLayout"
 import { EnvelopeSimpleIcon, LockSimpleIcon, UserIcon } from "@phosphor-icons/react"
@@ -12,6 +13,7 @@ import { EnvelopeSimpleIcon, LockSimpleIcon, UserIcon } from "@phosphor-icons/re
 interface SignupRequest {
     name: string
     email: string
+    phone: string
     password: string
 }
 
@@ -26,6 +28,7 @@ const Signup = () => {
     const [name, setName] = useState("")
     // Prefilled from the landing page's "Enter your email" field.
     const [email, setEmail] = useState(() => new URLSearchParams(window.location.search).get("email") ?? "")
+    const [phone, setPhone] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
     const { setAuth } = useAuthStore()
@@ -37,12 +40,17 @@ const Signup = () => {
             notifyError("Please fill in your name, email and password.")
             return
         }
+        if (!isValidPhone(phone)) {
+            notifyError("Enter a valid phone number.")
+            return
+        }
 
         setLoading(true)
         try {
             const res = await Post<SignupResponse, SignupRequest>("auth/signup", {
                 name,
                 email,
+                phone,
                 password,
             })
 
@@ -84,6 +92,7 @@ const Signup = () => {
                     placeholder="you@business.com"
                     autoComplete="email"
                 />
+                <PhoneField look="auth" label="Phone number" value={phone} onChange={setPhone} />
                 <AuthField
                     label="Password"
                     type="password"

@@ -76,10 +76,11 @@ interface AuthFieldProps {
     autoComplete?: string
     trailing?: ReactNode
     autoFocus?: boolean
+    inputMode?: "text" | "numeric" | "email"
 }
 
 /** Labelled input with a leading icon; passwords get a show/hide toggle. */
-export const AuthField = ({ label, icon, type = "text", value, onChange, placeholder, autoComplete, trailing, autoFocus }: AuthFieldProps) => {
+export const AuthField = ({ label, icon, type = "text", value, onChange, placeholder, autoComplete, trailing, autoFocus, inputMode }: AuthFieldProps) => {
     const [show, setShow] = useState(false)
     const isPassword = type === "password"
     return (
@@ -97,6 +98,7 @@ export const AuthField = ({ label, icon, type = "text", value, onChange, placeho
                     placeholder={placeholder}
                     autoComplete={autoComplete}
                     autoFocus={autoFocus}
+                    inputMode={inputMode}
                     className="h-full w-full min-w-0 bg-transparent outline-none placeholder:text-text/45"
                 />
                 {isPassword && (

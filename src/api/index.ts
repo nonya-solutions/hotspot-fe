@@ -164,7 +164,7 @@ const headersFor = (token: string | null, json: boolean, confirm: string | null 
 };
 
 // Auth endpoints answer 401 for wrong credentials: never "refresh" those.
-const isAuthPath = (path: string) => /^auth\/(login|signup|google|refresh|logout)/.test(path);
+const isAuthPath = (path: string) => /^auth\/(login|signup|google|refresh|logout|forgot|reset)/.test(path);
 
 /**
  * One attempt with its own timeout, linked to the caller's signal. The

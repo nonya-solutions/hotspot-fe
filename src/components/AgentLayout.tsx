@@ -1,8 +1,9 @@
 import { ReactNode, useState } from "react"
-import { NavLink, useNavigate } from "react-router"
+import { useNavigate } from "react-router"
 import { ChartLineUpIcon, ListIcon, PowerIcon, StorefrontIcon, UserCircleIcon } from "@phosphor-icons/react"
 import { useQuery } from "@tanstack/react-query"
 import Logo from "./Logo"
+import SideNav, { type NavGroup } from "./SideNav"
 import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
 import AccountSheet from "./AccountSheet"
@@ -12,29 +13,12 @@ import PageTransition from "./PageTransition"
 import { useAuthStore } from "../store/auth"
 import { agentApi, agentKeys } from "../api/agent"
 
-const LINKS = [
-    { to: "/agent", label: "My sales", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
-    { to: "/agent/account", label: "Account", icon: <UserCircleIcon weight="fill" size={18} />, end: false },
-]
-
-const Nav = ({ onNavigate }: { onNavigate?: () => void }) => (
-    <nav className="p-3 w-full flex flex-col gap-1">
-        {LINKS.map(l => (
-            <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                    `flex items-center gap-3 h-11 px-3.5 rounded-lg text-sm transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-text/75 hover:bg-text/[0.05] hover:text-text"}`
-                }
-            >
-                {l.icon}
-                {l.label}
-            </NavLink>
-        ))}
-    </nav>
-)
+const groups: NavGroup[] = [{
+    items: [
+        { to: "/agent", label: "My sales", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
+        { to: "/agent/account", label: "Account", icon: <UserCircleIcon weight="fill" size={18} /> },
+    ],
+}]
 
 /**
  * Agent portal shell: the same layout as the owner's dashboard - a
@@ -63,7 +47,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
                     <Logo size={22} />
                 </div>
                 <div className="flex-1 min-h-0 overflow-auto">
-                    <Nav />
+                    <SideNav groups={groups} />
                 </div>
             </aside>
 
@@ -100,7 +84,7 @@ const AgentLayout = ({ children }: { children: ReactNode }) => {
 
                 <div className="md:hidden">
                     <Modal open={menu} onClose={() => setMenu(false)} position="left" className="!min-w-[80%] !max-w-[80%]">
-                        <Nav onNavigate={() => setMenu(false)} />
+                        <SideNav groups={groups} onNavigate={() => setMenu(false)} />
                     </Modal>
                 </div>
 

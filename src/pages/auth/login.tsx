@@ -6,7 +6,6 @@ import { useAuthStore } from "../../store/auth"
 import { User } from "../admin/users"
 import { notifyError } from "../../utils/notify"
 import GoogleSignIn from "../../components/GoogleSignIn"
-import ForgotPasswordModal from "../../components/ForgotPasswordModal"
 import { AuthField, AuthLayout, OrDivider } from "../../components/AuthLayout"
 import { EnvelopeSimpleIcon, LockSimpleIcon } from "@phosphor-icons/react"
 
@@ -28,7 +27,6 @@ const Login = () => {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [loading, setLoading] = useState(false)
-    const [forgotOpen, setForgotOpen] = useState(false)
     const { setAuth } = useAuthStore()
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -85,7 +83,7 @@ const Login = () => {
                     placeholder="Your password"
                     autoComplete="current-password"
                     trailing={
-                        <button type="button" onClick={e => { e.preventDefault(); setForgotOpen(true) }} className="text-xs font-normal text-primary hover:underline">
+                        <button type="button" onClick={e => { e.preventDefault(); navigate("/auth/forgot", { state: { email } }) }} className="text-xs font-normal text-primary hover:underline">
                             Forgot password?
                         </button>
                     }
@@ -104,8 +102,6 @@ const Login = () => {
                 New to NonyFi?{" "}
                 <Link className="font-medium text-primary hover:underline" to="/auth/signup">Create an account</Link>
             </p>
-
-            <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} email={email} />
         </AuthLayout>
     )
 }

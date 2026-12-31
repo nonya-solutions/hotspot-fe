@@ -54,8 +54,8 @@ const ServerSettings = () => {
     const modeSetting = settings.find(s => s.gateway === gateway && s.type === "select")
     const isLive = (v: string) => ["live", "production", "prod"].includes(v.toLowerCase())
     const live = isLive(current(modeSetting))
-    // Only the chosen gateway's settings, and only its sandbox or live keys.
-    const shown = settings.filter(s => !s.gateway || (s.gateway === gateway && (!s.mode || (s.mode === "live") === live)))
+    // Message delivery has its own page. Only the chosen gateway's settings, and only its sandbox or live keys.
+    const shown = settings.filter(s => s.group !== "messages" && (!s.gateway || (s.gateway === gateway && (!s.mode || (s.mode === "live") === live))))
 
     const goingLive = live && (!!modeSetting && modeSetting.key in draft || "PAYMENT_PROVIDER" in draft)
     const submit = () => goingLive ? setConfirmLive(true) : save.mutate()

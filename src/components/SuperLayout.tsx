@@ -3,11 +3,12 @@ import NotificationBell from "./NotificationBell"
 import ThemeToggle from "./ThemeToggle"
 import AccountSheet from "./AccountSheet"
 import Avatar from "./Avatar"
-import { Link, Navigate, NavLink, useNavigate } from "react-router"
+import { Link, Navigate, useNavigate } from "react-router"
 import {
-    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, GearSixIcon, FlaskIcon, PaperPlaneTiltIcon, UserIcon,
+    BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, EnvelopeSimpleIcon, GearSixIcon, FlaskIcon, PaperPlaneTiltIcon, UserIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
+import SideNav, { type NavGroup } from "./SideNav"
 import PageTransition from "./PageTransition"
 import Switch from "./Switch"
 import { useUiPrefs } from "../store/ui"
@@ -16,41 +17,56 @@ import { useAuthStore } from "../store/auth"
 
 export const SUPER_ADMIN = "super-admin"
 
-const links = [
-    { to: "/super", label: "Overview", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
-    { to: "/super/tenants", label: "Tenants", icon: <BuildingsIcon weight="fill" size={18} /> },
-    { to: "/super/payouts", label: "Payouts", icon: <MoneyWavyIcon weight="fill" size={18} /> },
-    { to: "/super/wallet", label: "Wallet", icon: <WalletIcon weight="fill" size={18} /> },
-    { to: "/super/routers", label: "Routers", icon: <NetworkIcon weight="fill" size={18} /> },
-    { to: "/super/map", label: "Map", icon: <MapTrifoldIcon weight="fill" size={18} /> },
-    { to: "/super/support", label: "Support", icon: <LifebuoyIcon weight="fill" size={18} /> },
-    { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
-    { to: "/super/sms", label: "SMS", icon: <ChatTextIcon weight="fill" size={18} /> },
-    { to: "/super/settings", label: "Server settings", icon: <GearSixIcon weight="fill" size={18} /> },
-    { to: "/super/testing", label: "Testing", icon: <PaperPlaneTiltIcon weight="fill" size={18} /> },
-    { to: "/super/development", label: "Development", icon: <FlaskIcon weight="fill" size={18} /> },
+const groups: NavGroup[] = [
+    {
+        items: [
+            { to: "/super", label: "Overview", icon: <ChartLineUpIcon weight="fill" size={18} />, end: true },
+        ],
+    },
+    {
+        title: "Customers",
+        items: [
+            { to: "/super/tenants", label: "Tenants", icon: <BuildingsIcon weight="fill" size={18} /> },
+            { to: "/super/support", label: "Support", icon: <LifebuoyIcon weight="fill" size={18} /> },
+        ],
+    },
+    {
+        title: "Money",
+        items: [
+            { to: "/super/wallet", label: "Wallet", icon: <WalletIcon weight="fill" size={18} /> },
+            { to: "/super/payouts", label: "Payouts", icon: <MoneyWavyIcon weight="fill" size={18} /> },
+        ],
+    },
+    {
+        title: "Network",
+        items: [
+            { to: "/super/routers", label: "Routers", icon: <NetworkIcon weight="fill" size={18} /> },
+            { to: "/super/map", label: "Map", icon: <MapTrifoldIcon weight="fill" size={18} /> },
+        ],
+    },
+    {
+        title: "Messages",
+        items: [
+            { to: "/super/messages", label: "Message delivery", icon: <EnvelopeSimpleIcon weight="fill" size={18} /> },
+            { to: "/super/sms", label: "SMS providers", icon: <ChatTextIcon weight="fill" size={18} /> },
+            { to: "/super/testing", label: "Testing", icon: <PaperPlaneTiltIcon weight="fill" size={18} /> },
+        ],
+    },
+    {
+        title: "Platform",
+        items: [
+            { to: "/super/policy", label: "Platform policy", icon: <SlidersHorizontalIcon weight="fill" size={18} /> },
+            { to: "/super/settings", label: "Server settings", icon: <GearSixIcon weight="fill" size={18} /> },
+            { to: "/super/development", label: "Development", icon: <FlaskIcon weight="fill" size={18} /> },
+        ],
+    },
 ]
 
 const Nav = ({ onNavigate }: { onNavigate?: () => void }) => {
     const { animations, setAnimations } = useUiPrefs()
     return (
     <div className="flex w-full flex-col justify-between">
-    <nav className="p-3 w-full flex flex-col gap-1">
-        {links.map(l => (
-            <NavLink
-                key={l.to}
-                to={l.to}
-                end={l.end}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                    `flex items-center gap-3 h-11 px-3.5 rounded-lg text-sm transition-colors ${isActive ? "bg-primary/10 text-primary font-medium" : "text-text/75 hover:bg-text/[0.05] hover:text-text"}`
-                }
-            >
-                {l.icon}
-                {l.label}
-            </NavLink>
-        ))}
-    </nav>
+    <SideNav groups={groups} onNavigate={onNavigate} />
     <div className="m-3 flex items-center justify-between gap-3 rounded-lg bg-text/[0.04] px-3.5 py-3">
         <span className="text-sm text-text/75">Animations</span>
         <Switch checked={animations} onChange={setAnimations} aria-label="Animations" />
