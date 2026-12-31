@@ -269,6 +269,7 @@ const Users = () => {
         credentials={shared?.credentials ?? null}
         name={shared?.user.name}
         phone={shared?.user.phone}
+        role={shared?.user.role}
         emailState={shared?.email}
         emailMessage={shared?.emailMessage}
         reset={shared?.reset}

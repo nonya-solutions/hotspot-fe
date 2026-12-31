@@ -17,6 +17,8 @@ interface Props {
     credentials: Credentials | null
     name?: string
     phone?: string
+    /** Team role, e.g. "Hotspot Admin". */
+    role?: string
     business?: string
     /** "queued" | "log" | "skipped" from the API. */
     emailState?: string
@@ -31,13 +33,13 @@ interface Props {
  * not stored anywhere readable, so closing this is final - "New sign-in
  * details" on the member issues another.
  */
-const CredentialsModal = ({ open, onClose, credentials, name, phone, business, emailState, emailMessage, reset }: Props) => {
+const CredentialsModal = ({ open, onClose, credentials, name, phone, role, business, emailState, emailMessage, reset }: Props) => {
     const [copied, setCopied] = useState<string | null>(null)
     if (!credentials) return null
 
     const who = name ? name.split(" ")[0] : "there"
     const message =
-        `Hi ${who}, ${reset ? "here are your new" : "you've been added to"} ${business ? `${business} on ` : ""}NonyFi${reset ? " sign-in details" : " as an agent"}.\n\n` +
+        `Hi ${who}, ${reset ? "here are your new" : "you've been added to"} ${business ? `${business} on ` : ""}NonyFi${reset ? " sign-in details" : ` as ${role?.startsWith("Hotspot") ? `a ${role.toLowerCase()}` : "an agent"}`}.\n\n` +
         `Sign in: ${credentials.loginUrl}\n` +
         `Email: ${credentials.email}\n` +
         `Temporary password: ${credentials.password}\n\n` +
