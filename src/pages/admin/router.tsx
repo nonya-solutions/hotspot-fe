@@ -26,6 +26,29 @@ const chartTooltipStyle = {
     wrapperClassName: "!bg-overlay !border-0 !ring-1 !ring-text/10 !text-text !rounded-lg !text-xs !px-3 !py-2 !shadow-md",
 }
 
+/** Same clock as every other time in the app, whatever the phone is set to. */
+const clockTime = (at: unknown) =>
+    new Date(Number(at)).toLocaleTimeString("en-GB", { timeZone: "Africa/Kampala", hour: "2-digit", minute: "2-digit" })
+
+/** A real time axis, so minutes without readings take up their own space. */
+const timeAxis = {
+    dataKey: "at",
+    type: "number" as const,
+    scale: "time" as const,
+    domain: ["dataMin", "dataMax"] as [string, string],
+    tickFormatter: clockTime,
+}
+
+/** Readings come every 30s; a longer silence is drawn as a break. */
+const GAP_MS = 100_000
+type ChartPoint = { at: number } & Partial<Omit<DashboardStatPoint, "at">>
+const withBreaks = (points: DashboardStatPoint[]): ChartPoint[] =>
+    points.flatMap((p, i) => {
+        const at = p.at ?? 0
+        const before = points[i - 1]?.at
+        return before && at - before > GAP_MS ? [{ at: before + 1 }, { ...p, at }] : [{ ...p, at }]
+    })
+
 const StatusPill = ({ connected, online }: { connected: boolean; online: boolean }) => {
     const [label, cls, dot] = online
         ? ["Online", "bg-primary/10 text-primary", "bg-primary"]
@@ -71,10 +94,13 @@ const Routers = () => {
         return () => clearInterval(t)
     }, [dashboard?.uptimeSeconds])
 
-    const series: DashboardStatPoint[] = dashboard?.stats?.length
-        ? dashboard.stats
-        : [{ time: "now", cpu: 0, memory: 0, download: 0, upload: 0, activeUsers: 0 }]
-    const latest = series[series.length - 1]
+    const online = Boolean(dashboard?.online)
+    const readings = (dashboard?.stats ?? []).filter(p => p.at)
+    const series = withBreaks(readings)
+    // No readings yet: show a dash, not a zero that was never measured.
+    const latest = readings.length ? readings[readings.length - 1] : null
+    const when = (now: string) => !latest ? "No readings yet" : online ? now : "When it last checked in"
+    const period = online || !latest ? "last 30 min" : "before it went offline"
 
     const invalidate = () => queryClient.invalidateQueries({ queryKey: ["routers"] })
 
@@ -106,7 +132,7 @@ const Routers = () => {
         onError: (e: Error) => notifyError(e.message),
     })
 
-    const maxUsers = Math.max(4, ...series.map(p => p.activeUsers))
+    const maxUsers = Math.max(4, ...readings.map(p => p.activeUsers))
 
     return (
         <div className="flex flex-col gap-6">
@@ -133,16 +159,16 @@ const Routers = () => {
                     </button>
                     <button
                         onClick={() => sync.mutate()}
-                        disabled={!connected || sync.isPending}
-                        title={connected ? "Send any vouchers made for this router to it now" : "The router needs to be online for this"}
+                        disabled={!online || sync.isPending}
+                        title={online ? "Send any vouchers made for this router to it now" : "The router needs to be online for this"}
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
                     >
                         <TicketIcon size={16} /> {sync.isPending ? "Syncing…" : "Sync vouchers"}
                     </button>
                     <button
                         onClick={() => pushPortal.mutate()}
-                        disabled={!connected || pushPortal.isPending}
-                        title={connected ? "Put the latest login page and free-trial setting on this router now" : "The router needs to be online for this"}
+                        disabled={!online || pushPortal.isPending}
+                        title={online ? "Put the latest login page and free-trial setting on this router now" : "The router needs to be online for this"}
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm disabled:opacity-50 bg-text/[0.04]"
                     >
                         <BrowserIcon size={16} /> {pushPortal.isPending ? "Updating…" : "Update portal"}
@@ -179,17 +205,17 @@ const Routers = () => {
                 <div className="flex flex-wrap gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[180px]" />)}</div>
             ) : (
                 <div className="flex flex-wrap gap-3">
-                    <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={formatUptime(uptime)} caption={dashboard?.online ? "Since the router last booted" : "Router offline"} />
-                    <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/analytics" label="Active users" title={String(latest.activeUsers)} caption="Logged into the hotspot now" />
-                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={`${Math.round(latest.cpu)}%`} caption="Right now" />
-                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={`${latest.memory.toFixed(1)}%`} caption="Memory in use" />
+                    <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={online ? formatUptime(uptime) : "—"} caption={online ? "Since the router last booted" : "Router offline"} />
+                    <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/analytics" label="Active users" title={latest ? String(latest.activeUsers) : "—"} caption={when("Logged into the hotspot now")} />
+                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={latest ? `${Math.round(latest.cpu)}%` : "—"} caption={when("Right now")} />
+                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={latest ? `${latest.memory.toFixed(1)}%` : "—"} caption={when("Memory in use")} />
                 </div>
             )}
 
             {/* Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-xl p-4 text-text bg-pale">
-                    <p className="text-sm font-medium mb-3">CPU & memory (last 30 min)</p>
+                    <p className="text-sm font-medium mb-3">CPU & memory ({period})</p>
                     {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
                             <AreaChart data={series}>
@@ -203,9 +229,9 @@ const Routers = () => {
                                         <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
-                                <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                                <XAxis {...timeAxis} tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
                                 <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} unit="%" width={44} />
-                                <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${Number(v).toFixed(1)}%`, name === "cpu" ? "CPU" : "Memory"]} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} labelFormatter={clockTime} formatter={(v, name) => [`${Number(v).toFixed(1)}%`, name === "cpu" ? "CPU" : "Memory"]} />
                                 <Area type="monotone" dataKey="cpu" stroke="var(--chart-6)" strokeWidth={2} fill="url(#cpuGradient)" name="cpu" />
                                 <Area type="monotone" dataKey="memory" stroke="var(--chart-2)" strokeWidth={2} fill="url(#memoryGradient)" name="memory" />
                             </AreaChart>
@@ -218,13 +244,13 @@ const Routers = () => {
                 </div>
 
                 <div className="rounded-xl p-4 text-text bg-pale">
-                    <p className="text-sm font-medium mb-3">Hotspot traffic rate</p>
+                    <p className="text-sm font-medium mb-3">Hotspot traffic rate ({period})</p>
                     {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
                             <LineChart data={series}>
-                                <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                                <XAxis {...timeAxis} tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
                                 <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} tickFormatter={v => `${formatBytes(v)}/s`} width={72} />
-                                <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v, name) => [`${formatBytes(Number(v))}/s`, String(name)]} />
+                                <Tooltip cursor={false} {...chartTooltipStyle} labelFormatter={clockTime} formatter={(v, name) => [`${formatBytes(Number(v))}/s`, String(name)]} />
                                 <Line type="monotone" dataKey="download" stroke="var(--chart-4)" strokeWidth={2} dot={false} name="Download" />
                                 <Line type="monotone" dataKey="upload" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Upload" />
                             </LineChart>
@@ -238,7 +264,7 @@ const Routers = () => {
             </div>
 
             <div className="rounded-xl p-4 text-text bg-pale">
-                <p className="text-sm font-medium mb-3">Active users over time</p>
+                <p className="text-sm font-medium mb-3">Active users ({period})</p>
                 {dashboardQuery.isLoading ? <SkeletonChart height={220} /> : (
                     <ResponsiveContainer width="100%" height={220}>
                         <AreaChart data={series}>
@@ -248,9 +274,9 @@ const Routers = () => {
                                     <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.02} />
                                 </linearGradient>
                             </defs>
-                            <XAxis dataKey="time" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
+                            <XAxis {...timeAxis} tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
                             <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} allowDecimals={false} domain={[0, maxUsers]} width={32} />
-                            <Tooltip cursor={false} {...chartTooltipStyle} formatter={(v) => [Number(v), "Active users"]} />
+                            <Tooltip cursor={false} {...chartTooltipStyle} labelFormatter={clockTime} formatter={(v) => [Number(v), "Active users"]} />
                             <Area type="monotone" dataKey="activeUsers" stroke="var(--chart-5)" strokeWidth={2} fill="url(#usersGradient)" />
                         </AreaChart>
                     </ResponsiveContainer>

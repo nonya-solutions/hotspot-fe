@@ -88,7 +88,8 @@ const TOPIC_KEYS: Record<string, readonly unknown[][]> = {
 }
 
 // The router switcher shows online state from ["routers","list"]; stats
-// arrive every poll, so refresh that list at most once a minute.
+// arrive every poll, so refresh that list at most every 20s (it must agree with
+// the router page, which refreshes on every one).
 let lastListRefresh = 0
 
 const pendingKeys = new Map<string, unknown[]>()
@@ -111,7 +112,7 @@ const hydrate = (ev: LiveEvent) => {
     // pages, which listen themselves - skip the broad invalidation.
     if (ev.topic === "router" && ev.action === "stats") {
         const now = Date.now()
-        if (now - lastListRefresh > 60_000) {
+        if (now - lastListRefresh > 20_000) {
             lastListRefresh = now
             queueInvalidate([["router", "dashboard"], ["routers", "list"]])
         } else queueInvalidate([["router", "dashboard"]])

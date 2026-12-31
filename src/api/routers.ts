@@ -56,6 +56,8 @@ export interface SetupProgress {
 
 export interface DashboardStatPoint {
     time: string
+    /** When it was read (unix ms). Missing = the router has no readings yet. */
+    at?: number
     cpu: number
     memory: number
     download: number
