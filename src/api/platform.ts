@@ -136,12 +136,12 @@ export interface DevStatus {
     vouchers: number
     /** What resetting the whole app would remove. */
     reset: {
-        /** Why it can't run now. */
-        reason: string
         accounts: number
         routers: number
         vouchers: number
         livePayments: number
+        /** Payments and payouts with no result yet; a reset ignores them. */
+        unfinished: number
         superAdmins: number
         /** A backup was emailed in the last hour. */
         backedUp: boolean

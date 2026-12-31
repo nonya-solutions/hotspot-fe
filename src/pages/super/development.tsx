@@ -36,6 +36,7 @@ const ResetApp = ({ status, onDone }: { status: DevStatus; onDone: () => void })
         ["Vouchers and sales", reset.vouchers.toLocaleString()],
         ["Payments", status.payments.toLocaleString()],
         ["Paid with real money", reset.livePayments.toLocaleString()],
+        ["Unfinished payments and payouts", (reset.unfinished ?? 0).toLocaleString()],
         ["Business balances", formatUGX(status.balances)],
     ]
 
@@ -56,7 +57,6 @@ const ResetApp = ({ status, onDone }: { status: DevStatus; onDone: () => void })
                     </div>
                 ))}
             </div>
-            {reset.reason && <p className="rounded-lg bg-orange-400/10 px-4 py-3 text-sm text-orange-400">{reset.reason}</p>}
             {!reset.backedUp && (
                 <p className="rounded-lg bg-orange-400/10 px-4 py-3 text-sm text-orange-400">
                     No backup was emailed in the last hour. Send one from <Link to="/super/testing" className="underline">Testing</Link> first, then open this page again.
@@ -64,8 +64,7 @@ const ResetApp = ({ status, onDone }: { status: DevStatus; onDone: () => void })
             )}
             <button
                 onClick={() => { setPhrase(""); setWithoutBackup(false); setAsking(true) }}
-                disabled={!!reset.reason}
-                className="self-start h-11 px-5 rounded-lg bg-danger text-paper flex items-center gap-2 disabled:opacity-40"
+                className="self-start h-11 px-5 rounded-lg bg-danger text-paper flex items-center gap-2"
             >
                 <TrashIcon size={16} weight="fill" /> Reset the app
             </button>
@@ -97,6 +96,11 @@ const ResetApp = ({ status, onDone }: { status: DevStatus; onDone: () => void })
                     {status.balances > 0 && (
                         <p className="rounded-lg bg-orange-400/10 px-4 py-3 text-sm text-orange-400">
                             Businesses still have {formatUGX(status.balances)} in their wallets. The record of it will be lost.
+                        </p>
+                    )}
+                    {reset.unfinished > 0 && (
+                        <p className="rounded-lg bg-orange-400/10 px-4 py-3 text-sm text-orange-400">
+                            {reset.unfinished.toLocaleString()} unfinished payments or payouts will be ignored. Check the payment provider's dashboard for how they ended.
                         </p>
                     )}
                     {!reset.backedUp && (
