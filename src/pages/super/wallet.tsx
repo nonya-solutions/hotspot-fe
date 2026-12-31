@@ -86,7 +86,7 @@ const PlatformWallet = () => {
     ] : []
 
     return (
-        <div className="flex flex-col gap-6 max-w-4xl">
+        <div className="flex flex-col gap-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h3 className="text-xl font-semibold">Platform wallet</h3>
@@ -103,15 +103,15 @@ const PlatformWallet = () => {
             </div>
 
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
-            {isLoading && <div className="flex flex-wrap gap-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[180px]" />)}</div>}
+            {isLoading && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-32" />)}</div>}
 
             {w && (
                 <>
-                    <div className="flex flex-wrap gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                         <StatCard
                             icon={<BankIcon size={18} weight="fill" />}
                             label={`Money at ${provider}`}
-                            title={held === null ? "—" : formatUGX(held)}
+                            title={held === null ? "—" : formatUGX(Math.floor(held))}
                             caption={held === null ? "Couldn't be checked just now" : market?.environment === "sandbox" ? "Test money" : "Live balance"}
                         />
                         <StatCard icon={<WalletIcon size={18} weight="fill" />} label="Available to withdraw" title={formatUGX(w.available)} caption="To Mobile Money, no fee" />
