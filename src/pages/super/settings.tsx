@@ -124,11 +124,8 @@ const ServerSettings = () => {
                                             <Dropdown value={value} placeholder="Not set" options={s.options ?? []} onChange={v => edit(s, v)} />
                                         ) : (
                                             <input
-                                                type={s.type === "email" ? "email" : "text"}
                                                 inputMode={s.type === "number" ? "numeric" : undefined}
-                                                autoComplete="off"
-                                                spellCheck={false}
-                                                {...(s.type === "secret" ? noFill : {})}
+                                                {...(s.type === "secret" ? noFill : { type: s.type === "email" ? "email" : "text", autoComplete: "off", spellCheck: false })}
                                                 aria-label={s.label}
                                                 className={`bg-field rounded-lg h-11 w-full px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 ${s.type === "secret" ? masked : ""}`}
                                                 value={value}

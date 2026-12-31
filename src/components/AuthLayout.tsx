@@ -94,13 +94,11 @@ export const AuthField = ({ label, icon, type = "text", value, onChange, placeho
             <span className="flex h-12 items-center gap-3 rounded-lg bg-field px-4 transition-colors focus-within:ring-2 focus-within:ring-primary/40">
                 <span className="shrink-0 text-text/40">{icon}</span>
                 <input
-                    type={isPassword && !show ? "password" : isPassword ? "text" : type}
                     value={value}
                     onChange={e => onChange(e.target.value)}
                     placeholder={placeholder}
-                    autoComplete={autoComplete}
                     autoFocus={autoFocus}
-                    {...(typed ? noFill : {})}
+                    {...(typed ? noFill : { type: isPassword && show ? "text" : type, autoComplete })}
                     className={`h-full w-full min-w-0 bg-transparent outline-none placeholder:text-text/45 ${typed && isPassword && !show ? masked : ""}`}
                 />
                 {isPassword && (
