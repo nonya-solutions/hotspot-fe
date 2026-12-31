@@ -45,6 +45,9 @@ const state = (u: PPPoEUser): { status: string; tone: StatusPillProps["tone"] } 
 const until = (u: PPPoEUser) => u.expiresAt ? day(u.expiresAt) : "Starts on first use"
 const usage = (u: PPPoEUser) => u.limitBytes ? `${formatBytes(u.usedBytes)} of ${formatBytes(u.limitBytes)}` : formatBytes(u.usedBytes)
 
+/** The platform's fee when the customer pays the owner directly. */
+const cashFee = (plan: Package | undefined, percent: number) => Math.round((Number(plan?.price) || 0) * percent / 100)
+
 const emptyForm: PPPoEInput = { name: "", phone: "", username: "", password: "", address: "", packageId: 0, starts: "first_use" }
 
 const STARTS: { value: BillingStart; label: string }[] = [
@@ -54,10 +57,11 @@ const STARTS: { value: BillingStart; label: string }[] = [
 ]
 
 /** Add or edit a customer. */
-const CustomerForm = ({ open, editing, plans, onClose, onSaved }: {
+const CustomerForm = ({ open, editing, plans, cashFeePercent, onClose, onSaved }: {
     open: boolean
     editing: PPPoEUser | null
     plans: Package[]
+    cashFeePercent: number
     onClose: () => void
     /** Gives the password of a new account. */
     onSaved: (user: PPPoEUser, password?: string) => void
@@ -80,6 +84,7 @@ const CustomerForm = ({ open, editing, plans, onClose, onSaved }: {
     })
     // Plans that are off can stay on customers who already have them.
     const choices = plans.filter(p => p.isActive || p.ID === editing?.packageId)
+    const fee = cashFee(plans.find(p => p.ID === form.packageId), cashFeePercent)
     const ready = Boolean(form.name.trim() && form.packageId && (!form.phone || isValidPhone(form.phone)))
 
     return (
@@ -115,6 +120,9 @@ const CustomerForm = ({ open, editing, plans, onClose, onSaved }: {
                     onChange={v => set({ packageId: Number(v) })}
                 />
                 {!editing && <Dropdown label="Paid time starts" value={form.starts} options={STARTS} onChange={starts => set({ starts })} />}
+                {!editing && form.starts !== "payment" && fee > 0 && (
+                    <p className="-mt-2 text-xs text-text/60">The first period counts as paid to you directly. A fee of <span className="font-medium text-text">{formatUGX(fee)}</span> ({cashFeePercent}%) is taken from your wallet.</p>
+                )}
                 <label>
                     <span className={label}>Username</span>
                     <input {...noFill} className={input} value={form.username} maxLength={32} onChange={e => set({ username: e.target.value })}
@@ -195,7 +203,7 @@ const PPPoE = () => {
     })
 
     const askPlan = plans.find(p => p.ID === ask?.user.packageId)
-    const renewFee = Math.round((Number(askPlan?.price) || 0) * (data?.cashFeePercent ?? 0) / 100)
+    const renewFee = cashFee(askPlan, data?.cashFeePercent ?? 0)
     const users = data?.users ?? []
     const routers = data?.routers ?? []
     const shown = users.filter(u => matches(search, u.name, u.username, u.phone, u.address, u.packageName))
@@ -338,6 +346,7 @@ const PPPoE = () => {
                 open={form !== null}
                 editing={form?.editing ?? null}
                 plans={plans}
+                cashFeePercent={data?.cashFeePercent ?? 0}
                 onClose={() => setForm(null)}
                 onSaved={(user, password) => {
                     setForm(null)
