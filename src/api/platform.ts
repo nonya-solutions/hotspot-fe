@@ -9,7 +9,7 @@ export interface PolicyDefinition {
     key: string
     label: string
     group: "revenue" | "payouts" | "tenants" | string
-    type: "percent" | "money" | "boolean" | "text" | "email" | "phone" | "date" | "bands"
+    type: "percent" | "money" | "boolean" | "text" | "email" | "phone" | "date" | "bands" | "number"
     default: string
     min: number
     max: number
@@ -190,7 +190,7 @@ export interface BackupStatus {
 export interface SecretKeyStatus {
     ready: boolean
     /** Saved values the current key can't open. */
-    locked: { settings: number; smsProviders: number; routers: number }
+    locked: { settings: number; smsProviders: number; routers: number; pppoe: number }
 }
 
 /** One server setting (GET /platform/server-settings). */
@@ -351,7 +351,11 @@ export const platformApi = {
 
 export const formatPolicyValue = (def: PolicyDefinition | undefined, value: string | undefined) => {
     if (!def) return value ?? ""
-    if (value === undefined || value === "") return def.type === "percent" && def.optional ? "Tiered default" : "Not set"
+    if (value === undefined || value === "") {
+        if (def.key === "pppoe.commissionPercent") return "Normal commission"
+        if (def.type === "number") return "No limit"
+        return def.type === "percent" && def.optional ? "Tiered default" : "Not set"
+    }
     if (def.type === "percent") return `${value}%`
     if (def.type === "money") return `${getCurrency()} ${Number(value).toLocaleString()}`
     if (def.type === "boolean") return value === "true" ? "On" : "Off"

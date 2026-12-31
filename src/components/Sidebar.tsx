@@ -1,14 +1,19 @@
 import {
     ChartBarIcon, CoinsIcon, CreditCardIcon, GearSixIcon, GlobeIcon, HandCoinsIcon, HeadsetIcon, HouseIcon,
-    MoneyWavyIcon, NetworkIcon, PackageIcon, ReceiptIcon, ShieldIcon, UsersIcon,
+    MoneyWavyIcon, NetworkIcon, PackageIcon, PlugsConnectedIcon, ReceiptIcon, ShieldIcon, UsersIcon,
 } from "@phosphor-icons/react"
 import SideNav, { type NavGroup } from "./SideNav"
 import { useAuthStore } from "../store/auth"
 import { MANAGER_ROLE } from "../api/agent"
+import { pppoeKeys, usePPPoEAccess } from "../api/pppoe"
+import { useLive } from "../live/stream"
+import { useQueryClient } from "@tanstack/react-query"
 
 const collections = { to: "/admin/collections", label: "Collections", icon: <HandCoinsIcon weight="fill" size={18} /> }
 
 const vouchers = { to: "/admin/vouchers", label: "Vouchers", icon: <ReceiptIcon weight="fill" size={18} /> }
+
+const pppoe = { to: "/admin/pppoe", label: "PPPoE", icon: <PlugsConnectedIcon weight="fill" size={18} /> }
 
 const groups: NavGroup[] = [
     { items: [{ to: "/admin", label: "Dashboard", icon: <HouseIcon weight="fill" size={18} />, end: true }] },
@@ -54,8 +59,13 @@ const groups: NavGroup[] = [
 
 const Sidebar = ({ onNavigate }: { onNavigate?: () => void }) => {
     const role = useAuthStore(s => s.user?.role)
+    const qc = useQueryClient()
+    // PPPoE shows only while the super admin has it on for this account.
+    const withPPPoE = usePPPoEAccess(Boolean(role) && role !== MANAGER_ROLE)
+    useLive(["router"], ev => { if (ev.action === "policy") void qc.invalidateQueries({ queryKey: pppoeKeys.access }) }, 0)
+    const all = withPPPoE ? groups.map(g => g.title === "Selling" ? { ...g, items: [...g.items, pppoe] } : g) : groups
     // Hotspot Managers collect cash and look at vouchers.
-    return <SideNav groups={role === MANAGER_ROLE ? [{ items: [collections, vouchers] }] : groups} onNavigate={onNavigate} />
+    return <SideNav groups={role === MANAGER_ROLE ? [{ items: [collections, vouchers] }] : all} onNavigate={onNavigate} />
 }
 
 export default Sidebar

@@ -51,7 +51,7 @@ const PolicyInput = ({
                 inputMode="decimal"
                 value={value}
                 disabled={disabled}
-                placeholder={def.optional ? "Tiered" : def.default}
+                placeholder={!def.optional ? def.default : def.type === "number" ? "No limit" : def.key === "pppoe.commissionPercent" ? "Normal" : "Tiered"}
                 onChange={e => onChange(e.target.value.replace(/[^\d.]/g, ""))}
             />
             {suffix && <span className="pr-3 text-sm text-text/50">{suffix}</span>}

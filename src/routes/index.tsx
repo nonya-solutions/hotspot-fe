@@ -13,6 +13,7 @@ import Privacy from "../pages/legal/privacy"
 import PhoneGate from "../components/PhoneGate"
 import VisitBar from "../components/VisitBar"
 import Remote from "../pages/remote"
+import Pay from "../pages/pay"
 
 
 const index = () => {
@@ -26,6 +27,7 @@ const index = () => {
                 <Route path="/" Component={Landing} />
                 <Route path="/app" Component={Index} />
                 <Route path="/payment/callback" Component={PaymentCallback} />
+                <Route path="/pay/:key" Component={Pay} />
                 <Route path="/terms" Component={Terms} />
                 <Route path="/privacy" Component={Privacy} />
                 <Route path="/auth/*" Component={auth} />

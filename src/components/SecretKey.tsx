@@ -33,7 +33,7 @@ const SecretKey = () => {
         onError: (e: Error) => notifyError(e.message),
     })
 
-    const locked = data ? data.locked.settings + data.locked.smsProviders + data.locked.routers : 0
+    const locked = data ? data.locked.settings + data.locked.smsProviders + data.locked.routers + data.locked.pppoe : 0
     const copy = () => copyNow(key) ? notifySuccess("Secret key copied") : notifyError("Couldn't copy. Select the key instead.")
     const plain = "h-10 px-4 rounded-lg text-sm bg-text/[0.06] disabled:opacity-40"
 

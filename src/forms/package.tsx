@@ -24,6 +24,8 @@ export interface PackageFormModalProps {
     initialValue?: Package | null
     /** Disables the submit button and swaps its label while a request is in flight. */
     submitting?: boolean
+    /** A PPPoE plan rather than a hotspot package. */
+    pppoe?: boolean
 }
 
 const emptyForm: PackageFormValues = {
@@ -199,7 +201,7 @@ const ToggleField = ({ label, description, checked, onChange }: ToggleFieldProps
 
 /* ---------- Main modal ---------- */
 
-const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = false }: PackageFormModalProps) => {
+const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = false, pppoe = false }: PackageFormModalProps) => {
     const [form, setForm] = useState<PackageFormValues>(emptyForm)
 
     useEffect(() => {
@@ -214,10 +216,10 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
                         speedLimit: initialValue.speedLimit,
                         isActive: initialValue.isActive,
                     }
-                    : emptyForm
+                    : pppoe ? { ...emptyForm, duration: "30 DAYS", dataLimit: "unlimited", isActive: true } : emptyForm
             )
         }
-    }, [open, initialValue])
+    }, [open, initialValue, pppoe])
 
     const update = <K extends keyof PackageFormValues>(key: K, value: PackageFormValues[K]) => {
         setForm(prev => ({ ...prev, [key]: value }))
@@ -258,7 +260,7 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
                         disabled={submitting}
                         className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                     >
-                        {submitting ? "Saving…" : isEdit ? "Save changes" : "Create package"}
+                        {submitting ? "Saving…" : isEdit ? "Save changes" : pppoe ? "Create plan" : "Create package"}
                     </button>
                 </div>
             }
@@ -266,12 +268,12 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
             <div className="flex flex-col gap-4">
                 <div>
                     <h3 className="text-lg font-semibold">
-                        {isEdit ? "Edit package" : "Create package"}
+                        {isEdit ? "Edit" : "Create"} {pppoe ? "plan" : "package"}
                     </h3>
                     <p className="text-sm text-text/40">
-                        {isEdit
-                            ? "Update the details for this package"
-                            : "Set up a new hotspot package"}
+                        {pppoe
+                            ? isEdit ? "A new price or duration applies from the next renewal, a new speed from the next connection" : "Set up a new PPPoE plan"
+                            : isEdit ? "Update the details for this package" : "Set up a new hotspot package"}
                     </p>
                 </div>
 
@@ -279,7 +281,7 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
                     label="Name"
                     value={form.name}
                     onChange={v => update("name", v)}
-                    placeholder="e.g. 24HRS @1000"
+                    placeholder={pppoe ? "e.g. Home 10 Mbps" : "e.g. 24HRS @1000"}
                 />
 
                 <div className="flex flex-col gap-3">
@@ -313,7 +315,7 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
 
                 <ToggleField
                     label="Active"
-                    description="Make this package available for purchase"
+                    description={pppoe ? "Can be chosen for new customers" : "Make this package available for purchase"}
                     checked={form.isActive}
                     onChange={v => update("isActive", v)}
                 />

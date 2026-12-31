@@ -13,6 +13,7 @@ import transactions from "../pages/admin/transactions"
 import disbursements from "../pages/admin/disbursements"
 import Vouchers from "../pages/admin/vouchers"
 import remote from "../pages/admin/remote"
+import PPPoE from "../pages/admin/pppoe"
 import settings from "../pages/admin/settings"
 import Roles from "../pages/admin/roles"
 import profile from "../pages/admin/profile"
@@ -83,6 +84,7 @@ const Admin = () => {
                 <Route path="/disbursements" Component={disbursements} />
                 <Route path="/vouchers" element={<Vouchers />} />
                 <Route path="/remote" Component={remote} />
+                <Route path="/pppoe" Component={PPPoE} />
                 <Route path="/roles" Component={Roles} />
                 <Route path="/settings" Component={settings} />
             </Routes>
