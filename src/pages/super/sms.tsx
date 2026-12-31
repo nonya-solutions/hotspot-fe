@@ -10,7 +10,7 @@ import { SkeletonForm } from "../../components/Skeleton"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type SmsAccount, type SmsProvider } from "../../api/platform"
 import { getCountry } from "../../utils/currency"
-import { notifyError, notifySuccess } from "../../utils/notify"
+import { notifyError, notifyExactError, notifySuccess } from "../../utils/notify"
 
 const credit = (a: SmsAccount) =>
     a.currency === "credits" ? `${a.balance.toLocaleString()} credits` : formatUGX(a.balance)
@@ -53,7 +53,7 @@ const Sms = () => {
             setTesting(null)
             qc.invalidateQueries({ queryKey: platformKeys.sms })
         },
-        onError: (e: Error) => notifyError(e.message),
+        onError: (e: Error) => notifyExactError(e.message),
     })
 
     const country = getCountry() as Country

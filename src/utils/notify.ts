@@ -41,6 +41,13 @@ export const notifyError = (msg?: string) => {
     toast.error(text, { toastId: `err:${text}` })
 }
 
+/** For super admin tests: the provider's own words, not reworded, and
+ *  on screen long enough to read. */
+export const notifyExactError = (msg: string) => {
+    const text = msg.trim()
+    toast.error(text, { toastId: `err:${text}`, autoClose: 20_000, className: "break-words" })
+}
+
 export const notifySuccess = (msg?: string) => {
     const text = (msg || "Done").trim()
     if (alreadyShown(text)) return

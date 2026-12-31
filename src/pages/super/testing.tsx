@@ -8,7 +8,7 @@ import { platformApi, platformKeys } from "../../api/platform"
 import { requestPermission, syncPush, usePermissions } from "../../pwa/permissions"
 import { useAuthStore } from "../../store/auth"
 import { getCountry } from "../../utils/currency"
-import { notifyError, notifySuccess } from "../../utils/notify"
+import { notifyError, notifyExactError, notifySuccess } from "../../utils/notify"
 
 const Section = ({ title, caption, children }: { title: string; caption: ReactNode; children: ReactNode }) => (
     <section className="rounded-xl bg-pale p-4 flex flex-col gap-4">
@@ -36,7 +36,7 @@ const TextTest = () => {
             notifySuccess(r.message)
             qc.invalidateQueries({ queryKey: platformKeys.sms })
         },
-        onError: (e: Error) => notifyError(e.message),
+        onError: (e: Error) => notifyExactError(e.message),
     })
 
     return (
