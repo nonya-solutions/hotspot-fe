@@ -92,6 +92,7 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 </div>
 
                 <TextField label="Name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Kansanga Branch" />
+                <p className="text-xs text-text/40 -mt-2">Changing the name also changes the login page's address, e.g. Kawempe becomes kawempe.lan.</p>
 
                 <div className="flex flex-col gap-2">
                     <label className={labelClass + " !mb-0"}>Location</label>
