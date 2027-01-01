@@ -13,9 +13,11 @@ import {
 import Switch from "../../components/Switch"
 import { AppPermissions } from "../../components/PermissionPrompt"
 import Dropdown from "../../components/Dropdown"
+import PhoneField, { isValidPhone } from "../../components/PhoneField"
+import { toE164 } from "../../api/payment"
 import { useUiPrefs } from "../../store/ui"
 import { bandRange, parseBands } from "../../utils/fees"
-import { Get, Put } from "../../api/index"
+import { Get, Post, Put } from "../../api/index"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
 import Skeleton from "../../components/Skeleton"
@@ -26,6 +28,9 @@ const TRIAL_MINUTES = (current?: string) => {
     const opts = ["2", "5", "10", "15", "20", "30", "45", "60", "90", "120"]
     return current && !opts.includes(current) ? [...opts, current].sort((a, b) => Number(a) - Number(b)) : opts
 }
+
+/** Saves several settings together; false when it failed. */
+type SaveAll = (values: Record<string, string>) => Promise<boolean>
 
 type TabKey = "general" | "routers" | "sms" | "advanced" | "device"
 
@@ -55,7 +60,7 @@ const Pill = ({ label, icon }: { label: string; icon?: React.ReactNode }) => (
 
 // ---------- General tab ----------
 
-const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+const GeneralTab = ({ settings, save, saveAll }: { settings: Record<string, string>; save: (k: string, v: string) => void; saveAll: SaveAll }) => {
     const [businessName, setBusinessName] = useState(settings["general.businessName"] ?? "")
     const [dirty, setDirty] = useState(false)
 
@@ -98,9 +103,57 @@ const GeneralTab = ({ settings, save }: { settings: Record<string, string>; save
                 </button>
             )}
         </SectionCard>
+        <SupportCard settings={settings} saveAll={saveAll} />
         <PortalColorCard settings={settings} save={save} />
         <InterfaceCard />
         </div>
+    )
+}
+
+// ---------- Support contacts ----------
+
+const SUPPORT_KEYS = ["general.supportPhone", "general.supportPhone2"] as const
+
+// Up to two numbers customers can tap to call on the hotspot login page.
+const SupportCard = ({ settings, saveAll }: { settings: Record<string, string>; saveAll: SaveAll }) => {
+    const [saved1, saved2] = SUPPORT_KEYS.map(k => (settings[k] ? toE164(settings[k]) : ""))
+    const [first, setFirst] = useState(saved1)
+    const [second, setSecond] = useState(saved2)
+    const [saving, setSaving] = useState(false)
+
+    useEffect(() => { setFirst(saved1); setSecond(saved2) }, [saved1, saved2])
+
+    const dirty = first !== saved1 || second !== saved2
+    const valid = [first, second].every(p => !p || isValidPhone(p))
+    const submit = async () => {
+        // No gap and no repeat: a lone number is always the first one.
+        const [a = "", b = ""] = [...new Set([first, second].filter(Boolean))]
+        setSaving(true)
+        if (await saveAll({ [SUPPORT_KEYS[0]]: a, [SUPPORT_KEYS[1]]: b })) { setFirst(a); setSecond(b) }
+        setSaving(false)
+    }
+
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Support contacts</h3>
+                <p className="text-sm text-text/40">Numbers customers can tap to call from your hotspot login page. Add up to two, or leave both empty to show none.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <PhoneField label="Support number" value={first} onChange={setFirst} />
+                <PhoneField label="Second number (optional)" value={second} onChange={setSecond} />
+            </div>
+            {dirty && (
+                <button
+                    type="button"
+                    onClick={submit}
+                    disabled={!valid || saving}
+                    className="self-end h-10 px-5 rounded-lg bg-primary text-paper text-sm disabled:opacity-50"
+                >
+                    {saving ? "Saving…" : "Save"}
+                </button>
+            )}
+        </SectionCard>
     )
 }
 
@@ -595,9 +648,21 @@ const Settings = () => {
         }
     }, [])
 
+    const saveAll: SaveAll = useCallback(async values => {
+        try {
+            const res = await Post<Record<string, string>, { settings: Record<string, string> }>("settings/bulk", { settings: values })
+            if (res.status >= 400) return false
+            setSettings(prev => ({ ...prev, ...values }))
+            notifySuccess(pretty(res.msg, "Settings saved"))
+            return true
+        } catch {
+            return false // already shown as a toast by the API client
+        }
+    }, [])
+
     const renderTab = () => {
         switch (activeTab) {
-            case "general": return <GeneralTab settings={settings} save={save} />
+            case "general": return <GeneralTab settings={settings} save={save} saveAll={saveAll} />
             case "routers": return <RoutersTab settings={settings} save={save} />
             case "sms": return <SmsTab settings={settings} save={save} />
             case "advanced": return <AdvancedTab settings={settings} />
