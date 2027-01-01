@@ -371,7 +371,7 @@ const FreeAccessCard = ({ settings, save }: { settings: Record<string, string>; 
             <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
                 <div>
                     <p className="text-sm font-medium">Offer free access</p>
-                    <p className="text-xs text-text/40 max-w-md">{time} each time, {mbps > 0 ? `up to ${mbps} Mbps` : "no speed limit"}. Turning it off stops new free connections; people already connected keep their time.</p>
+                    <p className="text-xs text-text/40 max-w-md">{time} each time, {mbps > 0 ? `up to ${mbps} Mbps` : "no speed limit"}. Turning it off also disconnects everyone who is on free access now.</p>
                 </div>
                 <Switch checked={settings[FREE_SHOWN] !== "false"} onChange={v => save(FREE_SHOWN, String(v))} aria-label="Offer free access" />
             </div>
