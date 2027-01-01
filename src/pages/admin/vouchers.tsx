@@ -24,19 +24,18 @@ import {
 } from "recharts"
 import PageBoundary from "../../components/PageBoundary"
 import { lazyPage } from "../../utils/lazyPage"
-import type { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
+import type { VoucherPdfMeta } from "../../utils/voucherCard"
 import Modal from "../../components/Modal"
 import CodeBox from "../../components/CodeBox"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
 import { SkeletonList, SkeletonChart } from "../../components/Skeleton"
 
-// The PDF maker is the app's largest part: downloaded only for a print.
 const VoucherPreviewModal = lazyPage(() => import("../../components/VoucherPreviewModal"))
 
 const PreparingPdf = () => (
     <Modal open>
-        <p role="status" className="text-sm text-text/60">Preparing the voucher sheet…</p>
+        <p role="status" className="text-sm text-text/60">Opening the vouchers…</p>
     </Modal>
 )
 
@@ -591,7 +590,7 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
                                 onClick={openNoteModal}
                                 className="flex items-center gap-2 px-5 h-12 rounded-lg hover:bg-pale bg-text/[0.04]"
                             >
-                                <DownloadSimple /> Download by Note
+                                <DownloadSimple /> Download or share
                             </button>
                             </>}
                         </div>
@@ -692,13 +691,13 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
                             disabled={!selectedNote || loadingBatch}
                             className="h-11 px-5 rounded-lg bg-primary text-paper disabled:opacity-50"
                         >
-                            {loadingBatch ? "Loading…" : "View & Download"}
+                            {loadingBatch ? "Loading…" : "View vouchers"}
                         </button>
                     </div>
                 }
             >
                 <div className="flex flex-col gap-3 p-1">
-                    <h3 className="text-sm font-medium">Download by Note</h3>
+                    <h3 className="text-sm font-medium">Download or share a batch</h3>
 
                     {batchesLoading && <SkeletonList rows={3} />}
 

@@ -1,6 +1,6 @@
-import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer"
-import { Voucher } from "../pages/admin/vouchers"
-import { formatUGX } from "./core"
+import { Document, Page, View, Text, StyleSheet, pdf } from "@react-pdf/renderer"
+import type { Voucher } from "../pages/admin/vouchers"
+import { howToUse, nameOf, priceOf, ribbonOf, whatOf, type VoucherPdfMeta } from "../utils/voucherCard"
 
 /* Printed voucher sheet: 5 x 12 = 60 cards per A4 page, the code printed
  * large enough to type on (or scan into) the hotspot login page. Cards have
@@ -50,33 +50,13 @@ const styles = StyleSheet.create({
     foot: { fontSize: 4.5, color: C.muted, marginTop: 2, textAlign: "center" },
 })
 
-export interface VoucherPdfMeta {
-    packageName: string
-    packagePrice: string
-    useCase: string
-    format: string
-    codeLength: number
-    note: string
-    generatedAt: string
-    /** The business name: tells the customer which WiFi to join. */
-    business?: string
-}
-
 interface VoucherPdfDocumentProps {
     vouchers: Voucher[]
     meta: VoucherPdfMeta
 }
 
-// Status ribbon: [band, darker edge] per voucher state.
-const RIBBON: Record<string, { label: string; band: string; edge: string }> = {
-    PROVISIONED: { label: "UNUSED", band: "#0284c7", edge: "#075985" },
-    USED: { label: "IN USE", band: "#1e8c78", edge: "#13594c" },
-    EXPIRED: { label: "EXPIRED", band: "#d97706", edge: "#92400e" },
-    DEACTIVATED: { label: "DISABLED", band: "#b91c1c", edge: "#7f1d1d" },
-}
-
 const StatusRibbon = ({ v }: { v: Voucher }) => {
-    const r = RIBBON[v.disabled ? "DEACTIVATED" : String(v.status ?? "PROVISIONED").toUpperCase()]
+    const r = ribbonOf(v)
     if (!r) return null
     return (
         <View style={styles.ribbonBox}>
@@ -89,45 +69,22 @@ const StatusRibbon = ({ v }: { v: Voucher }) => {
     )
 }
 
-const priceOf = (v: Voucher, meta: VoucherPdfMeta) => {
-    const n = Number(v.packagePrice ?? meta.packagePrice)
-    return n > 0 ? formatUGX(n) : ""
-}
-
-/** "24 HRS" -> "24 hours", "1 DAYS" -> "1 day", "30 MINS" -> "30 minutes". */
-const humanDuration = (raw?: string) => {
-    const m = (raw ?? "").trim().match(/^(\d+)\s*(HRS?|HOURS?|MINS?|MINUTES?|DAYS?)$/i)
-    if (!m) return (raw ?? "").trim().toLowerCase()
-    const n = Number(m[1])
-    const u = m[2].toUpperCase()
-    const unit = u.startsWith("H") ? "hour" : u.startsWith("M") ? "minute" : "day"
-    return `${n} ${unit}${n === 1 ? "" : "s"}`
-}
-
-/** "1GB" -> "1 GB"; nothing for unlimited. */
-const dataOf = (raw?: string) => {
-    const t = (raw ?? "").trim()
-    if (!t || /^(0|unlimited|none|-)$/i.test(t)) return ""
-    return t.replace(/^(\d+(?:\.\d+)?)\s*([a-z]+)$/i, (_, n: string, u: string) => `${n} ${u.toUpperCase()}`)
-}
-
 /* Only what the customer needs: what they bought (package, price, how
  * long, how much data), the code, and which WiFi to join. */
-export default function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumentProps) {
-    const business = (meta.business ?? "").trim()
-    const howTo = business ? `Join ${business} WiFi and enter the code` : "Join the WiFi and enter the code"
+function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumentProps) {
+    const howTo = howToUse(meta)
     return (
         <Document>
             <Page size="A4" style={styles.page}>
                 <View style={styles.grid}>
                     {vouchers.map(v => {
-                        const what = [humanDuration(v.packageDuration), dataOf(v.packageData)].filter(Boolean).join(" · ")
+                        const what = whatOf(v)
                         const price = priceOf(v, meta)
                         return (
                             <View key={v.ID} style={styles.cell} wrap={false}>
                                 <View style={styles.card}>
                                     <View style={styles.head}>
-                                        <Text style={styles.pkg}>{v.package || meta.packageName || "WiFi voucher"}</Text>
+                                        <Text style={styles.pkg}>{nameOf(v, meta)}</Text>
                                         {price ? <Text style={styles.price}>{price}</Text> : null}
                                     </View>
                                     {what ? <Text style={styles.what}>{what}</Text> : null}
@@ -144,3 +101,7 @@ export default function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumen
         </Document>
     )
 }
+
+/** The sheet as a PDF file. */
+export const voucherPdf = (vouchers: Voucher[], meta: VoucherPdfMeta): Promise<Blob> =>
+    pdf(<VoucherPdfDocument vouchers={vouchers} meta={meta} />).toBlob()
