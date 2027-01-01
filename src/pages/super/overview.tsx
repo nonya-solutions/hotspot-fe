@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import { LifebuoyIcon, BuildingsIcon, CoinsIcon, HandCoinsIcon, MoneyWavyIcon, NetworkIcon, WalletIcon } from "@phosphor-icons/react"
 import StatCard from "../../components/StatCard"
-import Skeleton from "../../components/Skeleton"
+import { OverviewSkeleton } from "../../components/PageSkeletons"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys } from "../../api/platform"
 
@@ -25,7 +25,7 @@ const Overview = () => {
             </div>
 
             {isLoading || !data ? (
-                <div className="flex flex-wrap gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[180px]" />)}</div>
+                <OverviewSkeleton />
             ) : (
                 <>
                     <div className="flex flex-wrap gap-3">

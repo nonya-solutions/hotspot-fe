@@ -5,7 +5,7 @@ import { AgentVoucher, VoucherState, agentApi, agentKeys, money } from "../../ap
 import { useLive } from "../../live/stream"
 import CodeBox from "../../components/CodeBox"
 import Modal from "../../components/Modal"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonRows } from "../../components/PageSkeletons"
 
 // The same colours as the owner's vouchers page.
 const STATES: Record<VoucherState, { label: string; cls: string }> = {
@@ -86,7 +86,7 @@ const AgentVouchers = () => {
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
 
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden">
-                {isLoading && <SkeletonList rows={6} className="p-5" />}
+                {isLoading && <SkeletonRows rows={6} end="pill" />}
                 {data && data.items.length === 0 && (
                     <p className="p-5 text-sm text-text/50">{q || state ? "No vouchers match." : "You haven't been given any vouchers yet."}</p>
                 )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { CheckCircleIcon, CrosshairIcon, MapTrifoldIcon, WarningIcon } from "@phosphor-icons/react"
 import PageBoundary from "../PageBoundary"
+import Skeleton from "../Skeleton"
 import { lazyPage } from "../../utils/lazyPage"
 import { EXACT_WITHIN_M, locate, type LocateProblem } from "../../utils/locate"
 import { isIOS } from "../../pwa/install"
@@ -106,7 +107,7 @@ const RouterPin = ({ pin, onChange, hint }: { pin: Pin | null; onChange: (p: Pin
             </button>
             {/* Leaflet needs a visible, sized box: mounted only when shown. */}
             {showMap && (
-                <PageBoundary>
+                <PageBoundary fallback={<Skeleton className="h-60" />}>
                     <LocationPicker value={pin} accuracy={pin?.source === "gps" ? pin.accuracy : null} onChange={placeByHand} />
                 </PageBoundary>
             )}

@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useMemo, useRef, useState } from "react"
 
 import Checkbox, { CheckboxProps } from "./Checkbox"
-import { SkeletonTable } from "./Skeleton"
+import { SkeletonDataTable } from "./PageSkeletons"
 import type { SwitchProps } from "./Switch"
 import Modal from "./Modal"
 import Empty from "./Empty"
@@ -425,7 +425,7 @@ const Table = <T extends object>({
     }
 
     if (loading && rows.length === 0) {
-        return <SkeletonTable />
+        return <SkeletonDataTable cols={Math.min(columns?.length || visibleColumns.length || 5, 7)} />
     }
     if (data?.length === 0) {
         return <Empty />

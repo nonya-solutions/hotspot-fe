@@ -29,7 +29,7 @@ import Modal from "../../components/Modal"
 import CodeBox from "../../components/CodeBox"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
-import { SkeletonList, SkeletonChart } from "../../components/Skeleton"
+import { SkeletonChart, SkeletonForm } from "../../components/Skeleton"
 
 const VoucherPreviewModal = lazyPage(() => import("../../components/VoucherPreviewModal"))
 
@@ -699,7 +699,7 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
                 <div className="flex flex-col gap-3 p-1">
                     <h3 className="text-sm font-medium">Download or share a batch</h3>
 
-                    {batchesLoading && <SkeletonList rows={3} />}
+                    {batchesLoading && <SkeletonForm fields={1} />}
 
                     {!batchesLoading && batches.length === 0 && (
                         <p className="text-sm text-text/40">No notes found.</p>

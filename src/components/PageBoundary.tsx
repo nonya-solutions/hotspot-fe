@@ -1,6 +1,6 @@
 import { Component, Suspense, type ReactNode } from "react"
 import { distrustKept } from "../api/kept"
-import { SkeletonLines, SkeletonStats } from "./Skeleton"
+import { SkeletonForm } from "./Skeleton"
 
 /** Shown instead of a blank screen when a page can't be downloaded or breaks. */
 class Catch extends Component<{ quiet?: boolean; children: ReactNode }, { failed: boolean }> {
@@ -24,21 +24,15 @@ class Catch extends Component<{ quiet?: boolean; children: ReactNode }, { failed
     }
 }
 
-const PageSkeleton = () => (
-    <div className="flex flex-col gap-6">
-        <SkeletonStats />
-        <SkeletonLines lines={5} />
-    </div>
-)
-
 /**
  * Wraps anything made with lazyPage: a placeholder while it downloads, and a
  * retry if it can't. quiet shows nothing in either case, for extras that the
- * page works without.
+ * page works without. Give fallback the shape of what is coming
+ * (PageSkeletons.tsx).
  */
 const PageBoundary = ({ children, quiet, fallback }: { children: ReactNode; quiet?: boolean; fallback?: ReactNode }) => (
     <Catch quiet={quiet}>
-        <Suspense fallback={quiet ? null : fallback ?? <PageSkeleton />}>{children}</Suspense>
+        <Suspense fallback={quiet ? null : fallback ?? <SkeletonForm fields={2} />}>{children}</Suspense>
     </Catch>
 )
 

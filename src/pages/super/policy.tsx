@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router"
-import { SkeletonForm } from "../../components/Skeleton"
+import { SkeletonSettings } from "../../components/PageSkeletons"
 import PolicyInput from "../../components/PolicyInput"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type PolicyDefinition } from "../../api/platform"
@@ -126,7 +126,7 @@ const Policy = () => {
                 </div>
             </div>
 
-            {isLoading && <SkeletonForm fields={6} />}
+            {isLoading && <SkeletonSettings control="mixed" sections={[4, 3, 3]} />}
 
             {Object.entries(groups).map(([group, defs]) => (
                 <section key={group} className="rounded-xl bg-pale">

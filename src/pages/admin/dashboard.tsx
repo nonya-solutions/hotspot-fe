@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 import DatePicker from "../../components/DatePicker"
 import StatCard from "../../components/StatCard"
-import Skeleton, { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonChart } from "../../components/Skeleton"
+import { DashboardSkeleton } from "../../components/PageSkeletons"
 import List from "../../components/List"
 import {
     CircleIcon,
@@ -231,13 +232,7 @@ const Dashboard = () => {
 
     if (isLoading && !data) {
         return (
-            <div className="flex flex-col gap-6">
-                <Skeleton className="h-8 w-48" />
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
-                </div>
-                <Skeleton className="h-64" />
-            </div>
+            <DashboardSkeleton />
         )
     }
 

@@ -6,7 +6,7 @@ import Modal from "../../components/Modal"
 import ConsoleTable, { Td } from "../../components/ConsoleTable"
 import OpenConsole from "../../components/OpenConsole"
 import Person from "../../components/Person"
-import { SkeletonForm, SkeletonList } from "../../components/Skeleton"
+import { SkeletonCards, TenantSkeleton } from "../../components/PageSkeletons"
 import PolicyInput from "../../components/PolicyInput"
 import Switch from "../../components/Switch"
 import { formatUGX } from "../../components/core"
@@ -137,7 +137,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
     return (
         <div className="flex flex-col gap-5 p-1">
             {!t ? (
-                <SkeletonForm fields={4} />
+                <TenantSkeleton />
             ) : (
                 <>
                     <div className="flex items-start justify-between gap-3">
@@ -303,7 +303,7 @@ const Tenants = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <SkeletonList rows={4} />}
+                {isLoading && <SkeletonCards avatar figures={4} />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">No tenants found</p>}
                 {rows.map(t => (
                     <button key={t.id} onClick={() => setOpenId(t.id)} className="text-left rounded-lg p-4 flex flex-col gap-3 active:bg-pale bg-text/[0.04]">
@@ -322,6 +322,7 @@ const Tenants = () => {
             </div>
 
             <ConsoleTable
+                avatar
                 loading={isLoading}
                 empty={rows.length === 0 ? "No tenants found" : undefined}
                 columns={[

@@ -8,7 +8,8 @@ import Modal from "../../components/Modal"
 import CodeBox from "../../components/CodeBox"
 import StatCard from "../../components/StatCard"
 import DatePicker from "../../components/DatePicker"
-import { SkeletonChart, SkeletonList } from "../../components/Skeleton"
+import { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonRows } from "../../components/PageSkeletons"
 import { getCurrency } from "../../utils/currency"
 
 const iso = (d: Date) =>
@@ -129,7 +130,7 @@ const AgentSales = () => {
                 </label>
 
                 <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden">
-                    {loading && <SkeletonList rows={5} className="p-5" />}
+                    {loading && <SkeletonRows rows={5} />}
                     {!loading && (data?.items.length ?? 0) === 0 && (
                         <p className="p-5 text-sm text-text/50">{q ? "No sales match that search." : "No sales in this period yet."}</p>
                     )}

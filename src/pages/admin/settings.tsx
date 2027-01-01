@@ -18,7 +18,8 @@ import { bandRange, parseBands } from "../../utils/fees"
 import { Get, Put } from "../../api/index"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
-import Skeleton, { SkeletonForm } from "../../components/Skeleton"
+import Skeleton from "../../components/Skeleton"
+import { SettingsTabSkeleton } from "../../components/PageSkeletons"
 
 /** Free trial lengths offered (minutes); a saved value outside the list is kept. */
 const TRIAL_MINUTES = (current?: string) => {
@@ -625,7 +626,7 @@ const Settings = () => {
                 ))}
             </div>
 
-            {loading ? <SkeletonForm fields={5} /> : renderTab()}
+            {loading ? <SettingsTabSkeleton /> : renderTab()}
         </div>
     )
 }

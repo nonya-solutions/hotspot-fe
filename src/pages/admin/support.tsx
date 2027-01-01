@@ -18,7 +18,8 @@ import {
 } from "recharts"
 import StatCard from "../../components/StatCard"
 import { channelLabel } from "../../utils/channel"
-import { SkeletonList, SkeletonStats, SkeletonChart } from "../../components/Skeleton"
+import { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonStatCards, SkeletonRows } from "../../components/PageSkeletons"
 
 interface SearchResultItem {
     id: number
@@ -97,7 +98,7 @@ const SupportHub = () => {
                 <p className="text-sm text-text/50">Monitor and manage customer support operations</p>
             </div>
 
-            {loading && !stats ? <SkeletonStats /> : <div className="flex flex-wrap gap-3">
+            {loading && !stats ? <SkeletonStatCards /> : <div className="flex flex-wrap gap-3">
                 <StatCard
                     icon={<Clock size={16} weight="fill" />}
                     to="/admin/analytics" label="Avg. Login Time"
@@ -147,7 +148,7 @@ const SupportHub = () => {
                     </div>
 
                     <div className="flex flex-col divide-y divide-text/10 -mt-2 max-h-80 overflow-y-auto">
-                        {loading && filteredResults.length === 0 && <SkeletonList rows={4} className="py-3" />}
+                        {loading && filteredResults.length === 0 && <div className="-mx-4"><SkeletonRows rows={4} /></div>}
                         {filteredResults.map(item => (
                             <button
                                 type="button"
@@ -203,7 +204,7 @@ const SupportHub = () => {
                     </p>
 
                     <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
-                        {loading && alerts.length === 0 && <SkeletonList rows={3} className="py-2" />}
+                        {loading && alerts.length === 0 && <div className="-mx-4"><SkeletonRows rows={3} icon /></div>}
                         {alerts.map(item => {
                             const isUrgent = item.hoursSincePurchase > 24
                             return (

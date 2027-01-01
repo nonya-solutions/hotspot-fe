@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Dropdown from "../../components/Dropdown"
 import SecretKey from "../../components/SecretKey"
 import Modal from "../../components/Modal"
-import { SkeletonForm } from "../../components/Skeleton"
+import { SkeletonSettings } from "../../components/PageSkeletons"
 import { platformApi, platformKeys, type ServerSetting } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
 import { masked, noFill } from "../../utils/noFill"
@@ -86,7 +86,7 @@ const ServerSettings = () => {
                 </div>
             </div>
 
-            {isLoading && <SkeletonForm fields={6} />}
+            {isLoading && <SkeletonSettings sections={[4, 4, 3]} />}
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
             {data && (
                 <p className={`rounded-lg px-4 py-3 text-sm ${data.payments.ok ? "bg-primary/10 text-primary" : "bg-orange-400/10 text-orange-400"}`}>

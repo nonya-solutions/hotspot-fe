@@ -3,7 +3,8 @@ import { ArrowsClockwiseIcon, CloudArrowDownIcon, CloudArrowUpIcon, PulseIcon, T
 import { useEffect, useState } from "react"
 import { Area, AreaChart, Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import StatCard from "../../components/StatCard"
-import Skeleton, { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonStatCards } from "../../components/PageSkeletons"
 import { routerApi, unwrap } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatBytes } from "../../utils/format"
@@ -82,7 +83,7 @@ export default function UsageAnalytics() {
             )}
 
             {q.isLoading ? (
-                <div className="flex flex-wrap gap-3">{[0, 1, 2, 3, 4].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[160px]" />)}</div>
+                <SkeletonStatCards count={5} />
             ) : (
                 <div className="flex flex-wrap gap-3">
                     <StatCard icon={<CloudArrowDownIcon size={18} weight="fill" />} to="/admin/router" label="Downloaded" title={formatBytes(a?.totalDownload ?? 0)} caption={`By hotspot users, last ${hours}h`} />

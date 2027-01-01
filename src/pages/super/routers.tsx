@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query"
 import { MagnifyingGlassIcon } from "@phosphor-icons/react"
 import ConsoleTable, { Td } from "../../components/ConsoleTable"
 import Person from "../../components/Person"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonCards } from "../../components/PageSkeletons"
 import { platformApi, platformKeys, type PlatformRouter } from "../../api/platform"
 
 const State = ({ r }: { r: PlatformRouter }) => {
@@ -44,7 +44,7 @@ const Routers = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <SkeletonList rows={4} />}
+                {isLoading && <SkeletonCards footer />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">No routers</p>}
                 {rows.map(r => (
                     <div key={r.id} className="rounded-xl p-4 flex flex-col gap-2 bg-pale">

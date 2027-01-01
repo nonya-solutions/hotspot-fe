@@ -6,7 +6,7 @@ import BankLogo, { NETWORKS, networkForPhone } from "../../components/BankLogo"
 import ConsoleTable, { Td } from "../../components/ConsoleTable"
 import Person from "../../components/Person"
 import SearchField from "../../components/SearchField"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonCards } from "../../components/PageSkeletons"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type Payout } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
@@ -83,7 +83,7 @@ const Payouts = () => {
 
             {/* Mobile: cards */}
             <div className="md:hidden flex flex-col gap-3">
-                {isLoading && <SkeletonList rows={4} />}
+                {isLoading && <SkeletonCards avatar footer />}
                 {!isLoading && rows.length === 0 && <p className="py-8 text-center text-sm text-text/40">{nothing}</p>}
                 {rows.map(p => (
                     <div key={p.id} className="rounded-xl p-4 flex flex-col gap-3 bg-pale">
@@ -112,6 +112,7 @@ const Payouts = () => {
             </div>
 
             <ConsoleTable
+                avatar
                 loading={isLoading}
                 empty={rows.length === 0 ? nothing : undefined}
                 columns={[

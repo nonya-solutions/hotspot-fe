@@ -8,7 +8,7 @@ import MoneyField from "../../components/MoneyField"
 import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
 import { useAuthStore } from "../../store/auth"
 import SearchField from "../../components/SearchField"
-import Skeleton from "../../components/Skeleton"
+import { WalletSkeleton } from "../../components/PageSkeletons"
 import StatCard from "../../components/StatCard"
 import BankLogo, { networkForPhone } from "../../components/BankLogo"
 import { formatUGX } from "../../components/core"
@@ -103,7 +103,7 @@ const PlatformWallet = () => {
             </div>
 
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
-            {isLoading && <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-32" />)}</div>}
+            {isLoading && <WalletSkeleton />}
 
             {w && (
                 <>

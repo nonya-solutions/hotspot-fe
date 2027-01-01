@@ -11,7 +11,7 @@ import Modal from "../../components/Modal"
 import MoneyField from "../../components/MoneyField"
 import SearchField from "../../components/SearchField"
 import StatCard from "../../components/StatCard"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonRows } from "../../components/PageSkeletons"
 import { getCurrency } from "../../utils/currency"
 import { notifySuccess } from "../../utils/notify"
 import { matches } from "../../utils/search"
@@ -201,7 +201,7 @@ const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: st
             </div>
             <SearchField value={search} onChange={setSearch} placeholder="Search code, phone or name" className="w-full" />
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[45vh] overflow-y-auto">
-                {sales.isLoading && <SkeletonList rows={3} className="p-5" />}
+                {sales.isLoading && <SkeletonRows rows={3} icon />}
                 {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">{q ? "No sales match that search." : "No sales in this period."}</p>}
                 {d?.items.map(v => <SaleRow key={v.id} v={v} cur={cur} />)}
             </div>
@@ -260,7 +260,7 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
 
             <p className="text-sm font-medium">Cash collected</p>
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[35vh] overflow-y-auto">
-                {records.isLoading && <SkeletonList rows={2} className="p-5" />}
+                {records.isLoading && <SkeletonRows rows={2} />}
                 {!records.isLoading && (records.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">Nothing collected for this period yet.</p>}
                 {records.data?.items.map(r => (
                     <RecordRow key={r.id} r={r} cur={cur} />
@@ -326,7 +326,7 @@ const Collections = () => {
                     <span className="text-right">Still owed</span>
                     <span />
                 </div>
-                {loading && <SkeletonList rows={4} className="p-5" />}
+                {loading && <SkeletonRows rows={4} icon end="button" />}
                 {!loading && agents.length === 0 && (
                     <p className="p-5 text-sm text-text/50">No agents yet. Add team members under Users, then give them vouchers to sell.</p>
                 )}

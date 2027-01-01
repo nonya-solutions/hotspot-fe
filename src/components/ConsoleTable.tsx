@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { SkeletonTable } from "./Skeleton"
+import { SkeletonTableRows } from "./PageSkeletons"
 
 export interface ConsoleColumn {
     label: string
@@ -8,9 +8,11 @@ export interface ConsoleColumn {
 }
 
 /** The console's desktop table. Rows are <tr>s made of Td cells. */
-const ConsoleTable = ({ columns, loading, empty, children }: {
+const ConsoleTable = ({ columns, loading, avatar, empty, children }: {
     columns: ConsoleColumn[]
     loading: boolean
+    /** The first column shows a photo (for the loading rows). */
+    avatar?: boolean
     /** Shown instead of rows when there are none. */
     empty?: string
     children: ReactNode
@@ -25,7 +27,7 @@ const ConsoleTable = ({ columns, loading, empty, children }: {
                 </tr>
             </thead>
             <tbody className="divide-y divide-text/[0.06]">
-                {loading && <tr><td colSpan={columns.length} className="p-2"><SkeletonTable rows={5} cols={columns.length} /></td></tr>}
+                {loading && <SkeletonTableRows right={columns.map(c => Boolean(c.right))} avatar={avatar} />}
                 {!loading && empty && <tr><td colSpan={columns.length} className="px-4 py-10 text-center text-text/40">{empty}</td></tr>}
                 {children}
             </tbody>

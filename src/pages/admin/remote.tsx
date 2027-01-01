@@ -6,7 +6,7 @@ import { useRouterStore } from "../../store/router"
 import { formatUptime } from "../../utils/format"
 import RemoteManage from "../../components/RemoteManage"
 import { notifyError, notifySuccess } from "../../utils/notify"
-import { SkeletonLines } from "../../components/Skeleton"
+import { SkeletonFacts } from "../../components/PageSkeletons"
 
 type Tab = "status" | "install" | "connect"
 
@@ -186,7 +186,7 @@ export default function RemoteAccessPage() {
                     </div>
                     <div className="px-5 py-2">
                         {state.isLoading ? (
-                            <SkeletonLines lines={5} className="py-4" />
+                            <SkeletonFacts rows={5} className="py-3" />
                         ) : (
                             <>
                                 <Row label="Router" value={connected ? "Online" : s?.connected ? "Offline" : "Not connected"} />

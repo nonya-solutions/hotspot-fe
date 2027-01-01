@@ -5,7 +5,7 @@ import { formatPhoneNumber } from "react-phone-number-input"
 import OpenConsole from "../../components/OpenConsole"
 import Person from "../../components/Person"
 import SearchField from "../../components/SearchField"
-import { SkeletonList } from "../../components/Skeleton"
+import { RequestsSkeleton } from "../../components/PageSkeletons"
 import { platformApi, platformKeys, type SupportRequest } from "../../api/platform"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { matches } from "../../utils/search"
@@ -136,7 +136,7 @@ const Support = () => {
                 ))}
             </div>
 
-            {isLoading && <SkeletonList rows={4} />}
+            {isLoading && <RequestsSkeleton />}
             {!isLoading && rows.length === 0 && (
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-text/15 py-14 text-center text-sm text-text/50">
                     <LifebuoyIcon size={28} className="text-text/30" />

@@ -6,7 +6,7 @@ import Dropdown from "../../components/Dropdown"
 import Modal from "../../components/Modal"
 import PhoneField, { isValidPhone, profilePhone } from "../../components/PhoneField"
 import { useAuthStore } from "../../store/auth"
-import { SkeletonForm } from "../../components/Skeleton"
+import { SmsSkeleton } from "../../components/PageSkeletons"
 import { formatUGX } from "../../components/core"
 import { platformApi, platformKeys, type SmsAccount, type SmsProvider } from "../../api/platform"
 import { getCountry } from "../../utils/currency"
@@ -80,7 +80,7 @@ const Sms = () => {
                 </div>
             </div>
 
-            {isLoading && <SkeletonForm fields={5} />}
+            {isLoading && <SmsSkeleton />}
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
 
             {data && (

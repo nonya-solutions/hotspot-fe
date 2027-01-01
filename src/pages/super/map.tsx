@@ -5,7 +5,7 @@ import L from "leaflet"
 import { MapPinPlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
 import BaseMap, { dotIcon, roughIcon } from "../../components/map/base"
 import { platformApi, platformKeys, type MapRouter } from "../../api/platform"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonRows } from "../../components/PageSkeletons"
 
 type Filter = "all" | "online" | "offline"
 
@@ -194,7 +194,7 @@ const RouterMapPage = () => {
                 <div className="flex flex-col gap-4 min-w-0">
                     <section className="rounded-xl bg-pale p-4 flex flex-col gap-3">
                         <h4 className="text-sm font-semibold">Busiest right now</h4>
-                        {isLoading ? <SkeletonList rows={4} /> : (
+                        {isLoading ? <div className="-mx-4"><SkeletonRows rows={5} end="pill" /></div> : (
                             <ul className="flex flex-col gap-1">
                                 {[...shown].sort((a, b) => b.activeUsers - a.activeUsers || b.sales30d - a.sales30d).slice(0, 6).map(r => (
                                     <li key={r.id}>

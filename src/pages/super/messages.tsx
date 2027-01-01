@@ -2,7 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import Dropdown from "../../components/Dropdown"
-import { SkeletonForm } from "../../components/Skeleton"
+import { MessagesSkeleton } from "../../components/PageSkeletons"
 import { platformApi, platformKeys } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
 
@@ -70,7 +70,7 @@ const Messages = () => {
                 </div>
             </div>
 
-            {isLoading && <SkeletonForm fields={5} />}
+            {isLoading && <MessagesSkeleton />}
             {isError && <p className="rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger">{(error as Error).message}</p>}
 
             {data && (

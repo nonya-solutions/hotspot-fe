@@ -3,6 +3,7 @@ import { motion } from "framer-motion"
 import { useLocation } from "react-router"
 import { useUiPrefs } from "../store/ui"
 import PageBoundary from "./PageBoundary"
+import { pageSkeleton } from "./PageSkeletons"
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
@@ -15,7 +16,7 @@ const EASE = [0.22, 1, 0.36, 1] as const
 const PageTransition = ({ children }: { children: ReactNode }) => {
     const { pathname } = useLocation()
     const animations = useUiPrefs(s => s.animations)
-    if (!animations) return <PageBoundary key={pathname}>{children}</PageBoundary>
+    if (!animations) return <PageBoundary key={pathname} fallback={pageSkeleton(pathname)}>{children}</PageBoundary>
     return (
         <motion.div
             key={pathname}
@@ -23,7 +24,7 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, ease: EASE }}
         >
-            <PageBoundary>{children}</PageBoundary>
+            <PageBoundary fallback={pageSkeleton(pathname)}>{children}</PageBoundary>
         </motion.div>
     )
 }

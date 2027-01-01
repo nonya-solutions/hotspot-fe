@@ -12,7 +12,7 @@ import PhoneField, { isValidPhone } from "../../components/PhoneField"
 import SearchField from "../../components/SearchField"
 import StatusPill, { type StatusPillProps } from "../../components/StatusPill"
 import Switch from "../../components/Switch"
-import { SkeletonList } from "../../components/Skeleton"
+import { SkeletonCards, SkeletonRows } from "../../components/PageSkeletons"
 import { RowActionsMenu } from "../../components/Table"
 import { formatUGX } from "../../components/core"
 import { copyNow } from "../../components/setup/routerProbe"
@@ -252,7 +252,7 @@ const PPPoE = () => {
                         </button>
                     </div>
                     <div className="md:hidden flex flex-col gap-3">
-                        {isLoading && <SkeletonList rows={4} />}
+                        {isLoading && <SkeletonCards footer />}
                         {!isLoading && empty && <p className="rounded-xl bg-pale px-4 py-10 text-center text-sm text-text/40">{empty}</p>}
                         {shown.map(u => (
                             <div key={u.id} className="rounded-xl bg-pale p-4 flex flex-col gap-3">
@@ -300,7 +300,7 @@ const PPPoE = () => {
                         <button onClick={() => setPlan({ editing: null })} className="h-10 px-4 rounded-lg bg-primary text-paper text-sm flex items-center gap-2"><PlusIcon /> New plan</button>
                     </div>
                     <div className="rounded-xl bg-pale divide-y divide-text/[0.06]">
-                        {plansQuery.isLoading && <div className="p-4"><SkeletonList rows={3} /></div>}
+                        {plansQuery.isLoading && <SkeletonRows rows={3} end="button" />}
                         {!plansQuery.isLoading && !plans.length && <p className="px-4 py-10 text-center text-sm text-text/40">No plans yet</p>}
                         {plans.map(p => (
                             <div key={p.ID} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -324,7 +324,7 @@ const PPPoE = () => {
                         PPPoE runs beside your hotspot on the same ports, so hotspot customers aren't affected. The router must be online to switch it.
                     </p>
                     <div className="rounded-xl bg-pale divide-y divide-text/[0.06]">
-                        {isLoading && <div className="p-4"><SkeletonList rows={2} /></div>}
+                        {isLoading && <SkeletonRows rows={2} end="pill" />}
                         {!isLoading && !routers.length && <p className="px-4 py-10 text-center text-sm text-text/40">No routers yet</p>}
                         {routers.map(r => {
                             const busy = switchRouter.isPending && switchRouter.variables?.id === r.id

@@ -14,7 +14,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import RouterFormModal from "../../forms/routers"
 import StatCard from "../../components/StatCard"
-import Skeleton, { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonChart } from "../../components/Skeleton"
+import { SkeletonStatCards } from "../../components/PageSkeletons"
 import AddRouterFlow from "../../components/AddRouterFlow"
 import RouterLocationCard from "../../components/RouterLocationCard"
 import { DashboardStatPoint, routerApi, unwrap, useRouters } from "../../api/routers"
@@ -215,7 +216,7 @@ const Routers = () => {
 
             {/* Stat cards */}
             {dashboardQuery.isLoading ? (
-                <div className="flex flex-wrap gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28 flex-1 min-w-[180px]" />)}</div>
+                <SkeletonStatCards />
             ) : (
                 <div className="flex flex-wrap gap-3">
                     <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={fresh ? formatUptime(uptime) : "—"} caption={fresh ? "Since the router last booted" : online ? "Waiting for the router to reply" : "Router offline"} />
