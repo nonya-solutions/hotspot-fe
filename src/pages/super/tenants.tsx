@@ -8,8 +8,9 @@ import OpenConsole from "../../components/OpenConsole"
 import Person from "../../components/Person"
 import { SkeletonForm, SkeletonList } from "../../components/Skeleton"
 import PolicyInput from "../../components/PolicyInput"
+import Switch from "../../components/Switch"
 import { formatUGX } from "../../components/core"
-import { formatPolicyValue, platformApi, platformKeys, type Tenant } from "../../api/platform"
+import { formatPolicyValue, platformApi, platformKeys, type PolicyDefinition, type Tenant, type TenantDetail } from "../../api/platform"
 import { notifyError, notifySuccess } from "../../utils/notify"
 import { photoUrl } from "../../utils/photo"
 
@@ -34,6 +35,67 @@ const Pill = ({ suspended }: { suspended: boolean }) => (
 /** What the platform takes: Mobile Money sales and vouchers differ. */
 const rates = (t: Tenant) =>
     t.voucherFeePercent === undefined ? `${t.commissionPercent}%` : `MM ${t.commissionPercent}% · vouchers ${t.voucherFeePercent}%`
+
+/* ---------- Free access ---------- */
+
+const FREE = "portal.freeAccess"
+
+/** Free access on one tenant's login page. The switch takes effect at once;
+ *  how long and how fast are saved with the button. */
+const FreeAccess = ({ tenant, defs }: { tenant: TenantDetail; defs: PolicyDefinition[] }) => {
+    const qc = useQueryClient()
+    const [draft, setDraft] = useState<Record<string, string>>({})
+    const save = useMutation({
+        mutationFn: (values: Record<string, string>) => platformApi.saveTenantPolicy(tenant.id, values),
+        onSuccess: (_, values) => {
+            notifySuccess(values[FREE] === undefined ? "Free access saved" : `Free access ${values[FREE] === "true" ? "on" : "off"} for ${tenant.name || tenant.email}`)
+            if (values[FREE] === undefined) setDraft({})
+            return qc.invalidateQueries({ queryKey: platformKeys.tenant(tenant.id) })
+        },
+        onError: (e: Error) => notifyError(e.message),
+    })
+
+    // While saving, show the choice just made.
+    const on = ((save.isPending && save.variables?.[FREE]) || tenant.effective[FREE]) === "true"
+    const limits = defs.filter(d => d.tenantOnly && d.key !== FREE)
+    const changed = Object.fromEntries(Object.entries(draft).filter(([k, v]) => (tenant.effective[k] ?? "") !== v))
+    const dirty = Object.keys(changed).length > 0
+
+    return (
+        <section className="rounded-xl bg-pale">
+            <div className="flex items-center justify-between gap-4 px-4 py-3">
+                <div>
+                    <p className="font-medium text-sm">Free access</p>
+                    <p className="text-xs text-text/50">A choice on this tenant's login page: one tap connects, no payment. The same person can use it again.</p>
+                </div>
+                <Switch checked={on} disabled={save.isPending} onChange={v => save.mutate({ [FREE]: String(v) })} aria-label="Free access" />
+            </div>
+            {on && (
+                <>
+                    <div className="divide-y divide-text/5">
+                        {limits.map(def => (
+                            <div key={def.key} className="flex flex-col gap-2 px-4 py-3">
+                                <div>
+                                    <p className="text-sm">{def.label}</p>
+                                    <p className="text-xs text-text/50">{def.description}</p>
+                                </div>
+                                <PolicyInput def={def} value={draft[def.key] ?? tenant.effective[def.key] ?? ""} disabled={save.isPending} onChange={v => setDraft(d => ({ ...d, [def.key]: v }))} />
+                            </div>
+                        ))}
+                    </div>
+                    {dirty && (
+                        <div className="flex justify-end gap-2 px-4 pb-3">
+                            <button onClick={() => setDraft({})} disabled={save.isPending} className="h-9 px-3 rounded-lg text-sm disabled:opacity-40 bg-text/[0.04]">Discard</button>
+                            <button onClick={() => save.mutate(changed)} disabled={save.isPending} className="h-9 px-3 rounded-lg bg-primary text-paper text-sm disabled:opacity-40">
+                                {save.isPending ? "Saving…" : "Save"}
+                            </button>
+                        </div>
+                    )}
+                </>
+            )}
+        </section>
+    )
+}
 
 /* ---------- Tenant drawer ---------- */
 
@@ -69,7 +131,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
     })
 
     const t = tenant.data
-    const overridable = (policy.data?.catalogue ?? []).filter(d => d.overridable)
+    const overridable = (policy.data?.catalogue ?? []).filter(d => d.overridable && !d.tenantOnly)
     const dirty = Object.keys(draft).length > 0
 
     return (
@@ -106,6 +168,9 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                             </div>
                         ))}
                     </div>
+
+                    {/* A server without per-tenant settings yet sends none marked. */}
+                    {policy.data?.catalogue.some(d => d.tenantOnly) && <FreeAccess key={t.id} tenant={t} defs={policy.data.catalogue} />}
 
                     <section className="rounded-xl bg-pale">
                         <div className="px-4 py-3 flex items-center justify-between gap-2">

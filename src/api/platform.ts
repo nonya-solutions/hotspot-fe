@@ -15,6 +15,8 @@ export interface PolicyDefinition {
     max: number
     description: string
     overridable: boolean
+    /** Set for one tenant at a time; there is no platform-wide value. */
+    tenantOnly?: boolean
     optional: boolean
     /** Readable without signing in (contact and legal details). */
     public: boolean
