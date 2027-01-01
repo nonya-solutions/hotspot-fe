@@ -183,7 +183,7 @@ const Dashboard = () => {
             label: "Net sales",
             to: "/admin/sales",
             title: formatUGX(Number(data?.sales.mm.value) + Number(data?.sales.v.value) - Number(data?.sales.fees?.value ?? 0)),
-            caption: `MM ${formatUGX(Number(data?.sales.mm.value))} + vouchers ${formatUGX(Number(data?.sales.v.value))} − fees ${formatUGX(Number(data?.sales.fees?.value ?? 0))}`,
+            caption: `MM ${formatUGX(Number(data?.sales.mm.value))} + vouchers ${formatUGX(Number(data?.sales.v.value))}`,
             icon: <TrendUpIcon weight="bold" />,
         },
         {
