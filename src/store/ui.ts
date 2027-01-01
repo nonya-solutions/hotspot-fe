@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
+import { lite } from "../utils/device"
 
 /**
  * Per-device interface preferences. Kept in the browser: they're about
@@ -14,7 +15,8 @@ interface UiPrefs {
 export const useUiPrefs = create<UiPrefs>()(
     persist(
         set => ({
-            animations: true,
+            // Off to begin with where they would stutter.
+            animations: !lite,
             setAnimations: animations => set({ animations }),
         }),
         { name: "nonyfi-ui", storage: createJSONStorage(() => localStorage) },

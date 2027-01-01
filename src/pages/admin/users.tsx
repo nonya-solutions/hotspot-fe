@@ -1,10 +1,11 @@
+import { useKept } from "../../hooks/kept"
 import { matches } from "../../utils/search"
 import { KeyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import UserFormModal, { UserFormValues } from "../../forms/user"
 import { Base } from "../../components/core"
-import { Get, Post, Put, DeleteReq } from "../../api/index"
+import { Post, Put, DeleteReq } from "../../api/index"
 import { notifySuccess, pretty, notifyInvite } from "../../utils/notify"
 import CredentialsModal, { Credentials } from "../../components/CredentialsModal"
 import Modal from "../../components/Modal"
@@ -37,7 +38,6 @@ interface UserListResponse {
 
 const Users = () => {
   const [users, setUsers] = useState<User[]>([])
-  const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
@@ -69,23 +69,7 @@ const Users = () => {
     }
   }
 
-  const loadUsers = async () => {
-    setLoading(true)
-    try {
-      const res = await Get<UserListResponse>("users")
-      if (res.status < 400) {
-        setUsers(res.data.users ?? [])
-      }
-    } catch {
-            // already shown as a toast by the API client
-        } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadUsers()
-  }, [])
+  const { loading } = useKept<UserListResponse>("users", data => setUsers(data.users ?? []))
 
   // Tolerate partial rows (e.g. a member just created, before the list reloads).
   const filteredUsers = users.filter(u => matches(search, u?.name, u?.email, u?.phone, u?.role))

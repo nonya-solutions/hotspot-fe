@@ -30,7 +30,7 @@ const Overview = () => {
                 <>
                     <div className="flex flex-wrap gap-3">
                         <StatCard icon={<CoinsIcon size={18} weight="fill" />} to="/super/tenants" label="Gross sales" title={formatUGX(data.grossSales)} caption="All tenants, all time" />
-                        <StatCard icon={<HandCoinsIcon size={18} weight="fill" />} to="/super/tenants" label="Commission earned" title={formatUGX(data.commission)} caption="Platform share of sales" />
+                        <StatCard icon={<HandCoinsIcon size={18} weight="fill" />} to="/super/tenants" label="Commission earned" title={formatUGX(data.commission)} caption="Charged on each sale, all time" />
                         <StatCard icon={<MoneyWavyIcon size={18} weight="fill" />} to="/super/payouts" label="Payout fees" title={formatUGX(data.payoutFees)} caption={`${formatUGX(data.payoutVolume)} paid out`} />
                         <StatCard icon={<WalletIcon size={18} weight="fill" />} to="/super/tenants" label="Tenant wallets" title={formatUGX(data.walletBalances)} caption="Held on behalf of tenants" />
                     </div>

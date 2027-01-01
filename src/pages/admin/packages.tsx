@@ -1,11 +1,11 @@
 import { PlusIcon, PackageIcon, CurrencyCircleDollarIcon, LightningIcon, CheckCircleIcon } from "@phosphor-icons/react"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import Switch from "../../components/Switch"
 import PackageFormModal, { PackageFormValues } from "../../forms/package"
 import { Base, formatUGX } from "../../components/core"
 import StatCard from "../../components/StatCard"
-import { Get, Post, Put } from "../../api/index"
+import { Post, Put } from "../../api/index"
 import {
     ResponsiveContainer,
     BarChart,
@@ -22,6 +22,7 @@ import { seriesColor } from "../../utils/chart"
 import { notifySuccess, pretty } from "../../utils/notify"
 import { getCurrency } from "../../utils/currency"
 import { useLive } from "../../live/stream"
+import { useKept } from "../../hooks/kept"
 import { SkeletonChart } from "../../components/Skeleton"
 
 export interface Package extends Base {
@@ -50,32 +51,16 @@ const chartTooltipStyle = {
 
 const Packages = () => {
     const [packages, setPackages] = useState<Package[]>([])
-    const [loading, setLoading] = useState(true)
 
     const [search, setSearch] = useState("")
     const [modalOpen, setModalOpen] = useState(false)
     const [editingPackage, setEditingPackage] = useState<Package | null>(null)
     const [submitting, setSubmitting] = useState(false)
 
-    const loadPackages = async (quiet = false) => {
-        if (!quiet) setLoading(true)
-        try {
-            const res = await Get<PackageListResponse>("packages")
-            if (res.status < 400) {
-                setPackages(res.data.packages ?? [])
-            }
-        } catch {
-            // already shown as a toast by the API client
-        } finally {
-            setLoading(false)
-        }
-    }
+    const { loading, reload: loadPackages } = useKept<PackageListResponse>("packages", data => setPackages(data.packages ?? []))
 
-    useEffect(() => {
-        loadPackages()
-    }, [])
     // Another tab/admin changed packages: refresh in the background.
-    useLive(["package"], () => { void loadPackages(true) })
+    useLive(["package"], () => { void loadPackages() })
 
     const filteredPackages = packages.filter(p =>
         p.name.toLowerCase().includes(search.toLowerCase())

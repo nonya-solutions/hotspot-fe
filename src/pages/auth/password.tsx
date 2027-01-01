@@ -12,7 +12,7 @@ const ChoosePassword = () => {
 
     return (
         <AuthLayout
-            image="/auth/login.jpg"
+            image="/auth/login.webp"
             title={forced ? "Choose your password" : "Change password"}
             subtitle={forced ? "You signed in with a temporary password. Pick one only you know." : "Update the password you sign in with."}
         >

@@ -1,4 +1,5 @@
 import { useLive } from "../../live/stream"
+import { useKept } from "../../hooks/kept"
 import {
     PaperPlaneRight,
     Money,
@@ -115,7 +116,6 @@ export default function Disbursements() {
     const navigate = useNavigate()
     const [disbursements, setDisbursements] = useState<Disbursement[]>([])
     const [totalDisbursements, setTotalDisbursements] = useState(0)
-    const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
 
     const [search, setSearch] = useState("")
@@ -156,61 +156,29 @@ export default function Disbursements() {
         setPage(1)
     }, [activeTab, debouncedSearch, startDate, endDate])
 
-    // quiet: live refreshes reload in place, without the loading state.
-    const loadDisbursements = async (quiet = false) => {
-        if (!quiet) setLoading(true)
-        try {
-            const body: APIRequest = {
-                pagination: { limit: PAGE_SIZE, page, total: 0 },
-                columns: (() => {
-                    const cols: FilterColumn[] = [...tabToFilters(activeTab)]
-                    if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
-                    if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
-                    return cols
-                })(),
-                search: debouncedSearch,
-            }
-
-            const res = await Post<DisbursementListResponse, APIRequest>("disbursements/list", body)
-            if (res.status < 400) {
-                setDisbursements(res.data.disbursements ?? [])
-                setTotalDisbursements(res.pagination?.total ?? 0)
-            }
-        } catch {
-            // already shown as a toast by the API client
-        } finally {
-            setLoading(false)
-        }
+    const body: APIRequest = {
+        pagination: { limit: PAGE_SIZE, page, total: 0 },
+        columns: (() => {
+            const cols: FilterColumn[] = [...tabToFilters(activeTab)]
+            if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
+            if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
+            return cols
+        })(),
+        search: debouncedSearch,
     }
+    const { loading, reload: loadDisbursements } = useKept<DisbursementListResponse>("disbursements/list", (data, total) => {
+        setDisbursements(data.disbursements ?? [])
+        setTotalDisbursements(total)
+    }, { body })
 
     // Live: a payout changing state, a top-up landing or a sale crediting
     // the wallet reloads this page's rows and the balance in place.
     useLive(["payout", "wallet"], () => {
-        loadDisbursements(true)
+        loadDisbursements()
         loadStats()
     })
 
-    const loadStats = async () => {
-        try {
-            const res = await Get<DisbursementStatsResponse>("disbursements/stats")
-            if (res.status >= 400) {
-                console.warn("disbursements/stats failed:", res.status, res.msg)
-                return
-            }
-            setChartData(res.data.stats ?? [])
-        } catch (err) {
-            console.warn("disbursements/stats request failed:", err)
-        }
-    }
-
-    useEffect(() => {
-        loadDisbursements()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, activeTab, debouncedSearch, startDate, endDate])
-
-    useEffect(() => {
-        loadStats()
-    }, [])
+    const { reload: loadStats } = useKept<DisbursementStatsResponse>("disbursements/stats", data => setChartData(data.stats ?? []))
 
     // This business's own top-up fee, read each time the form opens so it
     // matches what the API will charge.

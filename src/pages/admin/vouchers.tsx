@@ -1,4 +1,5 @@
 import { useLive } from "../../live/stream"
+import { useKept } from "../../hooks/kept"
 import {
     PlusIcon,
     TrashIcon,
@@ -21,13 +22,23 @@ import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip,
     PieChart, Pie, Cell
 } from "recharts"
-import VoucherPreviewModal from "../../components/VoucherPreviewModal"
-import { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
+import PageBoundary from "../../components/PageBoundary"
+import { lazyPage } from "../../utils/lazyPage"
+import type { VoucherPdfMeta } from "../../components/VoucherPdfDocument"
 import Modal from "../../components/Modal"
 import CodeBox from "../../components/CodeBox"
 import Dropdown from "../../components/Dropdown"
 import { notifyError, notifySuccess, pretty } from "../../utils/notify"
 import { SkeletonList, SkeletonChart } from "../../components/Skeleton"
+
+// The PDF maker is the app's largest part: downloaded only for a print.
+const VoucherPreviewModal = lazyPage(() => import("../../components/VoucherPreviewModal"))
+
+const PreparingPdf = () => (
+    <Modal open>
+        <p role="status" className="text-sm text-text/60">Preparing the voucher sheet…</p>
+    </Modal>
+)
 
 // --- Entity Type ---
 export interface Voucher extends Base {
@@ -183,7 +194,6 @@ const DetailRow = ({ label, value, mono = false }: { label: string; value: React
 export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
     const [vouchers, setVouchers] = useState<Voucher[]>([])
     const [totalVouchers, setTotalVouchers] = useState(0)
-    const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
     const [bulkAction, setBulkAction] = useState<"deactivate" | "reactivate" | "delete" | null>(null)
 
@@ -295,32 +305,20 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
         setPage(1)
     }, [activeTab, debouncedSearch, startDate, endDate])
 
-    // quiet: live refreshes reload in place, without the loading state.
-    const loadVouchers = async (quiet = false) => {
-        if (!quiet) setLoading(true)
-        try {
-            const body: APIRequest = {
-                pagination: { limit: PAGE_SIZE, page, total: 0 },
-                columns: (() => {
-                    const cols: FilterColumn[] = [...tabToFilters(activeTab)]
-                    if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
-                    if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
-                    return cols
-                })(),
-                search: debouncedSearch,
-            }
-
-            const res = await Post<VoucherListResponse, APIRequest>("vouchers/list", body)
-            if (res.status < 400) {
-                setVouchers(res.data.vouchers ?? [])
-                setTotalVouchers(res.pagination?.total ?? 0)
-            }
-        } catch {
-            // already shown as a toast by the API client
-        } finally {
-            setLoading(false)
-        }
+    const body: APIRequest = {
+        pagination: { limit: PAGE_SIZE, page, total: 0 },
+        columns: (() => {
+            const cols: FilterColumn[] = [...tabToFilters(activeTab)]
+            if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
+            if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
+            return cols
+        })(),
+        search: debouncedSearch,
     }
+    const { loading, reload: loadVouchers } = useKept<VoucherListResponse>("vouchers/list", (data, total) => {
+        setVouchers(data.vouchers ?? [])
+        setTotalVouchers(total)
+    }, { body })
 
     // Live: patches apply in place; anything bigger reloads only the page
     // on screen (and the counters).
@@ -333,37 +331,14 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
         if (ev.action === "deleted" && ids.length) {
             setVouchers(prev => prev.filter(v => v.ID === undefined || !ids.includes(v.ID)))
         }
-        loadVouchers(true)
+        loadVouchers()
         loadStats()
     })
 
-    const loadStats = async () => {
-        try {
-            const res = await Get<VoucherStatsResponse>("vouchers/stats")
-            if (res.status >= 400) {
-                // Surfaced via console rather than the error banner: the
-                // chart is supplementary and shouldn't block the page, but
-                // a silent failure here is indistinguishable from "no
-                // vouchers this week" — which is exactly the bug we're
-                // debugging. Check this if the chart is empty.
-                console.warn("vouchers/stats failed:", res.status, res.msg)
-                return
-            }
-            setChartData(res.data.stats ?? [])
-            setCounts(res.data.counts ?? null)
-        } catch (err) {
-            console.warn("vouchers/stats request failed:", err)
-        }
-    }
-
-    useEffect(() => {
-        loadVouchers()
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [page, activeTab, debouncedSearch, startDate, endDate])
-
-    useEffect(() => {
-        loadStats()
-    }, [])
+    const { reload: loadStats } = useKept<VoucherStatsResponse>("vouchers/stats", data => {
+        setChartData(data.stats ?? [])
+        setCounts(data.counts ?? null)
+    })
 
     const handleSubmit = async (values: VoucherFormValues) => {
         setSubmitting(true)
@@ -756,12 +731,12 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
             </Modal>
 
             {previewBatch && (
-                <VoucherPreviewModal
+                <PageBoundary fallback={<PreparingPdf />}><VoucherPreviewModal
                     open={!!previewBatch}
                     onClose={() => setPreviewBatch(null)}
                     vouchers={previewBatch.vouchers}
                     meta={previewBatch.meta}
-                />
+                /></PageBoundary>
             )}
         </div>
     )

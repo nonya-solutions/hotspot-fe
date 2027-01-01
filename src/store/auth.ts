@@ -27,7 +27,18 @@ export interface AuthStoreI {
   logout: () => void;
 }
 
-const toMs = (sec?: number) => (sec ? sec * 1000 : Date.now() + 14 * 60_000);
+/**
+ * When a token just received lapses, by this device's own clock. Counted
+ * from now using the token's lifetime: phones with a wrong clock would
+ * otherwise renew before every request, or only after a refused one.
+ */
+const lapseAt = (token: string, sec?: number) => {
+  try {
+    const { iat, exp } = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    if (exp > iat) return Date.now() + (exp - iat) * 1000;
+  } catch { /* not readable: use what the server said */ }
+  return sec ? sec * 1000 : Date.now() + 14 * 60_000;
+};
 
 export const useAuthStore = create<AuthStoreI>()(
   persist(
@@ -45,10 +56,10 @@ export const useAuthStore = create<AuthStoreI>()(
         // from a previous session or account into this one.
         abortAll();
         queryClient.clear();
-        set({ token, user, expiresAt: toMs(expiresAtSec), home: null });
+        set({ token, user, expiresAt: lapseAt(token, expiresAtSec), home: null });
       },
       setSession: (token, expiresAtSec, user) => {
-        set(s => ({ token, expiresAt: toMs(expiresAtSec), user: user ? { ...s.user, ...user } as User : s.user }));
+        set(s => ({ token, expiresAt: lapseAt(token, expiresAtSec), user: user ? { ...s.user, ...user } as User : s.user }));
       },
       logout: () => {
         // End this device's sign-in on the server too (revokes the refresh
@@ -103,7 +114,7 @@ export const startVisit = (token: string, user: User, expiresAtSec?: number) => 
   if (!now.token || !now.user || now.home) return;
   abortAll();
   useRouterStore.getState().setActiveRouterId(null);
-  useAuthStore.setState({ token, user, expiresAt: toMs(expiresAtSec), home: { token: now.token, expiresAt: now.expiresAt, user: now.user } });
+  useAuthStore.setState({ token, user, expiresAt: lapseAt(token, expiresAtSec), home: { token: now.token, expiresAt: now.expiresAt, user: now.user } });
   window.location.assign("/app");
 };
 

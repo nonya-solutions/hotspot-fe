@@ -18,6 +18,8 @@ export interface OverviewDataPoint {
 interface sales {
     mm: Amount
     v: Amount
+    /** What the platform took from both. */
+    fees?: Amount
 }
 
 interface SystemInsights {

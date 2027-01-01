@@ -1,4 +1,5 @@
 import { useLive } from "../../live/stream"
+import { useKept } from "../../hooks/kept"
 import {
     CalendarIcon,
     DownloadSimple,
@@ -17,7 +18,7 @@ import Modal from "../../components/Modal"
 import CodeBox from "../../components/CodeBox"
 import StatCard from "../../components/StatCard"
 import { Base } from "../../components/core"
-import { Get, Post } from "../../api/index"
+import { Post } from "../../api/index"
 import {
     ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, LabelList
 } from "recharts"
@@ -119,7 +120,6 @@ const formatDateTime = (value: unknown, mode: DateTimeMode = "full") => {
 export default function Sales() {
     const [sales, setSales] = useState<Sale[]>([])
     const [totalSales, setTotalSales] = useState(0)
-    const [loading, setLoading] = useState(true)
 
     const [stats, setStats] = useState<SaleStats | null>(null)
 
@@ -140,46 +140,28 @@ export default function Sales() {
 
     useEffect(() => { setPage(1) }, [debouncedSearch, startDate, endDate])
 
-    // quiet: live refreshes reload in place, without the loading state.
-    const loadSales = async (quiet = false) => {
-        if (!quiet) setLoading(true)
-        try {
-            const body: APIRequest = {
-                pagination: { limit: PAGE_SIZE, page, total: 0 },
-                columns: (() => {
-                    const cols: FilterColumn[] = []
-                    if (startDate) cols.push({ column: "sold_at", operator: ">=", value: startDate })
-                    if (endDate) cols.push({ column: "sold_at", operator: "<=", value: endDate })
-                    return cols
-                })(),
-                search: debouncedSearch,
-            }
-            const res = await Post<SaleListResponse, APIRequest>("sales/list", body)
-            if (res.status < 400) {
-                setSales(res.data.sales ?? [])
-                setTotalSales(res.pagination?.total ?? 0)
-            }
-        } catch {
-            // already shown as a toast by the API client
-        } finally {
-            setLoading(false)
-        }
+    const body: APIRequest = {
+        pagination: { limit: PAGE_SIZE, page, total: 0 },
+        columns: (() => {
+            const cols: FilterColumn[] = []
+            if (startDate) cols.push({ column: "sold_at", operator: ">=", value: startDate })
+            if (endDate) cols.push({ column: "sold_at", operator: "<=", value: endDate })
+            return cols
+        })(),
+        search: debouncedSearch,
     }
+    const { loading, reload: loadSales } = useKept<SaleListResponse>("sales/list", (data, total) => {
+        setSales(data.sales ?? [])
+        setTotalSales(total)
+    }, { body })
 
     useLive(["sale", "voucher"], () => {
-        loadSales(true)
+        loadSales()
         loadStats()
     })
 
-    const loadStats = async () => {
-        try {
-            const res = await Get<SaleStats>("sales/stats")
-            if (res.status < 400) setStats(res.data)
-        } catch { /* supplementary */ }
-    }
+    const { reload: loadStats } = useKept<SaleStats>("sales/stats", data => setStats(data))
 
-    useEffect(() => { loadSales() }, [page, debouncedSearch, startDate, endDate])
-    useEffect(() => { loadStats() }, [startDate, endDate])
 
     // Rows stay until the server confirms, so the button can show progress.
     const deleteSelected = async () => {

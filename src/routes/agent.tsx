@@ -1,10 +1,13 @@
+import { lazyPage, preloadCurrent } from "../utils/lazyPage"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 import AgentLayout from "../components/AgentLayout"
 import { useAuthStore } from "../store/auth"
 import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
-import AgentSales from "../pages/agent/sales"
-import AgentVouchers from "../pages/agent/vouchers"
-import AgentAccount from "../pages/agent/account"
+
+const AgentSales = lazyPage(() => import("../pages/agent/sales"))
+const AgentVouchers = lazyPage(() => import("../pages/agent/vouchers"))
+const AgentAccount = lazyPage(() => import("../pages/agent/account"))
+preloadCurrent({ "": AgentSales, vouchers: AgentVouchers, account: AgentAccount })
 
 const Agent = () => {
     const { token, user } = useAuthStore()

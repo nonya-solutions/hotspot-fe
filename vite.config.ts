@@ -5,6 +5,22 @@ import { VitePWA } from "vite-plugin-pwa";
 
 // https://vite.dev/config/
 export default defineConfig({
+  build: {
+    rollupOptions: {
+      output: {
+        // The entry stays /assets/index-*.js (src/pwa/update.tsx looks for
+        // it); pages and shared parts go to /assets/c/.
+        chunkFileNames: "assets/c/[name]-[hash].js",
+        // React and friends change rarely: in their own file they stay
+        // cached when a new version of the app is deployed.
+        manualChunks: id =>
+          /node_modules\/(react|react-dom|scheduler|react-router|@tanstack|zustand)\//.test(id) ? "vendor" : undefined,
+        // Single icons would otherwise become dozens of tiny files, each
+        // a round trip on a slow connection.
+        experimentalMinChunkSize: 20_000,
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -49,11 +65,10 @@ export default defineConfig({
         ],
       },
       injectManifest: {
-        globPatterns: ["**/*.{js,css,html,png,svg,ico,woff2}"],
-        // The share-preview image is for crawlers, not the offline app.
-        globIgnores: ["og.png", "shots/**"],
-        // The voucher PDF renderer makes the main bundle large.
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        // Only what every screen needs. Each page is kept the first time it
+        // is opened (src/sw.ts), so a first visit on a slow connection does
+        // not also download the whole app in the background.
+        globPatterns: ["index.html", "assets/index-*.{js,css}", "assets/c/vendor-*.js"],
       },
     }),
   ],

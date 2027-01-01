@@ -1,8 +1,8 @@
-import { dropSession, endVisit, useAuthStore } from "../store/auth";
+import { BASE_KEY, dropSession, endVisit, useAuthStore } from "../store/auth";
 import { useRouterStore } from "../store/router";
 import { notifyError } from "../utils/notify";
 import { track } from "../net/inflight";
-import { isOnline, reportNetworkFailure, reportNetworkOk } from "../net/connectivity";
+import { isOnline, probe, reportNetworkFailure, reportNetworkOk } from "../net/connectivity";
 import { API_BASE_URL } from "./base";
 import { askConfirm, ConfirmMethods } from "./confirm";
 
@@ -18,8 +18,8 @@ export { API_BASE_URL };
  *    with exponential backoff + jitter; writes only on 429 (the server
  *    didn't process them), so a payment is never sent twice.
  *    Retry-After is honoured.
- *  - Access tokens are short-lived: they're renewed just before they
- *    lapse, and a 401 triggers one silent refresh + retry. Concurrent
+ *  - Access tokens are short-lived: they're renewed in the background a
+ *    few minutes before they lapse (keepSessionFresh), and a 401 triggers one silent refresh + retry. Concurrent
  *    callers share a single refresh.
  *  - Sensitive actions answer 428: the user is asked to confirm it's them
  *    (api/confirm.ts) and the request is repeated with that proof.
@@ -111,6 +111,8 @@ export const refreshSession = (): Promise<string | null> => {
   if (!refreshing) {
     refreshing = (async () => {
       try {
+        const shared = fromOtherTab();
+        if (shared) return shared;
         const send = () => attempt(`${API_BASE_URL}/auth/refresh`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -148,13 +150,57 @@ export const refreshSession = (): Promise<string | null> => {
   return refreshing;
 };
 
-/** A token valid for at least the next minute (renewing it if needed). */
-export const freshToken = async (): Promise<string | null> => {
-  const { token, expiresAt } = useAuthStore.getState();
-  if (!token) return null;
-  if (expiresAt && expiresAt - Date.now() < 60_000) {
-    return (await refreshSession()) ?? useAuthStore.getState().token;
+/** Another open tab may have renewed already: use its token. */
+const fromOtherTab = (): string | null => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(BASE_KEY) ?? "null")?.state;
+    const { token, user, expiresAt } = useAuthStore.getState();
+    if (!kept?.token || kept.token === token || kept.home || kept.user?.ID !== user?.ID) return null;
+    if (kept.expiresAt <= (expiresAt ?? 0) || kept.expiresAt - Date.now() < RENEW_AHEAD_MS) return null;
+    useAuthStore.setState({ token: kept.token, expiresAt: kept.expiresAt });
+    return kept.token;
+  } catch {
+    return null;
   }
+};
+
+/** Renewal starts this long before the token lapses (they last 15 minutes). */
+const RENEW_AHEAD_MS = 3 * 60_000;
+/** Below this it may lapse on the way to the server: wait for the new one. */
+const TOO_CLOSE_MS = 30_000;
+
+/**
+ * Renews the access token in the background, before anything needs it, so
+ * requests don't wait for it. Only while the app is in view; coming back to
+ * it, or opening it, renews at once if due. Called once at startup.
+ */
+export const keepSessionFresh = () => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const check = () => {
+    clearTimeout(timer);
+    const { token, expiresAt, home } = useAuthStore.getState();
+    if (!token || !expiresAt || home || document.visibilityState !== "visible") return;
+    const wait = expiresAt - RENEW_AHEAD_MS - Date.now();
+    if (wait > 0) { timer = setTimeout(check, wait); return; }
+    // Renewed: the store changes and check runs again. Failed (no network):
+    // requests renew for themselves; look again in a while.
+    timer = setTimeout(check, 60_000);
+    if (navigator.onLine) void refreshSession();
+  };
+  useAuthStore.subscribe((now, before) => { if (now.expiresAt !== before.expiresAt) check(); });
+  document.addEventListener("visibilitychange", check);
+  window.addEventListener("online", check);
+  check();
+};
+
+/** A token that works for the request about to be sent. Close to its end it
+ *  is renewed behind the request; the request waits only if it must. */
+export const freshToken = async (): Promise<string | null> => {
+  const { token, expiresAt, home } = useAuthStore.getState();
+  if (!token) return null;
+  const left = expiresAt ? expiresAt - Date.now() : Infinity;
+  if (left < TOO_CLOSE_MS) return (await refreshSession()) ?? useAuthStore.getState().token;
+  if (left < RENEW_AHEAD_MS && !home) void refreshSession();
   return token;
 };
 
@@ -202,9 +248,14 @@ const attempt = async (url: string, init: RequestInit, timeoutMs: number, signal
   }
 };
 
+// Lists and the dashboard are POSTs only to carry their filters: they change
+// nothing, so after a dropped connection they can be repeated like a GET.
+const isRead = (method: string, path: string) =>
+  method === "GET" || (method === "POST" && /(^|\/)(list|dashboard)$/.test(path));
+
 async function request<T>(method: string, path: string, body: unknown, options?: RequestOptions): Promise<APIResponse<T>> {
   const url = `${API_BASE_URL}/${path}`;
-  const read = method === "GET";
+  const read = isRead(method, path);
   const maxRetries = options?.retries ?? (read ? READ_RETRIES : WRITE_RETRIES);
   const dropRetries = options?.retries ?? READ_DROP_RETRIES;
   const json = body !== undefined;
@@ -263,7 +314,12 @@ async function request<T>(method: string, path: string, body: unknown, options?:
   } catch (error) {
     // Cancelled by the caller or by sign-out: nothing to tell anyone.
     if (!isAbort(error) && !(error instanceof OfflineError) && !options?.silent) {
-      notifyError(error instanceof Error ? error.message : "Network error. Check your connection.");
+      const say = () => notifyError(error instanceof Error ? error.message : "Network error. Check your connection.");
+      // Loading data is repeated once the connection is back, and
+      // OfflineScreen says so if that takes long: only speak up when the
+      // connection is fine. An action someone took always gets an answer.
+      if (isRead(method, path)) void probe().then(ok => { if (ok) say(); });
+      else say();
     }
     throw error;
   }

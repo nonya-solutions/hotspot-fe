@@ -5,7 +5,10 @@ import Modal from "./Modal"
 import { useEffect, useState } from "react"
 import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
-import SetupAssistant from "./setup/SetupAssistant"
+import PageBoundary from "./PageBoundary"
+import { lazyPage } from "../utils/lazyPage"
+
+const SetupAssistant = lazyPage(() => import("./setup/SetupAssistant"))
 
 const DEVICE_MODE_CMD = "/system device-mode update mode=advanced"
 
@@ -325,14 +328,14 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         className="!w-[min(96vw,84rem)] !max-w-none h-[94dvh] !max-h-[94dvh] !p-3 sm:!p-6"
                     >
                         {guide && (
-                            <SetupAssistant
+                            <PageBoundary><SetupAssistant
                                 routerName={status.data?.routerName}
                                 modeCmd={DEVICE_MODE_CMD}
                                 connectCmd={cmd}
                                 renderCommand={(label, value) => <CommandField label={label} value={value} />}
                                 status={statusView}
                                 onClose={() => setGuide(false)}
-                            />
+                            /></PageBoundary>
                         )}
                     </Modal>
                 </div>

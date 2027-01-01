@@ -59,7 +59,7 @@ const Login = () => {
     }
 
     return (
-        <AuthLayout image="/auth/login.jpg" title="Welcome back" subtitle="Sign in to manage your hotspots.">
+        <AuthLayout image="/auth/login.webp" title="Welcome back" subtitle="Sign in to manage your hotspots.">
             <GoogleSignIn />
 
             <OrDivider label="or with email" />

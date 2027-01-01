@@ -61,6 +61,8 @@ export interface Tenant {
     commission: number
     balance: number
     commissionPercent: number
+    /** Fee on vouchers not paid with Mobile Money. */
+    voucherFeePercent?: number
     overrides: Record<string, string>
 }
 

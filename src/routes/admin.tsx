@@ -1,30 +1,35 @@
+import { lazyPage, preloadCurrent } from "../utils/lazyPage"
 import { Navigate, Route, Routes } from "react-router"
 import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
-import { SUPER_ADMIN } from "../components/SuperLayout"
-import dashboard from "../pages/admin/dashboard"
-import router from "../pages/admin/router"
-import analytics from "../pages/admin/analytics"
-import support from "../pages/admin/support"
-import sales from "../pages/admin/sales"
-import users from "../pages/admin/users"
-import collections from "../pages/admin/collections"
-import packages from "../pages/admin/packages"
-import transactions from "../pages/admin/transactions"
-import disbursements from "../pages/admin/disbursements"
-import Vouchers from "../pages/admin/vouchers"
-import remote from "../pages/admin/remote"
-import PPPoE from "../pages/admin/pppoe"
-import settings from "../pages/admin/settings"
-import Roles from "../pages/admin/roles"
-import profile from "../pages/admin/profile"
-import AgentSales from "../pages/agent/sales"
-import AgentVouchers from "../pages/agent/vouchers"
+import { SUPER_ADMIN } from "../components/roles"
 import { useQuery } from "@tanstack/react-query"
 import Modal from "../components/Modal"
-import { useNeedsPhone } from "../components/PhoneGate"
-import AddRouterFlow from "../components/AddRouterFlow"
+import { useNeedsPhone } from "../hooks/needsPhone"
+import PageBoundary from "../components/PageBoundary"
 import { useAuthStore, useVisiting } from "../store/auth"
 import { routerApi, unwrap } from "../api/routers"
+
+const dashboard = lazyPage(() => import("../pages/admin/dashboard"))
+const router = lazyPage(() => import("../pages/admin/router"))
+const analytics = lazyPage(() => import("../pages/admin/analytics"))
+const support = lazyPage(() => import("../pages/admin/support"))
+const sales = lazyPage(() => import("../pages/admin/sales"))
+const users = lazyPage(() => import("../pages/admin/users"))
+const collections = lazyPage(() => import("../pages/admin/collections"))
+const packages = lazyPage(() => import("../pages/admin/packages"))
+const transactions = lazyPage(() => import("../pages/admin/transactions"))
+const disbursements = lazyPage(() => import("../pages/admin/disbursements"))
+const Vouchers = lazyPage(() => import("../pages/admin/vouchers"))
+const remote = lazyPage(() => import("../pages/admin/remote"))
+const PPPoE = lazyPage(() => import("../pages/admin/pppoe"))
+const settings = lazyPage(() => import("../pages/admin/settings"))
+const Roles = lazyPage(() => import("../pages/admin/roles"))
+const profile = lazyPage(() => import("../pages/admin/profile"))
+const AgentSales = lazyPage(() => import("../pages/agent/sales"))
+const AgentVouchers = lazyPage(() => import("../pages/agent/vouchers"))
+preloadCurrent({ "": dashboard, router, analytics, support, sales, users, collections, packages, transactions, disbursements, vouchers: Vouchers, remote, pppoe: PPPoE, settings, roles: Roles, profile, "my-sales": AgentSales, "my-vouchers": AgentVouchers })
+
+const AddRouterFlow = lazyPage(() => import("../components/AddRouterFlow"))
 
 /**
  * First-run gate. It blocks the dashboard only until the account has at
@@ -96,7 +101,7 @@ const Admin = () => {
 
             <Modal open={locked}>
                 {locked && (
-                    <AddRouterFlow
+                    <PageBoundary><AddRouterFlow
                         key={start}
                         start={start}
                         onConnected={() => gate.refetch()}
@@ -112,7 +117,7 @@ const Admin = () => {
                                 )}
                             </div>
                         )}
-                    />
+                    /></PageBoundary>
                 )}
             </Modal>
         </>

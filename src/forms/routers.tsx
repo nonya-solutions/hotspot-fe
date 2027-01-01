@@ -3,8 +3,11 @@ import { MapTrifoldIcon } from "@phosphor-icons/react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
-import LocationPicker from "../components/map/LocationPicker"
+import PageBoundary from "../components/PageBoundary"
 import PlaceSearch from "../components/map/PlaceSearch"
+import { lazyPage } from "../utils/lazyPage"
+
+const LocationPicker = lazyPage(() => import("../components/map/LocationPicker"))
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -128,7 +131,7 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                                 </div>
                                 {/* Leaflet needs a visible, sized box: mounted only when shown. */}
                                 {open && showMap && (
-                                    <LocationPicker
+                                    <PageBoundary><LocationPicker
                                         value={pinned ? { lat: form.latitude!, lng: form.longitude! } : null}
                                         onChange={p => setForm(prev => ({
                                             ...prev,
@@ -136,7 +139,7 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                                             longitude: p?.lng ?? null,
                                             clearCoordinates: p === null,
                                         }))}
-                                    />
+                                    /></PageBoundary>
                                 )}
                             </>
                         )

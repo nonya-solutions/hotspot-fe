@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router"
 import DatePicker from "../../components/DatePicker"
 import StatCard from "../../components/StatCard"
-import Skeleton from "../../components/Skeleton"
+import Skeleton, { SkeletonChart } from "../../components/Skeleton"
 import List from "../../components/List"
 import {
     CircleIcon,
@@ -13,15 +13,6 @@ import {
     UserIcon,
     ReceiptIcon,
 } from "@phosphor-icons/react"
-import {
-    ResponsiveContainer,
-    ComposedChart,
-    Bar,
-    Line,
-    XAxis,
-    YAxis,
-    Tooltip,
-} from "recharts"
 import useDashboard from "../../hooks/dashboard"
 import { formatUGX } from "../../components/core"
 import { Sale } from "./sales"
@@ -29,63 +20,11 @@ import Dropdown from "../../components/Dropdown"
 import { useAuthStore } from "../../store/auth"
 import { useRouterStore } from "../../store/router"
 import { useRouters } from "../../api/routers"
-import { getCurrency } from "../../utils/currency"
+import type { OverviewDataPoint } from "../../api/dashboard"
+import PageBoundary from "../../components/PageBoundary"
+import { lazyPage } from "../../utils/lazyPage"
 
-/* -------------------------------------------------------------------------- */
-/*                                   Types                                    */
-/* -------------------------------------------------------------------------- */
-
-interface OverviewDataPoint {
-    date: string
-    proceeds: number
-    commission: number
-    gross: number
-}
-
-
-/* -------------------------------------------------------------------------- */
-/*                              Custom Tooltip                                */
-/* -------------------------------------------------------------------------- */
-
-interface CustomTooltipProps {
-    active?: boolean
-    payload?: Array<{
-        payload: OverviewDataPoint
-    }>
-    label?: string
-}
-
-const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
-    if (active && payload && payload.length) {
-        const data = payload[0].payload
-        return (
-            <div className="rounded-xl bg-overlay p-3 text-xs flex flex-col gap-2 text-text shadow-md max-w-xs break-words">
-                <p className="font-semibold text-text/80">{label}</p>
-                <div className="flex flex-col gap-1.5 rounded-lg bg-pale p-2">
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="flex items-center gap-1.5 text-text/60">
-                            <span className="w-2 h-2 rounded-xs bg-[var(--chart-1)]" />
-                            Agent Commission
-                        </span>
-                        <span className="font-mono font-medium">{getCurrency()} {data.commission.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="flex items-center gap-1.5 text-text/60">
-                            <span className="w-2 h-2 rounded-xs bg-primary" />
-                            Net Proceeds
-                        </span>
-                        <span className="font-mono font-medium">{getCurrency()} {data.proceeds.toLocaleString()}</span>
-                    </div>
-                </div>
-                <div className="flex items-center justify-between gap-4 px-2 font-medium">
-                    <span>Total (Gross)</span>
-                    <span className="font-mono">{getCurrency()} {data.gross.toLocaleString()}</span>
-                </div>
-            </div>
-        )
-    }
-    return null
-}
+const OverviewChart = lazyPage(() => import("../../components/OverviewChart"))
 
 /* -------------------------------------------------------------------------- */
 /*                           Sub-Component Sections                           */
@@ -120,21 +59,7 @@ const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { st
 
         {/* Chart with tight gaps between bars */}
         <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart
-                    data={data}
-                    barCategoryGap="1%"
-                    margin={{ top: 10, right: 10, left: 10, bottom: 0 }}
-                >
-                    <XAxis dataKey="date" tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} width={48}
-                        tickFormatter={(v: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(v)} />
-                    <Tooltip content={<CustomTooltip />} cursor={false} />
-                    <Bar dataKey="proceeds" fill="var(--chart-1)" maxBarSize={40} radius={[6, 6, 0, 0]} />
-                    <Line type="monotone" dataKey="commission" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
-                    <Line type="monotone" dataKey="gross" stroke="var(--chart-4)" strokeWidth={2} dot={{ r: 3, fill: "var(--chart-4)" }} />
-                </ComposedChart>
-            </ResponsiveContainer>
+            <PageBoundary fallback={<SkeletonChart height="100%" />}><OverviewChart data={data} /></PageBoundary>
         </div>
 
         {/* Legend */}
@@ -256,8 +181,8 @@ const Dashboard = () => {
         {
             label: "Net sales",
             to: "/admin/sales",
-            title: `${formatUGX(Number(data?.sales.mm.value) + Number(data?.sales.v.value))}`,
-            caption: `| MM: ${formatUGX(Number(data?.sales.mm.value))} | Vouchers: ${formatUGX(Number(data?.sales.v.value))}`,
+            title: formatUGX(Number(data?.sales.mm.value) + Number(data?.sales.v.value) - Number(data?.sales.fees?.value ?? 0)),
+            caption: `MM ${formatUGX(Number(data?.sales.mm.value))} + vouchers ${formatUGX(Number(data?.sales.v.value))} − fees ${formatUGX(Number(data?.sales.fees?.value ?? 0))}`,
             icon: <TrendUpIcon weight="bold" />,
         },
         {

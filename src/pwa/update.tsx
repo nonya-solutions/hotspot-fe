@@ -181,8 +181,13 @@ if (typeof window !== "undefined") {
         sw.ready.then(r => r.waiting?.postMessage({ type: "SKIP_WAITING" })).catch(() => { /* none */ })
     }
 
-    // The old page asked for a file the new deploy no longer has.
+    // A page's file didn't download. Usually a new deploy no longer has it:
+    // reload once to get the new version. Offline, or if that was just
+    // tried, the page says so instead (components/PageBoundary.tsx).
     window.addEventListener("vite:preloadError", e => {
+        const KEY = "nonyfi.update.retriedAt"
+        if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 60_000) return
+        sessionStorage.setItem(KEY, String(Date.now()))
         e.preventDefault()
         outdated = true
         apply()

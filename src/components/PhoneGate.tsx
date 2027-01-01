@@ -3,17 +3,9 @@ import { useLocation } from "react-router"
 import Modal from "./Modal"
 import PhoneField, { isValidPhone } from "./PhoneField"
 import { Put } from "../api"
-import { toE164 } from "../api/payment"
+import { useNeedsPhone } from "../hooks/needsPhone"
 import { useAuthStore } from "../store/auth"
 import { notifySuccess } from "../utils/notify"
-
-/**
- * Whether the signed-in person still has to give us a phone number. Codes
- * and alerts may go there. A session saved before the API sent phones has
- * none at all (undefined): it is known after the next token renewal.
- */
-export const useNeedsPhone = () =>
-    useAuthStore(s => Boolean(s.token && s.user && !s.home && !s.user.mustChangePassword && s.user.phone !== undefined && !isValidPhone(toE164(s.user.phone))))
 
 /** Asks everyone without a phone number for one, before they go on. */
 const PhoneGate = () => {

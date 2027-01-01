@@ -120,19 +120,19 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-    { file: "dashboard.png", title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
-    { file: "portal-buy.png", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
-    { file: "sales.png", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
-    { file: "vouchers.png", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
-    { file: "voucher-print.png", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
-    { file: "router-health.png", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
-    { file: "router-setup.png", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
-    { file: "payouts.png", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN or Airtel. The fee is shown before you confirm." },
-    { file: "wallet.png", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
-    { file: "portal-login.png", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
-    { file: "packages.png", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
-    { file: "team.png", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
-    { file: "collections.png", title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
+    { file: "dashboard.webp", title: "Dashboard overview", category: "Dashboard", icon: ChartLineUpIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Sales, users online and router health for every hotspot on one screen." },
+    { file: "portal-buy.webp", title: "Buy with Mobile Money", category: "Portal", icon: DeviceMobileIcon, badge: "NEW", tags: "Captive portal", blurb: "Customers tap a package on the login page, approve on their phone and are online in seconds." },
+    { file: "sales.webp", title: "Sales & revenue", category: "Sales", icon: StorefrontIcon, tags: "Web", blurb: "Every sale with payer, channel and package, plus daily revenue after commission." },
+    { file: "vouchers.webp", title: "Voucher batches", category: "Vouchers", icon: TicketIcon, tags: "Web", blurb: "Generate hundreds of codes in one go, in the format and length you choose." },
+    { file: "voucher-print.webp", title: "Printable vouchers", category: "Vouchers", icon: ReceiptIcon, tags: "PDF", blurb: "Print-ready sheets with big, easy-to-type codes." },
+    { file: "router-health.webp", title: "Live router health", category: "Routers", icon: WifiHighIcon, badge: "LIVE", tags: "Web · Mobile", blurb: "Users online, traffic, CPU and memory for each MikroTik, refreshed twice a minute." },
+    { file: "router-setup.webp", title: "One-command router setup", category: "Routers", icon: PlusIcon, tags: "MikroTik", blurb: "Paste one command into your router; NonyFi builds the secure link and hotspot." },
+    { file: "payouts.webp", title: "Payouts", category: "Payouts", icon: MoneyWavyIcon, tags: "Web", blurb: "Withdraw to MTN or Airtel. The fee is shown before you confirm." },
+    { file: "wallet.webp", title: "Wallet & transactions", category: "Payouts", icon: WalletIcon, tags: "Web", blurb: "An append-only ledger of every collection, fee and payout." },
+    { file: "portal-login.webp", title: "Branded login page", category: "Portal", icon: DeviceMobileIcon, tags: "Captive portal", blurb: "Your business name and prices on every phone that joins your WiFi." },
+    { file: "packages.webp", title: "Packages & pricing", category: "Sales", icon: ReceiptIcon, tags: "Web", blurb: "Time, data and speed limits per package, priced the way you sell." },
+    { file: "team.webp", title: "Team & roles", category: "Team", icon: UsersThreeIcon, tags: "Web", blurb: "Agents sell, managers manage, and you keep control of payouts." },
+    { file: "collections.webp", title: "Agent collections", category: "Team", icon: HandCoinsIcon, badge: "NEW", tags: "Web", blurb: "What each agent sold, what they spent on transport and airtime, and exactly how much to collect." },
 ]
 
 const CATEGORIES: ("All" | Category)[] = ["All", "Dashboard", "Sales", "Vouchers", "Routers", "Payouts", "Portal", "Team"]
@@ -724,7 +724,7 @@ const Pricing = () => {
                         animate={reduceMotion ? undefined : { backgroundPosition: ["30% 35%", "70% 65%"] }}
                         transition={{ duration: 16, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }}
                         className="bg-clip-text text-[7rem] sm:text-[10rem] font-bold leading-[0.85] tracking-[-0.06em] text-transparent"
-                        style={{ backgroundImage: "url(/auth/login.jpg)", backgroundSize: "180%", backgroundPosition: "30% 35%", WebkitBackgroundClip: "text" }}
+                        style={{ backgroundImage: "url(/auth/login.webp)", backgroundSize: "180%", backgroundPosition: "30% 35%", WebkitBackgroundClip: "text" }}
                     >
                         {pct}%
                     </motion.p>

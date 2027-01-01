@@ -31,6 +31,10 @@ const Pill = ({ suspended }: { suspended: boolean }) => (
     </span>
 )
 
+/** What the platform takes: Mobile Money sales and vouchers differ. */
+const rates = (t: Tenant) =>
+    t.voucherFeePercent === undefined ? `${t.commissionPercent}%` : `MM ${t.commissionPercent}% · vouchers ${t.voucherFeePercent}%`
+
 /* ---------- Tenant drawer ---------- */
 
 const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
@@ -92,7 +96,7 @@ const TenantDrawer = ({ id, onClose }: { id: number; onClose: () => void }) => {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                         {[
                             ["Gross sales", formatUGX(t.grossSales)],
-                            [`Commission (${t.commissionPercent}%)`, formatUGX(t.commission)],
+                            [`Commission (${rates(t)})`, formatUGX(t.commission)],
                             ["Wallet balance", formatUGX(t.balance)],
                             ["Routers", `${t.onlineRouters} / ${t.routers} online`],
                         ].map(([k, v]) => (
@@ -244,7 +248,7 @@ const Tenants = () => {
                         </div>
                         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                             <div><dt className="text-xs text-text/40">Gross sales</dt><dd>{formatUGX(t.grossSales)}</dd></div>
-                            <div><dt className="text-xs text-text/40">Commission · {t.commissionPercent}%</dt><dd>{formatUGX(t.commission)}</dd></div>
+                            <div><dt className="text-xs text-text/40">Commission · {rates(t)}</dt><dd>{formatUGX(t.commission)}</dd></div>
                             <div><dt className="text-xs text-text/40">Wallet</dt><dd>{formatUGX(t.balance)}</dd></div>
                             <div><dt className="text-xs text-text/40">Routers online</dt><dd>{t.onlineRouters} / {t.routers}</dd></div>
                         </dl>
@@ -268,7 +272,7 @@ const Tenants = () => {
                         <Td right className={t.grossSales ? "" : "text-text/40"}>{formatUGX(t.grossSales)}</Td>
                         <Td right>
                             <p className={t.commission ? "" : "text-text/40"}>{formatUGX(t.commission)}</p>
-                            <p className={`text-xs ${t.overrides["payments.commissionPercent"] !== undefined ? "text-primary" : "text-text/40"}`}>{t.commissionPercent}%</p>
+                            <p className={`text-xs whitespace-nowrap ${t.overrides["payments.commissionPercent"] !== undefined || t.overrides["payments.voucherFeePercent"] !== undefined ? "text-primary" : "text-text/40"}`}>{rates(t)}</p>
                         </Td>
                         <Td right className={t.balance ? "font-medium" : "text-text/40"}>{formatUGX(t.balance)}</Td>
                         <Td right>{!t.suspended && <OpenConsole userId={t.id} />}</Td>

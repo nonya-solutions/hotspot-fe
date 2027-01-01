@@ -23,8 +23,9 @@ if (leaving) {
         window.location.replace(HOME + pathname + search + hash)
     }
     // Drop the old copy, so the next visit isn't answered from it.
-    const drop = navigator.serviceWorker?.getRegistrations()
+    const worker = "serviceWorker" in navigator
+    if (worker) navigator.serviceWorker.getRegistrations()
         .then(all => Promise.all(all.map(r => r.unregister())))
-    if (drop) drop.then(go, go)
-    setTimeout(go, drop ? 1500 : 0)
+        .then(go, go)
+    setTimeout(go, worker ? 1500 : 0)
 }

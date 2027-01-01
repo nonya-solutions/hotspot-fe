@@ -225,15 +225,11 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
         setForm(prev => ({ ...prev, [key]: value }))
     }
 
-    // A free package is one priced 0; the login page gives it out without a payment.
-    const free = !pppoe && form.price !== "" && Number(form.price) === 0
-    const priceError = form.price === "" || free ? null : amountProblem(form.price, "Price")
+    const priceError = form.price === "" ? null : amountProblem(form.price, "Price")
 
     const handleSubmit = () => {
         if (submitting) return
-        const problem = free
-            ? (/^0*[1-9]\d* (HRS|MINS|DAYS)$/i.test(form.duration) ? null : "A free package needs a duration")
-            : amountProblem(form.price, "Price")
+        const problem = amountProblem(form.price, "Price")
         if (problem) {
             notifyError(problem)
             return
@@ -288,24 +284,13 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
                     placeholder={pppoe ? "e.g. Home 10 Mbps" : "e.g. 24HRS @1000"}
                 />
 
-                {!pppoe && (
-                    <ToggleField
-                        label="Free package"
-                        description="Customers connect with one tap, as often as they like. Not limited per device."
-                        checked={free}
-                        onChange={v => update("price", v ? "0" : "")}
-                    />
-                )}
-
                 <div className="flex flex-col gap-3">
-                    {!free && (
-                        <CurrencyField
-                            label="Price"
-                            value={form.price}
-                            onChange={v => update("price", v)}
-                            placeholder="1000"
-                        />
-                    )}
+                    <CurrencyField
+                        label="Price"
+                        value={form.price}
+                        onChange={v => update("price", v)}
+                        placeholder="1000"
+                    />
                     {priceError && <p className="text-xs text-danger -mt-1">{priceError}</p>}
                     <DurationField
                         label="Duration"
@@ -330,7 +315,7 @@ const PackageFormModal = ({ open, onClose, onSubmit, initialValue, submitting = 
 
                 <ToggleField
                     label="Active"
-                    description={pppoe ? "Can be chosen for new customers" : free ? "Show this package on the login page" : "Make this package available for purchase"}
+                    description={pppoe ? "Can be chosen for new customers" : "Make this package available for purchase"}
                     checked={form.isActive}
                     onChange={v => update("isActive", v)}
                 />

@@ -1,7 +1,7 @@
+import { useKept } from "../hooks/kept"
 import { useState, useEffect } from "react"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
-import { Get } from "../api/index"
 
 export type VoucherFormat =
     | "ALPHANUMERIC_LOWER"
@@ -91,38 +91,22 @@ const emptyForm: VoucherFormValues = {
 export default function VoucherFormModal({ open, onClose, onSubmit, submitting = false }: VoucherFormModalProps) {
     const [form, setForm] = useState<VoucherFormValues>(emptyForm)
     const [packageOptions, setPackageOptions] = useState<PackageOption[]>([])
-    const [loadingPackages, setLoadingPackages] = useState(false)
     const [agentOptions, setAgentOptions] = useState<AgentOption[]>([])
-    const [loadingAgents, setLoadingAgents] = useState(false)
+
+    const { loading: loadingPackages } = useKept<PackageListResponse>("packages", data => {
+        const pkgs = data.packages ?? []
+        setPackageOptions(pkgs)
+        setForm(prev => {
+            const match = pkgs.find(p => p.ID === prev.packageId)
+            return match ? { ...prev, packagePrice: match.price ?? prev.packagePrice } : prev
+        })
+    }, { enabled: open })
+    const { loading: loadingAgents } = useKept<AgentListResponse>("users", data => setAgentOptions(data.users ?? []), { enabled: open })
 
     useEffect(() => {
         if (!open) return
 
         setForm(emptyForm)
-
-        setLoadingPackages(true)
-        Get<PackageListResponse>("packages")
-            .then(res => {
-                if (res.status < 400) {
-                    const pkgs = res.data.packages ?? []
-                    setPackageOptions(pkgs)
-                    setForm(prev => {
-                        const match = pkgs.find(p => p.ID === prev.packageId)
-                        if (!match) return prev
-                        return { ...prev, packagePrice: match.price ?? prev.packagePrice }
-                    })
-                }
-            })
-            .finally(() => setLoadingPackages(false))
-
-        setLoadingAgents(true)
-        Get<AgentListResponse>("users")
-            .then(res => {
-                if (res.status < 400) {
-                    setAgentOptions(res.data.users ?? [])
-                }
-            })
-            .finally(() => setLoadingAgents(false))
     }, [open])
 
     const selectedPackageName = packageOptions.find(p => p.ID === form.packageId)?.name ?? ""

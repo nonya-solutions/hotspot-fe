@@ -1,33 +1,40 @@
 import { useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowClockwiseIcon, WifiSlashIcon } from "@phosphor-icons/react"
-import { probe, useOnline } from "../net/connectivity"
+import { probe, useConnection } from "../net/connectivity"
 import { queryClient } from "../api/queryClient"
 import { notifySuccess } from "../utils/notify"
 import { LogoMark } from "./Logo"
+import UpdatingNote from "./UpdatingNote"
 
 /**
- * Full-screen notice while the device can't reach NonyFi. The app shell
+ * Full-screen notice once the device really can't reach NonyFi (shorter
+ * drops only show a small "Reconnecting" note, and nothing at all if they
+ * last a few seconds - see net/connectivity). The app shell
  * is cached by the service worker, so this shows instead of the
  * browser's dinosaur. It re-checks on its own (net/connectivity) and
  * when "Try again" is tapped; coming back refreshes what was on screen.
  */
 const OfflineScreen = () => {
-    const online = useOnline()
+    const connection = useConnection()
+    const online = connection !== "offline"
     const [checking, setChecking] = useState(false)
     const wasOffline = useRef(false)
+    const missed = useRef(false)
 
     useEffect(() => {
-        if (!online) {
-            wasOffline.current = true
+        if (connection !== "ok") {
+            missed.current = true
+            if (connection === "offline") wasOffline.current = true
             return
         }
-        if (wasOffline.current) {
-            wasOffline.current = false
-            notifySuccess("You're back online")
-            queryClient.invalidateQueries()
-        }
-    }, [online])
+        if (!missed.current) return
+        missed.current = false
+        // After a short drop, catch up without a word.
+        if (wasOffline.current) notifySuccess("You're back online")
+        wasOffline.current = false
+        queryClient.invalidateQueries()
+    }, [connection])
 
     const retry = async () => {
         setChecking(true)
@@ -36,6 +43,13 @@ const OfflineScreen = () => {
     }
 
     return (
+        <>
+        {connection === "ok" && <UpdatingNote />}
+        {connection === "retrying" && (
+            <p role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[90] mx-auto flex w-max items-center gap-2 rounded-lg bg-overlay px-3.5 py-2 text-xs text-text/70 shadow-lg">
+                <ArrowClockwiseIcon size={14} className="animate-spin" /> Reconnecting…
+            </p>
+        )}
         <AnimatePresence>
             {!online && (
                 <motion.div
@@ -73,6 +87,7 @@ const OfflineScreen = () => {
                 </motion.div>
             )}
         </AnimatePresence>
+        </>
     )
 }
 

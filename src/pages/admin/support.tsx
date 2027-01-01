@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react"
+import { useKept } from "../../hooks/kept"
+import { useMemo, useState } from "react"
 import {
     Clock,
     ChartLineUp,
@@ -17,7 +18,6 @@ import {
 } from "recharts"
 import StatCard from "../../components/StatCard"
 import { channelLabel } from "../../utils/channel"
-import { Get } from "../../api/index"
 import { SkeletonList, SkeletonStats, SkeletonChart } from "../../components/Skeleton"
 
 interface SearchResultItem {
@@ -72,15 +72,8 @@ const chartTooltipStyle = {
 const SupportHub = () => {
     const [query, setQuery] = useState("")
     const [overview, setOverview] = useState<SupportOverview | null>(null)
-    const [loading, setLoading] = useState(true)
 
-    useEffect(() => {
-        setLoading(true)
-        Get<SupportOverview>("support/overview")
-            .then(res => { if (res.status < 400) setOverview(res.data) })
-            .catch(() => {})
-            .finally(() => setLoading(false))
-    }, [])
+    const { loading } = useKept<SupportOverview>("support/overview", setOverview)
 
     const results = overview?.results ?? []
     const alerts = overview?.alerts ?? []

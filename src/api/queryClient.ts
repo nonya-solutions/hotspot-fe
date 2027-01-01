@@ -7,6 +7,9 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
+      // Keep answers while the app is open: going back to a page shows them
+      // at once, with a fresh copy fetched behind (see also api/kept.ts).
+      gcTime: 24 * 60 * 60_000,
       // The API client (api/index.ts) already retries failed reads with
       // backoff; retrying here too would multiply the attempts.
       retry: false,

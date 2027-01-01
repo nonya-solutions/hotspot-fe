@@ -1,4 +1,5 @@
 import { useLive } from "../../live/stream"
+import { useKept } from "../../hooks/kept"
 import {
   DownloadSimple,
   Receipt,
@@ -12,7 +13,6 @@ import DatePicker from "../../components/DatePicker"
 import { exportToCSV } from "../../utils/export"
 import { printReceipt } from "../../utils/receipt"
 import { Base } from "../../components/core"
-import { Get, Post } from "../../api/index"
 import { getCurrency } from "../../utils/currency"
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip
@@ -128,7 +128,6 @@ const printTransaction = (t: Transaction) => printReceipt({
 export default function Transactions() {
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [totalTransactions, setTotalTransactions] = useState(0)
-  const [loading, setLoading] = useState(true)
 
   const [search, setSearch] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
@@ -152,59 +151,27 @@ export default function Transactions() {
     setPage(1)
   }, [activeTab, debouncedSearch, startDate, endDate])
 
-  // quiet: live refreshes reload in place, without the loading state.
-  const loadTransactions = async (quiet = false) => {
-    if (!quiet) setLoading(true)
-    try {
-      const body: APIRequest = {
-        pagination: { limit: PAGE_SIZE, page, total: 0 },
-        columns: (() => {
-            const cols: FilterColumn[] = [...tabToFilters(activeTab)]
-            if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
-            if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
-            return cols
-        })(),
-        search: debouncedSearch,
-      }
-
-      const res = await Post<TransactionListResponse, APIRequest>("transactions/list", body)
-      if (res.status < 400) {
-        setTransactions(res.data.transactions ?? [])
-        setTotalTransactions(res.pagination?.total ?? 0)
-      }
-    } catch {
-            // already shown as a toast by the API client
-        } finally {
-      setLoading(false)
-    }
+  const body: APIRequest = {
+    pagination: { limit: PAGE_SIZE, page, total: 0 },
+    columns: (() => {
+        const cols: FilterColumn[] = [...tabToFilters(activeTab)]
+        if (startDate) cols.push({ column: "created_at", operator: ">=", value: startDate })
+        if (endDate) cols.push({ column: "created_at", operator: "<=", value: endDate })
+        return cols
+    })(),
+    search: debouncedSearch,
   }
+  const { loading, reload: loadTransactions } = useKept<TransactionListResponse>("transactions/list", (data, total) => {
+      setTransactions(data.transactions ?? [])
+      setTotalTransactions(total)
+  }, { body })
 
   useLive(["transaction", "wallet"], () => {
-    loadTransactions(true)
+    loadTransactions()
     loadStats()
   })
 
-  const loadStats = async () => {
-    try {
-      const res = await Get<TransactionStatsResponse>("transactions/stats")
-      if (res.status >= 400) {
-        console.warn("transactions/stats failed:", res.status, res.msg)
-        return
-      }
-      setChartData(res.data.stats ?? [])
-    } catch (err) {
-      console.warn("transactions/stats request failed:", err)
-    }
-  }
-
-  useEffect(() => {
-    loadTransactions()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, activeTab, debouncedSearch, startDate, endDate])
-
-  useEffect(() => {
-    loadStats()
-  }, [])
+  const { reload: loadStats } = useKept<TransactionStatsResponse>("transactions/stats", data => setChartData(data.stats ?? []))
 
   // Stats cards reflect the current page only for topup/deduct sums,
   // since a true all-time sum needs a dedicated aggregate endpoint (same

@@ -8,6 +8,7 @@ import {
     BuildingsIcon, ChartLineUpIcon, MapTrifoldIcon, LifebuoyIcon, ListIcon, MoneyWavyIcon, NetworkIcon, PowerIcon, SlidersHorizontalIcon, WalletIcon, ChatTextIcon, EnvelopeSimpleIcon, GearSixIcon, FlaskIcon, PaperPlaneTiltIcon, UserIcon,
 } from "@phosphor-icons/react"
 import Logo from "./Logo"
+import { SUPER_ADMIN } from "./roles"
 import SideNav, { type NavGroup } from "./SideNav"
 import PageTransition from "./PageTransition"
 import Switch from "./Switch"
@@ -15,7 +16,6 @@ import { useUiPrefs } from "../store/ui"
 import Modal from "./Modal"
 import { useAuthStore } from "../store/auth"
 
-export const SUPER_ADMIN = "super-admin"
 
 const groups: NavGroup[] = [
     {

@@ -69,7 +69,7 @@ const Signup = () => {
     }
 
     return (
-        <AuthLayout image="/auth/signup.jpg" title="Create your account" subtitle="Start selling WiFi in minutes.">
+        <AuthLayout image="/auth/signup.webp" title="Create your account" subtitle="Start selling WiFi in minutes.">
             <GoogleSignIn text="signup_with" />
 
             <OrDivider label="or with email" />

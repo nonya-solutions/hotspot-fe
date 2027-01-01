@@ -1,6 +1,6 @@
 import { Navigate } from "react-router"
 import { useAuthStore, useVisiting } from "../store/auth"
-import { SUPER_ADMIN } from "../components/SuperLayout"
+import { SUPER_ADMIN } from "../components/roles"
 import { AGENT_ROLE, MANAGER_ROLE } from "../api/agent"
 import { NEXT_KEY } from "./remote"
 

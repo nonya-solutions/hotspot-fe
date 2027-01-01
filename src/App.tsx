@@ -10,11 +10,16 @@ import { useLiveConnection } from "./live/stream"
 import OfflineScreen from "./components/OfflineScreen"
 import InstallModal from "./components/InstallModal"
 import ConfirmIdentity from "./components/ConfirmIdentity"
-import PushSync from "./components/PushSync"
+import PageBoundary from "./components/PageBoundary"
+import { useAuthStore } from "./store/auth"
+import { lazyPage } from "./utils/lazyPage"
+import { lite } from "./utils/device"
 import { getCountry, getCurrency, getMinAmount, setMarket } from "./utils/currency"
 import { useQuery } from "@tanstack/react-query"
 import { API_BASE_URL } from "./api/base"
 import { useAppUpdates } from "./pwa/update"
+
+const PushSync = lazyPage(() => import("./components/PushSync"))
 
 /** The app's one currency (from APP_COUNTRY on the API, public: the landing
  *  page needs it too). Re-mounts the pages if it changes, so every amount
@@ -41,6 +46,7 @@ const CurrencyGate = ({ children }: { children: ReactNode }) => {
 
 const App = () => {
   const animations = useUiPrefs(s => s.animations)
+  const signedIn = useAuthStore(s => Boolean(s.token))
   // One live-updates stream per tab while signed in (see live/stream.ts).
   useLiveConnection()
   // New app versions: switch over on page change and carry the screen over.
@@ -48,6 +54,7 @@ const App = () => {
   // Lets CSS switch off its own transitions too (see index.css).
   useEffect(() => {
     document.documentElement.setAttribute("data-motion", animations ? "on" : "off")
+    document.documentElement.toggleAttribute("data-lite", lite)
   }, [animations])
 
   // const [cmd, setCmd] = useState("")
@@ -72,7 +79,7 @@ const App = () => {
       <ToastContainer theme="app" closeButton={false} />
       <OfflineScreen />
       <InstallModal />
-      <PushSync />
+      {signedIn && <PageBoundary quiet><PushSync /></PageBoundary>}
       <ReceiptModal />
       <ConfirmIdentity />
       </MotionConfig>

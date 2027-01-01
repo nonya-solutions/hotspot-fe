@@ -4,7 +4,7 @@ import { useAuthStore } from "../store/auth"
 import { syncPush, usePermissions } from "../pwa/permissions"
 import { shouldOffer, useInstallAvailable } from "../pwa/install"
 import PermissionPrompt from "./PermissionPrompt"
-import { useNeedsPhone } from "./PhoneGate"
+import { useNeedsPhone } from "../hooks/needsPhone"
 
 const ASKED_KEY = "nonyfi.notifications.askedAt"
 const SNOOZE_MS = 14 * 24 * 60 * 60 * 1000

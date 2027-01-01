@@ -1,3 +1,4 @@
+import { swapKept } from "./kept"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback } from "react"
 import { DeleteReq, Get, Post, Put } from "."
@@ -199,14 +200,21 @@ export const useRouters = () =>
 /**
  * Switches the active router and drops every cached query except the
  * router list, so no page can briefly show the previous router's data.
- * Pages re-mount (Layout keys <main> on the router id) and refetch.
+ * Pages re-mount (Layout keys <main> on the router id) and refetch, over
+ * that router's own last answers if it was open before (api/kept.ts).
  */
 export const useSwitchRouter = () => {
     const queryClient = useQueryClient()
     const setActiveRouterId = useRouterStore(s => s.setActiveRouterId)
     return useCallback((id: number) => {
-        if (useRouterStore.getState().activeRouterId === id) return
-        setActiveRouterId(id)
-        queryClient.removeQueries({ predicate: q => q.queryKey[0] !== "routers" })
+        const before = useRouterStore.getState().activeRouterId
+        if (before === id) return
+        // First sign-in: nothing was chosen, so the API already answered for
+        // the oldest router, the one being chosen now. Keep those answers.
+        if (before === null) { setActiveRouterId(id); return }
+        swapKept(() => {
+            setActiveRouterId(id)
+            queryClient.removeQueries({ predicate: q => q.queryKey[0] !== "routers" })
+        })
     }, [queryClient, setActiveRouterId])
 }

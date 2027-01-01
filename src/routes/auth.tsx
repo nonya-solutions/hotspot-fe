@@ -1,9 +1,11 @@
 import { Route, Routes } from "react-router"
 import login from "../pages/auth/login"
-import signup from "../pages/auth/signup"
 import GoogleCallback from "../pages/auth/oauth"
-import ChoosePassword from "../pages/auth/password"
-import Forgot from "../pages/auth/forgot"
+import { lazyPage } from "../utils/lazyPage"
+
+const signup = lazyPage(() => import("../pages/auth/signup"))
+const ChoosePassword = lazyPage(() => import("../pages/auth/password"))
+const Forgot = lazyPage(() => import("../pages/auth/forgot"))
 
 
 const auth = () => {

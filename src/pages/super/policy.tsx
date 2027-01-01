@@ -12,6 +12,7 @@ const GROUPS: Record<string, { title: string; caption: string }> = {
     payouts: { title: "Payouts", caption: "What tenants pay to withdraw, and who approves it" },
     tenants: { title: "Tenants", caption: "Who can join the platform, and what owners may do" },
     pppoe: { title: "PPPoE", caption: "Monthly home and office lines. Approve tenants one by one from the Tenants page" },
+    portal: { title: "Login page", caption: "Free access on the hotspot login page. Switch it on tenant by tenant from the Tenants page" },
     contact: { title: "Contact", caption: "Shown on the sign-in help form; support requests are answered from here" },
     legal: { title: "Legal", caption: "Used on the Terms of Service and Privacy Policy pages" },
 }

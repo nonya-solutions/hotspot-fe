@@ -1,12 +1,15 @@
 import { CaretDownIcon, CheckIcon, PlusIcon, WifiHighIcon } from "@phosphor-icons/react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import Modal from "./Modal"
-import AddRouterFlow from "./AddRouterFlow"
+import PageBoundary from "./PageBoundary"
+import { lazyPage } from "../utils/lazyPage"
 import SearchField from "./SearchField"
 import { SkeletonList } from "./Skeleton"
 import { useRouters, useSwitchRouter } from "../api/routers"
 import { useRouterStore } from "../store/router"
 import { matches } from "../utils/search"
+
+const AddRouterFlow = lazyPage(() => import("./AddRouterFlow"))
 
 const StatusDot = ({ online, connected }: { online: boolean; connected: boolean }) => (
     <span
@@ -123,7 +126,7 @@ const RouterSwitcher = () => {
 
             <Modal open={adding} onClose={() => setAdding(false)}>
                 {adding && (
-                    <AddRouterFlow
+                    <PageBoundary><AddRouterFlow
                         start="create"
                         onConnected={() => setAdding(false)}
                         footer={({ step, busy, submit }) => (
@@ -138,7 +141,7 @@ const RouterSwitcher = () => {
                                 )}
                             </div>
                         )}
-                    />
+                    /></PageBoundary>
                 )}
             </Modal>
         </div>

@@ -75,7 +75,7 @@ const Forgot = () => {
 
     return (
         <AuthLayout
-            image="/auth/login.jpg"
+            image="/auth/login.webp"
             title={minutes ? "Enter your code" : "Forgot your password?"}
             subtitle={minutes
                 ? `If ${email.trim()} has an account, we sent it a code. It works for ${minutes} minutes.`

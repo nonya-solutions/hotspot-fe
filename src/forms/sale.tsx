@@ -1,8 +1,9 @@
+import { useKept } from "../hooks/kept"
+import { useRouters } from "../api/routers"
 import { useState, useEffect } from "react"
 import { useRouterStore } from "../store/router"
 import Modal from "../components/Modal"
 import Dropdown from "../components/Dropdown"
-import { Get } from "../api/index"
 import PhoneField from "../components/PhoneField"
 
 export interface SaleFormValues {
@@ -49,17 +50,13 @@ const empty: SaleFormValues = {
 export default function SaleFormModal({ open, onClose, onSubmit, submitting = false }: SaleFormModalProps) {
     const [form, setForm] = useState<SaleFormValues>(empty)
     const [packages, setPackages] = useState<PackageOption[]>([])
-    const [routers, setRouters] = useState<RouterOption[]>([])
+
+    useKept<{ packages: PackageOption[] }>("packages", data => setPackages(data.packages ?? []), { enabled: open })
+    const routers: RouterOption[] = (useRouters().data?.routers ?? []).map(r => ({ ID: r.id, name: r.name }))
 
     useEffect(() => {
         if (!open) return
         setForm(empty)
-        Get<{ packages: PackageOption[] }>("packages").then(res => {
-            if (res.status < 400) setPackages(res.data.packages ?? [])
-        })
-        Get<{ routers: { id: number; name: string }[] }>("router/list").then(res => {
-            if (res.status < 400) setRouters((res.data.routers ?? []).map(r => ({ ID: r.id, name: r.name })))
-        })
         // Default to the router selected in the header.
         setForm(f => ({ ...f, routerId: useRouterStore.getState().activeRouterId }))
     }, [open])

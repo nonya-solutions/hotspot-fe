@@ -2,25 +2,28 @@ import { ReactNode } from "react"
 import { motion } from "framer-motion"
 import { useLocation } from "react-router"
 import { useUiPrefs } from "../store/ui"
+import PageBoundary from "./PageBoundary"
 
 const EASE = [0.22, 1, 0.36, 1] as const
 
 /**
- * App-like page change: the new page rises a little and comes out of a
- * soft blur. Turned off with Settings → Interface → Animations.
+ * App-like page change: the new page fades in and rises a little. (No blur:
+ * blurring a whole page stutters on cheap phones.) Turned off with
+ * Settings → Interface → Animations. The menu stays usable while a page
+ * downloads.
  */
 const PageTransition = ({ children }: { children: ReactNode }) => {
     const { pathname } = useLocation()
     const animations = useUiPrefs(s => s.animations)
-    if (!animations) return <>{children}</>
+    if (!animations) return <PageBoundary key={pathname}>{children}</PageBoundary>
     return (
         <motion.div
             key={pathname}
-            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ duration: 0.45, ease: EASE }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: EASE }}
         >
-            {children}
+            <PageBoundary>{children}</PageBoundary>
         </motion.div>
     )
 }
