@@ -416,7 +416,7 @@ const ADMIN: Record<string, () => ReactNode> = {
     "": () => <DashboardSkeleton />,
     sales: () => (
         <Page className="gap-4 sm:gap-6">
-            <SkeletonStatCards count={3} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" />
+            <SkeletonStatCards count={2} className="grid grid-cols-1 sm:grid-cols-2 gap-3" />
             <SkeletonChartCard height={320} />
             <Toolbar />
             <SkeletonDataTable cols={6} />

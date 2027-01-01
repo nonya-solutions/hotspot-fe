@@ -6,7 +6,6 @@ import {
     TrashIcon,
     Ticket,
     CurrencyDollar,
-    Gift,
 } from "@phosphor-icons/react"
 import { useEffect, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu, TextCrop } from "../../components/Table"
@@ -71,7 +70,6 @@ interface DailySales {
 interface SaleStats {
     totalSales: number
     paidSales: number
-    freeSales: number
     revenue: RevenueByCurrency[]
     unpricedSales: number
     daily: DailySales[]
@@ -259,8 +257,8 @@ export default function Sales() {
     return (
         <div className="flex flex-col gap-4 sm:gap-6 w-full pb-10 min-w-0">
 
-            {/* Stat cards: stacked on mobile, 2 cols on sm, 3 cols on lg */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 [&>*]:min-w-0 [&>*]:w-full">
+            {/* Stat cards: stacked on mobile, 2 cols from sm */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 [&>*]:min-w-0 [&>*]:w-full">
                 <StatCard loading={loading} icon={<Ticket size={18} weight="fill" />} to="/admin/vouchers" label="Total Sales" title={String(stats?.totalSales ?? totalSales)} caption="Vouchers distributed" />
                 <StatCard loading={loading}
                     icon={<CurrencyDollar size={18} weight="fill" />}
@@ -268,7 +266,6 @@ export default function Sales() {
                     title={formatRevenue(stats?.revenue)}
                     caption={stats && stats.unpricedSales > 0 ? `${stats.unpricedSales} sale(s) excluded — package missing` : "From paid packages"}
                 />
-                <StatCard loading={loading} icon={<Gift size={18} weight="fill" />} to="/admin/vouchers" label="Free Allocations" title={String(stats?.freeSales ?? 0)} caption="Zero-cost vouchers" />
             </div>
 
             {/* Chart: fixed-height wrapper so ResponsiveContainer can resolve 100% height */}
