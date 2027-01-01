@@ -108,7 +108,7 @@ const NODES: Record<NodeId, Node> = {
         say: c => [
             <>First, the cables. The internet cable from your Savannah router goes into <b>port 1</b> of the MikroTik.</>,
             c.device === "phone" ? (
-                <>Your access point goes into <b>port 2, 3, 4 or 5</b>, and your phone joins the access point's WiFi.</>
+                <>Your access point goes into <b>port 2</b>, and your phone joins the access point's WiFi. Don't use the <b>last port</b>: after setup it's kept for managing the router, so customers there see no login page.</>
             ) : (
                 <>Your computer plugs into <b>port 2, 3, 4 or 5</b>, or joins the MikroTik's own WiFi.</>
             ),

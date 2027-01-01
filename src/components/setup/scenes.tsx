@@ -123,7 +123,7 @@ export const WiringClip = ({ device }: { device: Device }) => {
         ? [
               { ms: 1400, caption: "Here's how it should be wired." },
               { ms: 2200, caption: "The internet cable from your Savannah router goes into port 1 of the MikroTik." },
-              { ms: 2200, caption: "Your access point goes into port 2, 3, 4 or 5." },
+              { ms: 2200, caption: "Your access point goes into port 2, never the last port." },
               { ms: 2000, caption: "Your phone joins the access point's WiFi." },
               { ms: 2600, caption: "Now your phone can open the MikroTik's page at 192.168.88.1." },
           ]
@@ -174,7 +174,7 @@ export const WiringClip = ({ device }: { device: Device }) => {
                     </g>
                     <g style={{ opacity: f >= 2 ? 1 : 0, transition: "opacity .4s" }}>
                         <rect x={330} y={phone ? 358 : 346} width={150} height={24} rx={12} fill="#d9f2ec" />
-                        <text x={405} y={phone ? 374 : 362} textAnchor="middle" fontSize={11} fontWeight={600} fill="#14614f">Ports 2–5 = your network</text>
+                        <text x={405} y={phone ? 374 : 362} textAnchor="middle" fontSize={11} fontWeight={600} fill="#14614f">{phone ? "Port 2 = access point" : "Ports 2–5 = your network"}</text>
                     </g>
 
                     {phone ? (

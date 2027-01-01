@@ -250,6 +250,11 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                     </span>
                 )}
             </div>
+
+            {/* The setup keeps the last LAN port out of the hotspot (step 6c). */}
+            <p className="text-xs text-text/75">
+                Plug access points into port 2, not the last port. The last port is kept for managing the router, so customers there see no login page.
+            </p>
         </>
     )
 
