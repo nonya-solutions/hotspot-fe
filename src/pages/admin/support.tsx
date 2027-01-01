@@ -80,6 +80,9 @@ const SupportHub = () => {
     const results = overview?.results ?? []
     const alerts = overview?.alerts ?? []
     const loginSeries = overview?.loginSeries ?? []
+    // Days with nobody to measure sit at zero, so the line is always drawn;
+    // the tooltip tells them apart.
+    const loginLine = loginSeries.map(p => ({ label: p.label, value: p.value ?? 0, empty: p.value === null }))
     const stats = overview?.stats
 
     // Typing filters the recent ones at once; the server then looks through
@@ -279,7 +282,7 @@ const SupportHub = () => {
                             <p className="h-[220px] flex items-center justify-center text-sm text-text/40">Nothing to measure yet</p>
                         ) : (
                             <ResponsiveContainer width="100%" height={220}>
-                                <AreaChart data={loginSeries} margin={{ left: -16, right: 8, top: 8 }}>
+                                <AreaChart data={loginLine} margin={{ left: 0, right: 8, top: 8 }}>
                                     <defs>
                                         <linearGradient id="dangerFill" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="0%" stopColor="currentColor" stopOpacity={0.35} />
@@ -298,12 +301,11 @@ const SupportHub = () => {
                                     <Tooltip
                                         cursor={false}
                                         {...chartTooltipStyle}
-                                        formatter={(value) => `${value} min`}
+                                        formatter={(value, _name, item) => [item.payload?.empty ? "Nothing to measure" : `${value} min`, "Average"]}
                                     />
                                     <Area
                                         type="monotone"
                                         dataKey="value"
-                                        connectNulls
                                         stroke="currentColor"
                                         strokeWidth={2}
                                         fill="url(#dangerFill)"
