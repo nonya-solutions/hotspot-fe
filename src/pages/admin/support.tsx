@@ -17,6 +17,7 @@ import {
     Tooltip,
 } from "recharts"
 import StatCard from "../../components/StatCard"
+import { PaginationControls } from "../../components/Table"
 import { channelLabel } from "../../utils/channel"
 import { SkeletonChart } from "../../components/Skeleton"
 import { SkeletonStatCards, SkeletonRows } from "../../components/PageSkeletons"
@@ -63,7 +64,11 @@ interface SupportOverview {
     results: SearchResultItem[]
     alerts: AlertListItem[]
     loginSeries: TimeSeriesPoint[]
+    total: number
 }
+
+/** Rows per page in both lists; the server pages the search the same way. */
+const PER_PAGE = 6
 
 const chartTooltipStyle = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
@@ -89,28 +94,40 @@ const SupportHub = () => {
     // every connection.
     const typed = query.trim()
     const [asked, setAsked] = useState("")
-    const [found, setFound] = useState<{ q: string; rows: SearchResultItem[] } | null>(null)
+    const [page, setPage] = useState(1)
+    const [found, setFound] = useState<{ q: string; page: number; rows: SearchResultItem[]; total: number } | null>(null)
     useEffect(() => {
         const t = setTimeout(() => setAsked(typed), 350)
         return () => clearTimeout(t)
     }, [typed])
-    const search = useKept<{ results: SearchResultItem[] }>(
-        `support/search?q=${encodeURIComponent(asked)}`,
-        d => setFound({ q: asked, rows: d.results ?? [] }),
-        { enabled: asked !== "" },
+    // The first page with nothing typed comes with the overview.
+    const needed = typed !== "" || page > 1
+    const search = useKept<{ results: SearchResultItem[]; total: number }>(
+        `support/search?q=${encodeURIComponent(asked)}&page=${page}`,
+        d => setFound({ q: asked, page, rows: d.results ?? [], total: d.total ?? 0 }),
+        { enabled: needed && asked === typed },
     )
-    const answered = typed !== "" && found?.q === typed
-    const searchFailed = typed !== "" && typed === asked && !answered && !search.loading
-    const searching = typed !== "" && !answered && !searchFailed
+    const answered = needed && found?.q === typed && found.page === page
+    const searchFailed = needed && typed === asked && !answered && !search.loading
+    const searching = needed && !answered && !searchFailed
+    const totalFound = needed ? (found?.q === typed ? found.total : 0) : overview?.total ?? 0
+    const foundPages = Math.ceil(totalFound / PER_PAGE)
+
+    const alertPages = Math.max(1, Math.ceil(alerts.length / PER_PAGE))
+    const [alertPageAsked, setAlertPage] = useState(1)
+    const alertPage = Math.min(alertPageAsked, alertPages)
+    const shownAlerts = alerts.slice((alertPage - 1) * PER_PAGE, alertPage * PER_PAGE)
 
     const filteredResults = useMemo(() => {
-        if (!typed) return results
+        if (!typed && page === 1) return results.slice(0, PER_PAGE)
+        // While the next page loads, the one before it stays.
         if (found?.q === typed) return found.rows
+        if (!typed) return results.slice(0, PER_PAGE)
         const q = typed.toLowerCase()
         return results.filter(r =>
             [r.code, r.customerName, r.phone, r.deviceName, r.macAddress].some(f => (f ?? "").toLowerCase().includes(q))
         )
-    }, [typed, results, found])
+    }, [typed, page, results, found])
 
     const urgentAlerts = alerts.filter(a => a.hoursSincePurchase > 24).length
 
@@ -161,7 +178,7 @@ const SupportHub = () => {
                             className="bg-transparent outline-none w-full h-full text-sm"
                             placeholder="Phone / Code / Name / TxID / Device..."
                             value={query}
-                            onChange={e => setQuery(e.target.value)}
+                            onChange={e => { setQuery(e.target.value); setPage(1) }}
                         />
                     </div>
 
@@ -169,10 +186,9 @@ const SupportHub = () => {
                         <WifiHigh size={12} />
                         <span className="uppercase tracking-wide">{typed ? "Results" : "Recent"}</span>
                         {searching && <span>Searching…</span>}
-                        {answered && filteredResults.length >= 25 && <span>25 newest matches</span>}
                     </div>
 
-                    <div className="flex flex-col divide-y divide-text/10 -mt-2 max-h-80 overflow-y-auto">
+                    <div className="flex flex-col divide-y divide-text/10 -mt-2">
                         {(loading || searching) && filteredResults.length === 0 && <div className="-mx-4"><SkeletonRows rows={4} /></div>}
                         {filteredResults.map(item => (
                             <button
@@ -208,6 +224,9 @@ const SupportHub = () => {
                             <div className="py-6 text-center text-sm text-text/40">{typed ? "No matches found" : "No connections yet"}</div>
                         )}
                     </div>
+                    {foundPages > 1 && (
+                        <div className="mt-auto"><PaginationControls currentPage={page} totalPages={foundPages} onPageChange={setPage} pageSize={PER_PAGE} totalRows={totalFound} /></div>
+                    )}
                 </div>
 
                 <div className="rounded-xl p-4 sm:p-5 flex flex-col gap-4 bg-pale">
@@ -229,9 +248,9 @@ const SupportHub = () => {
                         Vouchers, free access and PPPoE from the last 7 days that never connected. Click a row for details.
                     </p>
 
-                    <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
+                    <div className="flex flex-col gap-3">
                         {loading && alerts.length === 0 && <div className="-mx-4"><SkeletonRows rows={3} icon /></div>}
-                        {alerts.map(item => {
+                        {shownAlerts.map(item => {
                             const isUrgent = item.hoursSincePurchase > 24
                             return (
                                 <button
@@ -266,6 +285,9 @@ const SupportHub = () => {
                             <div className="py-6 text-center text-sm text-text/40">No alerts</div>
                         )}
                     </div>
+                    {alertPages > 1 && (
+                        <div className="mt-auto"><PaginationControls currentPage={alertPage} totalPages={alertPages} onPageChange={setAlertPage} pageSize={PER_PAGE} totalRows={alerts.length} /></div>
+                    )}
                 </div>
             </div>
 

@@ -7,6 +7,7 @@ import { SkeletonChart } from "../../components/Skeleton"
 import { SkeletonStatCards } from "../../components/PageSkeletons"
 import { routerApi, unwrap } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
+import { PaginationControls } from "../../components/Table"
 import { formatBytes } from "../../utils/format"
 import { notifyError } from "../../utils/notify"
 
@@ -15,6 +16,8 @@ const RANGES = [
     { hours: 12, label: "12h" },
     { hours: 24, label: "24h" },
 ] as const
+
+const SESSIONS_PER_PAGE = 10
 
 const tooltip = {
     contentStyle: { background: "transparent", border: "none", padding: 0 },
@@ -41,6 +44,13 @@ export default function UsageAnalytics() {
     useEffect(() => {
         if (a?.sessionsError) notifyError("Couldn't load who is online right now. Try again in a moment.")
     }, [a?.sessionsError])
+
+    const sessions = a?.sessions ?? []
+    const sessionPages = Math.max(1, Math.ceil(sessions.length / SESSIONS_PER_PAGE))
+    const [pageAsked, setPage] = useState(1)
+    useEffect(() => setPage(1), [routerId])
+    const page = Math.min(pageAsked, sessionPages) // people leave while you read
+    const shown = sessions.slice((page - 1) * SESSIONS_PER_PAGE, page * SESSIONS_PER_PAGE)
 
     const series = (a?.series ?? []).map(b => ({ ...b, label: b.time.slice(-5) }))
     const hasSamples = series.some(b => b.sampleCount > 0)
@@ -142,7 +152,7 @@ export default function UsageAnalytics() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div className="rounded-xl p-4 bg-pale">
+                <div className="rounded-xl p-4 bg-pale self-start">
                     <p className="text-sm font-medium mb-3">New logins by package</p>
                     {a?.packages.length ? (
                         <ul className="flex flex-col gap-3">
@@ -173,7 +183,7 @@ export default function UsageAnalytics() {
                     </div>
                     {a?.sessions.length ? (<>
                         <ul className="md:hidden divide-y divide-text/5">
-                            {a.sessions.map(s => (
+                            {shown.map(s => (
                                 <li key={`${s.user}-${s.macAddress}`} className="px-4 py-3 flex flex-col gap-1">
                                     <div className="flex items-center justify-between gap-3">
                                         <span className="font-mono font-medium truncate">{s.user}</span>
@@ -200,7 +210,7 @@ export default function UsageAnalytics() {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {a.sessions.map(s => (
+                                    {shown.map(s => (
                                         <tr key={`${s.user}-${s.macAddress}`} className="transition-colors hover:bg-text/[0.04]">
                                             <td className="px-4 py-2.5 font-mono">{s.user}</td>
                                             <td className="px-4 py-2.5">{s.package || "—"}</td>
@@ -213,6 +223,11 @@ export default function UsageAnalytics() {
                                 </tbody>
                             </table>
                         </div>
+                        {sessionPages > 1 && (
+                            <div className="px-4 pb-4">
+                                <PaginationControls currentPage={page} totalPages={sessionPages} onPageChange={setPage} pageSize={SESSIONS_PER_PAGE} totalRows={sessions.length} />
+                            </div>
+                        )}
                     </>) : (
                         !a?.sessionsError && a?.online && <p className="py-10 text-center text-sm text-text/40">Nobody is logged into the hotspot right now.</p>
                     )}

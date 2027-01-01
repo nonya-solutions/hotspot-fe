@@ -238,7 +238,7 @@ const generateColumns = <T extends object>(
     )
 }
 
-const PaginationControls = ({
+export const PaginationControls = ({
     currentPage,
     totalPages,
     onPageChange,
