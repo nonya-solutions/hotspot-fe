@@ -100,13 +100,11 @@
    inner colours are the same as its outer ones). */
 .bg-pale > *,
 .bg-pale\/60 > *,
-.bg-overlay > *,
-.bg-overlay\/85 > * {
+.bg-overlay > * {
   --color-pale: var(--inner-pale);
   --color-field: var(--inner-field);
 }
 .bg-overlay > *,
-.bg-overlay\/85 > *,
 .bg-pale .bg-pale > * {
   --color-paper: var(--inner-paper);
 }
