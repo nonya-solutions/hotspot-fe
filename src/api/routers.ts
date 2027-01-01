@@ -219,9 +219,16 @@ export const useSwitchRouter = () => {
     return useCallback((id: number) => {
         const before = useRouterStore.getState().activeRouterId
         if (before === id) return
-        // First sign-in: nothing was chosen, so the API already answered for
-        // the oldest router, the one being chosen now. Keep those answers.
-        if (before === null) { setActiveRouterId(id); return }
+        // First sign-in: nothing was chosen, so the dashboard and router
+        // pages were answered for the oldest router, the one being chosen
+        // now: keep those. Lists covered every router, so with more than one
+        // they are loaded again.
+        if (before === null) {
+            setActiveRouterId(id)
+            const list = queryClient.getQueryData<{ routers: RouterListItem[] }>(routerKeys.list)
+            if ((list?.routers.length ?? 0) > 1) queryClient.removeQueries({ queryKey: ["page"] })
+            return
+        }
         swapKept(() => {
             setActiveRouterId(id)
             queryClient.removeQueries({ predicate: q => q.queryKey[0] !== "routers" })
