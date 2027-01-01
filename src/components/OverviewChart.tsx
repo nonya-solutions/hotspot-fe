@@ -27,13 +27,6 @@ const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
                 <div className="flex flex-col gap-1.5 rounded-lg bg-pale p-2">
                     <div className="flex items-center justify-between gap-4">
                         <span className="flex items-center gap-1.5 text-text/60">
-                            <span className="w-2 h-2 rounded-xs bg-[var(--chart-1)]" />
-                            Platform commission
-                        </span>
-                        <span className="font-mono font-medium">{getCurrency()} {data.commission.toLocaleString()}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-4">
-                        <span className="flex items-center gap-1.5 text-text/60">
                             <span className="w-2 h-2 rounded-xs bg-primary" />
                             Net Proceeds
                         </span>
@@ -63,7 +56,6 @@ const OverviewChart = ({ data }: { data: OverviewDataPoint[] }) => (
                 tickFormatter={(v: number) => new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(v)} />
             <Tooltip content={<CustomTooltip />} cursor={false} />
             <Bar dataKey="proceeds" fill="var(--chart-1)" maxBarSize={40} radius={[6, 6, 0, 0]} />
-            <Line type="monotone" dataKey="commission" stroke="var(--chart-3)" strokeWidth={2} strokeDasharray="4 4" dot={false} />
             <Line type="monotone" dataKey="gross" stroke="var(--chart-4)" strokeWidth={2} dot={{ r: 3, fill: "var(--chart-4)" }} />
         </ComposedChart>
     </ResponsiveContainer>

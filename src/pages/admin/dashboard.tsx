@@ -70,10 +70,6 @@ const OverviewSection = ({ startDate, endDate, data, channel, setChannel }: { st
                 <span>Proceeds</span>
             </div>
             <div className="flex items-center gap-2">
-                <span className="w-4 border-t-2 border-dashed border-text/40" />
-                <span>Commission</span>
-            </div>
-            <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[var(--chart-4)]" />
                 <span>Gross Revenue</span>
             </div>
