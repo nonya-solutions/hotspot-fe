@@ -47,12 +47,13 @@ interface AlertListItem {
 
 interface TimeSeriesPoint {
     label: string
-    value: number
+    value: number | null
 }
 
 interface SupportStats {
     avgLoginTimeLabel: string
     loginRate: number
+    totalSold: number
     neverLoggedIn: number
     expiredToday: number
 }
@@ -108,8 +109,8 @@ const SupportHub = () => {
                 <StatCard
                     icon={<ChartLineUp size={16} weight="fill" />}
                     to="/admin/analytics" label="Login Rate"
-                    title={stats ? `${stats.loginRate}%` : "--"}
-                    caption="Vouchers used in the last 30 days"
+                    title={stats ? (stats.totalSold ? `${stats.loginRate}%` : "—") : "--"}
+                    caption="Vouchers sold in the last 30 days that were used"
                 />
                 <StatCard
                     icon={<WarningCircle size={16} weight="fill" />}
@@ -249,10 +250,12 @@ const SupportHub = () => {
                         <Clock size={16} className="text-text/60" />
                         <h3 className="font-semibold">Avg. Time to First Login</h3>
                     </div>
-                    <p className="text-sm text-text/40 mb-4">System-generated vouchers — last 7 days.</p>
+                    <p className="text-sm text-text/40 mb-4">Bought vouchers, last 7 days.</p>
 
                     <div className="text-danger">
-                        {loading && !overview ? <SkeletonChart height={240} /> : (
+                        {loading && !overview ? <SkeletonChart height={240} /> : !loginSeries.some(p => p.value !== null) ? (
+                            <p className="h-[220px] flex items-center justify-center text-sm text-text/40">No bought vouchers to measure yet</p>
+                        ) : (
                             <ResponsiveContainer width="100%" height={220}>
                                 <AreaChart data={loginSeries} margin={{ left: -16, right: 8, top: 8 }}>
                                     <defs>
@@ -278,6 +281,7 @@ const SupportHub = () => {
                                     <Area
                                         type="monotone"
                                         dataKey="value"
+                                        connectNulls
                                         stroke="currentColor"
                                         strokeWidth={2}
                                         fill="url(#dangerFill)"
