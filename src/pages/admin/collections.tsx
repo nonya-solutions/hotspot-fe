@@ -82,7 +82,7 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
 
     return (
         <form
-            className="flex flex-col gap-4 rounded-xl bg-primary/[0.06] p-4 ring-1 ring-primary/15"
+            className="flex flex-col gap-4 rounded-xl bg-pale/60 p-4 ring-1 ring-text/10"
             onSubmit={e => { e.preventDefault(); if (canSave) save.mutate() }}
         >
             <div className="flex items-center gap-2">
@@ -90,7 +90,7 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
                 <p className="font-medium">Record cash received</p>
             </div>
             <div className="flex flex-col gap-1">
-                <span className="text-sm text-text/60">For the period</span>
+                <span className="text-sm text-text/75">For the period</span>
                 <DatePicker start={pFrom} end={pTo} setStart={v => setPFrom(v || from)} setEnd={v => setPTo(v || pFrom)} />
             </div>
             {row && (
@@ -100,8 +100,8 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
                         ["Already collected", row.collected],
                         ["Still owed", row.outstanding],
                     ].map(([k, v]) => (
-                        <div key={k as string} className="rounded-lg bg-paper px-2 py-2">
-                            <p className="text-[11px] text-text/50">{k}</p>
+                        <div key={k as string} className="rounded-lg bg-text/[0.07] px-2 py-2">
+                            <p className="text-xs text-text/75">{k}</p>
                             <p className={`text-sm font-semibold tabular-nums ${k === "Still owed" && (v as number) <= 0 ? "text-primary" : ""}`}>
                                 {k === "Still owed" && (v as number) <= 0
                                     ? (v as number) < 0 ? `Overpaid ${money(-(v as number), cur)}` : "Settled"
@@ -111,7 +111,10 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
                     ))}
                 </div>
             )}
-            <MoneyField label="Amount received" value={amount} currency={cur} onChange={v => { setTouched(true); setAmount(v) }} />
+            <div className="flex flex-col gap-1">
+                <span className="text-sm text-text/75">Amount received</span>
+                <MoneyField value={amount} currency={cur} onChange={v => { setTouched(true); setAmount(v) }} />
+            </div>
             {nothingOwed ? (
                 <p className="-mt-2 text-xs text-danger">Nothing is owed for this period: it has all been collected.</p>
             ) : over ? (
@@ -121,13 +124,13 @@ const RecordForm = ({ agent, from, to, cur, onDone, onCancel }: {
                 </p>
             ) : null}
             <label className="flex flex-col gap-1">
-                <span className="text-sm text-text/60">Note (optional)</span>
+                <span className="text-sm text-text/75">Note (optional)</span>
                 <input value={note} maxLength={200} onChange={e => setNote(e.target.value)} placeholder="e.g. Collected at Kireka stage"
-                    className="bg-field rounded-lg h-12 px-4 outline-none focus:ring-2 focus:ring-primary/30" />
+                    className="bg-field rounded-lg h-12 px-4 placeholder:text-text/70 outline-none focus:ring-2 focus:ring-primary/30" />
             </label>
             <div className="flex gap-2 justify-end">
-                <button type="button" onClick={onCancel} className="h-11 px-4 rounded-lg bg-paper">Cancel</button>
-                <button type="submit" disabled={!canSave || save.isPending} className="h-11 px-5 rounded-lg bg-primary text-paper font-medium disabled:opacity-50">
+                <button type="button" onClick={onCancel} className="h-11 px-4 rounded-lg bg-text/10 hover:bg-text/15">Cancel</button>
+                <button type="submit" disabled={!canSave || save.isPending} className="h-11 px-5 rounded-lg bg-primary text-paper font-semibold disabled:opacity-50">
                     {save.isPending ? "Saving…" : `Record ${n > 0 ? money(n, cur) : ""}`}
                 </button>
             </div>
@@ -143,7 +146,7 @@ const RecordRow = ({ r, cur }: { r: CollectionRecord; cur: string }) => (
         </span>
         <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">{periodLabel(r.from, r.to)}</p>
-            <p className="text-xs text-text/50 truncate">
+            <p className="text-xs text-text/70 truncate">
                 by {r.collectorName || "—"} · {new Date(r.createdAt).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                 {r.note ? ` · ${r.note}` : ""}
             </p>
@@ -164,9 +167,9 @@ const SaleRow = ({ v, cur }: { v: SoldVoucher; cur: string }) => {
             <div className="min-w-0 flex-1">
                 <p className="text-sm">
                     <span className="font-mono font-medium">{v.code}</span>
-                    <span className="text-text/50"> · {v.package || "Package"}{v.duration ? ` (${v.duration.toLowerCase()})` : ""}</span>
+                    <span className="text-text/70"> · {v.package || "Package"}{v.duration ? ` (${v.duration.toLowerCase()})` : ""}</span>
                 </p>
-                <p className="text-xs text-text/50 truncate">
+                <p className="text-xs text-text/70 truncate">
                     {when ? when.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "—"}
                     {customer ? ` · ${customer}` : ""}
                 </p>
@@ -197,17 +200,17 @@ const AgentSales = ({ agent, from, to, cur }: { agent: AgentCollection; from: st
         <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-3">
                 <p className="text-sm font-medium">Sales in this period</p>
-                {d && <p className="text-xs text-text/50">{d.count} {d.count === 1 ? "sale" : "sales"} · {money(d.amount, d.currency || cur)}</p>}
+                {d && <p className="text-xs text-text/70">{d.count} {d.count === 1 ? "sale" : "sales"} · {money(d.amount, d.currency || cur)}</p>}
             </div>
             <SearchField value={search} onChange={setSearch} placeholder="Search code, phone or name" className="w-full" />
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[45vh] overflow-y-auto">
                 {sales.isLoading && <SkeletonRows rows={3} icon />}
-                {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">{q ? "No sales match that search." : "No sales in this period."}</p>}
+                {!sales.isLoading && (d?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/70">{q ? "No sales match that search." : "No sales in this period."}</p>}
                 {d?.items.map(v => <SaleRow key={v.id} v={v} cur={cur} />)}
             </div>
             {pages > 1 && (
                 <div className="flex items-center justify-end gap-2 text-sm">
-                    <span className="text-text/50 mr-1">Page {page} of {pages}</span>
+                    <span className="text-text/70 mr-1">Page {page} of {pages}</span>
                     <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => setPage(p => p - 1)}
                         className="h-9 w-9 flex items-center justify-center rounded-lg bg-pale disabled:opacity-40"><CaretLeftIcon size={14} /></button>
                     <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => setPage(p => p + 1)}
@@ -226,12 +229,12 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
     const mine = useIsOwnRow()(agent)
 
     return (
-        <div className="flex flex-col gap-4 w-full max-w-lg">
+        <div className="flex flex-col gap-4 w-full">
             <div className="flex items-center gap-3">
                 <Avatar name={agent.name || agent.email} src={photoUrl(agent.photo)} />
                 <div className="min-w-0">
                     <h3 className="text-lg font-semibold">{agent.name || agent.email}</h3>
-                    <p className="text-sm text-text/50">{periodLabel(from, to)}</p>
+                    <p className="text-sm text-text/70">{periodLabel(from, to)}</p>
                 </div>
             </div>
             <div className="bg-pale rounded-xl px-4 divide-y divide-text/5">
@@ -241,14 +244,14 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
                     ["Still owed", money(agent.outstanding, cur)],
                 ].map(([k, v], i) => (
                     <div key={k} className={`flex justify-between gap-4 py-2.5 text-sm ${i !== 1 ? "font-semibold" : ""}`}>
-                        <span className={i !== 1 ? "" : "text-text/50"}>{k}</span>
+                        <span className={i !== 1 ? "" : "text-text/70"}>{k}</span>
                         <span className={`text-right ${i === 2 && agent.outstanding <= 0 ? "text-primary" : ""}`}>{i === 2 && agent.outstanding <= 0 ? "Settled" : v}</span>
                     </div>
                 ))}
             </div>
 
             {mine ? (
-                <p className="text-sm text-text/50">These are your own sales. The owner or another manager records the cash you hand over.</p>
+                <p className="text-sm text-text/70">These are your own sales. The owner or another manager records the cash you hand over.</p>
             ) : recording ? (
                 <RecordForm agent={agent} from={from} to={to} cur={cur} onDone={() => setRecording(false)} onCancel={() => setRecording(false)} />
             ) : (
@@ -261,7 +264,7 @@ const AgentDetail = ({ agent, from, to, cur, startRecording }: { agent: AgentCol
             <p className="text-sm font-medium">Cash collected</p>
             <div className="bg-pale rounded-xl divide-y divide-text/5 overflow-hidden max-h-[35vh] overflow-y-auto">
                 {records.isLoading && <SkeletonRows rows={2} />}
-                {!records.isLoading && (records.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/50">Nothing collected for this period yet.</p>}
+                {!records.isLoading && (records.data?.items.length ?? 0) === 0 && <p className="p-5 text-sm text-text/70">Nothing collected for this period yet.</p>}
                 {records.data?.items.map(r => (
                     <RecordRow key={r.id} r={r} cur={cur} />
                 ))}
