@@ -166,7 +166,8 @@ export interface RemoteAccessState {
 export const routerApi = {
     list: () => Get<{ routers: RouterListItem[] }>("router/list"),
     check: () => Get<RouterStatus>("router/check"),
-    dashboard: () => Get<RouterDashboard>("router/dashboard"),
+    /** The chosen router's, or the given one's (only where none is chosen). */
+    dashboard: (id?: number | null) => Get<RouterDashboard>(`router/dashboard${id ? `?routerId=${id}` : ""}`),
     analytics: (hours: number) => Get<UsageAnalytics>(`router/analytics?hours=${hours}`),
     create: (name: string) => Post<{ cmd: string; id: number; name: string }, { name: string }>("router", { name }),
     update: (id: number, body: RouterUpdate) => Put<RouterListItem, RouterUpdate>(`router/${id}`, body),

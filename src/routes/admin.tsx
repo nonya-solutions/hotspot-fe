@@ -10,7 +10,7 @@ import { useAuthStore, useVisiting } from "../store/auth"
 import { routerApi, unwrap } from "../api/routers"
 
 const dashboard = lazyPage(() => import("../pages/admin/dashboard"))
-const router = lazyPage(() => import("../pages/admin/router"))
+const Router = lazyPage(() => import("../pages/admin/router"))
 const analytics = lazyPage(() => import("../pages/admin/analytics"))
 const support = lazyPage(() => import("../pages/admin/support"))
 const sales = lazyPage(() => import("../pages/admin/sales"))
@@ -27,7 +27,7 @@ const Roles = lazyPage(() => import("../pages/admin/roles"))
 const profile = lazyPage(() => import("../pages/admin/profile"))
 const AgentSales = lazyPage(() => import("../pages/agent/sales"))
 const AgentVouchers = lazyPage(() => import("../pages/agent/vouchers"))
-preloadCurrent({ "": dashboard, router, analytics, support, sales, users, collections, packages, transactions, disbursements, vouchers: Vouchers, remote, pppoe: PPPoE, settings, roles: Roles, profile, "my-sales": AgentSales, "my-vouchers": AgentVouchers })
+preloadCurrent({ "": dashboard, router: Router, analytics, support, sales, users, collections, packages, transactions, disbursements, vouchers: Vouchers, remote, pppoe: PPPoE, settings, roles: Roles, profile, "my-sales": AgentSales, "my-vouchers": AgentVouchers })
 
 const AddRouterFlow = lazyPage(() => import("../components/AddRouterFlow"))
 
@@ -65,12 +65,13 @@ const Admin = () => {
     if (user?.role === SUPER_ADMIN) return <Navigate to="/super" replace />
     // Agents sell from their own portal; the owner's dashboard isn't theirs.
     if (user?.role === AGENT_ROLE) return <Navigate to="/agent" replace />
-    // Hotspot Managers view collections and vouchers (and their own profile),
+    // Hotspot Managers view collections, vouchers and routers (and their own profile),
     // and sell like an agent: their own sales and vouchers.
     if (user?.role === MANAGER_ROLE) return (
         <Routes>
             <Route path="/collections" Component={collections} />
             <Route path="/vouchers" element={<Vouchers readOnly />} />
+            <Route path="/router" element={<Router readOnly />} />
             <Route path="/my-sales" Component={AgentSales} />
             <Route path="/my-vouchers" Component={AgentVouchers} />
             <Route path="/profile" Component={profile} />
@@ -82,7 +83,7 @@ const Admin = () => {
         <>
             <Routes>
                 <Route path="/" Component={dashboard} />
-                <Route path="/router" Component={router} />
+                <Route path="/router" element={<Router />} />
                 <Route path="/analytics" Component={analytics} />
                 <Route path="support" Component={support} />
                 <Route path="/profile" Component={profile} />

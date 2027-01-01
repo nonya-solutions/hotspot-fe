@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 import Skeleton, { SkeletonChart } from "./Skeleton"
+import { MANAGER_ROLE } from "../api/agent"
+import { useAuthStore } from "../store/auth"
 
 /**
  * Loading placeholders in the shape of each page. The pieces use the same
@@ -451,7 +453,7 @@ const ADMIN: Record<string, () => ReactNode> = {
     ),
     router: () => (
         <Page>
-            <div className="flex flex-wrap items-start justify-between gap-4"><SkeletonTitle /><Buttons count={4} size="h-10 w-28" /></div>
+            <div className="flex flex-wrap items-start justify-between gap-4"><SkeletonTitle /><Buttons count={useAuthStore.getState().user?.role === MANAGER_ROLE ? 1 : 4} size="h-10 w-28" /></div>
             <SkeletonStatCards />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4"><SkeletonChartCard height={224} legend /><SkeletonChartCard height={224} legend /></div>
             <SkeletonChartCard />

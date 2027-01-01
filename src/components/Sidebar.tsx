@@ -13,11 +13,14 @@ const collections = { to: "/admin/collections", label: "Collections", icon: <Han
 
 const vouchers = { to: "/admin/vouchers", label: "Vouchers", icon: <ReceiptIcon weight="fill" size={18} /> }
 
+const router = { to: "/admin/router", label: "Router", icon: <NetworkIcon weight="fill" size={18} /> }
+
 const pppoe = { to: "/admin/pppoe", label: "PPPoE", icon: <PlugsConnectedIcon weight="fill" size={18} /> }
 
-// Hotspot Managers collect cash and look at vouchers, and sell like an agent.
+// Hotspot Managers collect cash, look at vouchers and routers, and sell like an agent.
 const managerGroups: NavGroup[] = [
     { title: "Team", items: [collections, { ...vouchers, label: "All vouchers" }] },
+    { title: "Network", items: [router] },
     {
         title: "My selling",
         items: [
@@ -48,7 +51,7 @@ const groups: NavGroup[] = [
     {
         title: "Network",
         items: [
-            { to: "/admin/router", label: "Router", icon: <NetworkIcon weight="fill" size={18} /> },
+            router,
             { to: "/admin/analytics", label: "Usage Analytics", icon: <ChartBarIcon weight="fill" size={18} /> },
             { to: "/admin/remote", label: "Remote Access", icon: <GlobeIcon weight="fill" size={18} /> },
         ],

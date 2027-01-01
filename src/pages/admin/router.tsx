@@ -13,6 +13,7 @@ import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Area, AreaChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
 import RouterFormModal from "../../forms/routers"
+import Dropdown from "../../components/Dropdown"
 import StatCard from "../../components/StatCard"
 import { SkeletonChart } from "../../components/Skeleton"
 import { SkeletonStatCards } from "../../components/PageSkeletons"
@@ -67,11 +68,16 @@ const StatusPill = ({ connected, online }: { connected: boolean; online: boolean
 
 /* ---------- Page ---------- */
 
-const Routers = () => {
+/** readOnly (Hotspot Managers): look only, nothing to sync, edit or set up. */
+const Routers = ({ readOnly = false }: { readOnly?: boolean }) => {
     const queryClient = useQueryClient()
-    const activeRouterId = useRouterStore(s => s.activeRouterId)
+    // A manager's choice stays on this page: the app-wide one would also
+    // narrow their vouchers and collections to that router.
+    const [picked, setPicked] = useState<number | null>(null)
+    const chosen = useRouterStore(s => s.activeRouterId)
     const routersQuery = useRouters()
     const routers = routersQuery.data?.routers ?? []
+    const activeRouterId = readOnly ? picked ?? routers[routers.length - 1]?.id ?? null : chosen // oldest first, like the header
     const activeItem = routers.find(r => r.id === activeRouterId) ?? null
 
     const [editing, setEditing] = useState(false)
@@ -81,10 +87,13 @@ const Routers = () => {
     // fallback while the stream is down.
     const dashboardQuery = useQuery({
         queryKey: ["router", "dashboard", activeRouterId],
-        queryFn: () => unwrap(routerApi.dashboard()),
-        refetchInterval: q => (q.state.data?.connected && !isLive() ? 30_000 : false),
+        queryFn: () => unwrap(routerApi.dashboard(readOnly ? activeRouterId : null)),
+        enabled: !readOnly || !routersQuery.isLoading,
+        // Router events go to the owner only, so managers use the timer.
+        refetchInterval: q => (readOnly || (q.state.data?.connected && !isLive()) ? 30_000 : false),
     })
     const dashboard = dashboardQuery.data
+    const loading = dashboardQuery.isLoading || (readOnly && routersQuery.isLoading)
     const connected = Boolean(dashboard?.connected)
 
     // Uptime ticks locally between refreshes, seeded from the router.
@@ -155,12 +164,22 @@ const Routers = () => {
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    {readOnly && routers.length > 1 && (
+                        <Dropdown
+                            variant="compact"
+                            className="!h-10"
+                            value={String(activeRouterId ?? "")}
+                            onChange={v => setPicked(Number(v))}
+                            options={routers.map(r => ({ value: String(r.id), label: r.name }))}
+                        />
+                    )}
                     <button
                         onClick={() => { dashboardQuery.refetch(); routersQuery.refetch() }}
                         className="h-10 px-3 rounded-lg flex items-center gap-2 text-sm bg-text/[0.04]"
                     >
                         <ArrowsClockwiseIcon size={16} className={dashboardQuery.isFetching ? "animate-spin" : ""} /> Refresh
                     </button>
+                    {!readOnly && <>
                     <button
                         onClick={() => sync.mutate()}
                         disabled={!online || sync.isPending}
@@ -184,11 +203,11 @@ const Routers = () => {
                     >
                         <PencilSimpleIcon size={16} /> Edit
                     </button>
+                    </>}
                 </div>
             </div>
 
-            <RouterLocationCard key={activeRouterId} routerId={activeRouterId} />
-
+            {!readOnly && <RouterLocationCard key={activeRouterId} routerId={activeRouterId} />}
 
             {/* Set up, but the backend can't reach it right now */}
             {dashboard && connected && !dashboard.online && (
@@ -207,22 +226,28 @@ const Routers = () => {
                 </div>
             )}
 
+            {readOnly && dashboard && !connected && (
+                <div className="rounded-lg bg-text/[0.04] p-4 text-sm text-text/70">
+                    {dashboard.hasRouter ? "This router isn't connected to NonyFi yet. The owner can finish setting it up." : "No routers have been added yet."}
+                </div>
+            )}
+
             {/* Not connected: show how to connect this router */}
-            {dashboard && !connected && (
+            {!readOnly && dashboard && !connected && (
                 <div className="rounded-xl p-4 sm:p-5 bg-pale">
                     <AddRouterFlow key={activeRouterId ?? 0} start="connect" poll={false} onConnected={() => dashboardQuery.refetch()} />
                 </div>
             )}
 
             {/* Stat cards */}
-            {dashboardQuery.isLoading ? (
+            {loading ? (
                 <SkeletonStatCards />
             ) : (
                 <div className="flex flex-wrap gap-3">
                     <StatCard icon={<ClockCounterClockwiseIcon size={18} weight="fill" />} label="Uptime" title={fresh ? formatUptime(uptime) : "—"} caption={fresh ? "Since the router last booted" : online ? "Waiting for the router to reply" : "Router offline"} />
-                    <StatCard icon={<UsersIcon size={18} weight="fill" />} to="/admin/analytics" label="Active users" title={latest ? String(latest.activeUsers) : "—"} caption={when("Logged into the hotspot now")} />
-                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to="/admin/analytics" label="CPU load" title={latest ? `${Math.round(latest.cpu)}%` : "—"} caption={when("Right now")} />
-                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to="/admin/analytics" label="Memory" title={latest ? `${latest.memory.toFixed(1)}%` : "—"} caption={when("Memory in use")} />
+                    <StatCard icon={<UsersIcon size={18} weight="fill" />} to={readOnly ? undefined : "/admin/analytics"} label="Active users" title={latest ? String(latest.activeUsers) : "—"} caption={when("Logged into the hotspot now")} />
+                    <StatCard icon={<PulseIcon size={18} weight="fill" />} to={readOnly ? undefined : "/admin/analytics"} label="CPU load" title={latest ? `${Math.round(latest.cpu)}%` : "—"} caption={when("Right now")} />
+                    <StatCard icon={<HardDrivesIcon size={18} weight="fill" />} to={readOnly ? undefined : "/admin/analytics"} label="Memory" title={latest ? `${latest.memory.toFixed(1)}%` : "—"} caption={when("Memory in use")} />
                 </div>
             )}
 
@@ -230,7 +255,7 @@ const Routers = () => {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">CPU & memory ({period})</p>
-                    {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
+                    {loading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
                             <AreaChart data={series}>
                                 <defs>
@@ -259,7 +284,7 @@ const Routers = () => {
 
                 <div className="rounded-xl p-4 text-text bg-pale">
                     <p className="text-sm font-medium mb-3">Hotspot traffic rate ({period})</p>
-                    {dashboardQuery.isLoading ? <SkeletonChart height={224} /> : (
+                    {loading ? <SkeletonChart height={224} /> : (
                         <ResponsiveContainer width="100%" height={224}>
                             <LineChart data={series}>
                                 <XAxis {...timeAxis} tick={{ fontSize: 11, fill: "currentColor" }} axisLine={{ stroke: "currentColor", strokeOpacity: 0.2 }} tickLine={false} minTickGap={24} />
@@ -279,7 +304,7 @@ const Routers = () => {
 
             <div className="rounded-xl p-4 text-text bg-pale">
                 <p className="text-sm font-medium mb-3">Active users ({period})</p>
-                {dashboardQuery.isLoading ? <SkeletonChart height={220} /> : (
+                {loading ? <SkeletonChart height={220} /> : (
                     <ResponsiveContainer width="100%" height={220}>
                         <AreaChart data={series}>
                             <defs>
@@ -297,13 +322,13 @@ const Routers = () => {
                 )}
             </div>
 
-            <RouterFormModal
+            {!readOnly && <RouterFormModal
                 open={editing}
                 onClose={() => setEditing(false)}
                 initialValue={activeItem}
                 saving={update.isPending}
                 onSubmit={values => update.mutate(values)}
-            />
+            />}
 
 
         </div>
