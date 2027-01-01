@@ -17,7 +17,7 @@ export const currentTheme = (): Theme => {
 }
 
 /** Phone status bar / app bars: the page's own background, not the brand colour. */
-export const THEME_BAR = { light: "#ffffff", dark: "#111318" } as const
+export const THEME_BAR = { light: "#f3f5f7", dark: "#111318" } as const
 
 export const syncThemeBar = (t: Theme = currentTheme()) => {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_BAR[t])

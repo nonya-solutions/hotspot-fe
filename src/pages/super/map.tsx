@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Marker, Popup, useMap } from "react-leaflet"
+import { Circle, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import { MapPinPlusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react"
-import BaseMap, { dotIcon } from "../../components/map/base"
+import BaseMap, { dotIcon, roughIcon } from "../../components/map/base"
 import { platformApi, platformKeys, type MapRouter } from "../../api/platform"
 import { SkeletonList } from "../../components/Skeleton"
 
@@ -27,6 +27,11 @@ const statusOf = (r: MapRouter) =>
     !r.isActive ? { label: "Inactive", color: "#9ca3af" }
         : r.online ? { label: "Online", color: "var(--color-primary)" }
             : { label: "Offline", color: "#f59e0b" }
+
+const whereOf = (r: MapRouter) =>
+    r.locationExact
+        ? r.locationSource === "gps" ? `Exact, within ${Math.ceil(r.locationAccuracy ?? 0)} m` : "Exact, placed by hand"
+        : r.locationSource === "gps" ? `Rough, within ${Math.ceil(r.locationAccuracy ?? 0)} m` : "Rough, from the area's name"
 
 /** Busier sites get bigger pins (users online now). */
 const pinSize = (r: MapRouter) => (r.online ? Math.min(30, 16 + Math.round(Math.sqrt(r.activeUsers) * 2.5)) : 16)
@@ -67,7 +72,9 @@ const RouterMapPage = () => {
 
     const all = data ?? []
     const placed = all.filter(r => r.latitude != null && r.longitude != null)
-    const unplaced = all.filter(r => r.latitude == null || r.longitude == null)
+    const exact = placed.filter(r => r.locationExact)
+    // Not on the map at all first, then the ones only roughly placed.
+    const inexact = all.filter(r => !r.locationExact).sort((a, b) => Number(a.latitude != null) - Number(b.latitude != null))
 
     const shown = useMemo(() => {
         const t = search.trim().toLowerCase()
@@ -116,7 +123,7 @@ const RouterMapPage = () => {
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <Stat label="On the map" value={data ? `${placed.length} / ${all.length}` : "—"} hint={data ? `${tenants} tenant${tenants === 1 ? "" : "s"}` : undefined} />
+                <Stat label="On the map" value={data ? `${placed.length} / ${all.length}` : "—"} hint={data ? `${exact.length} exact · ${tenants} tenant${tenants === 1 ? "" : "s"}` : undefined} />
                 <Stat label="Online now" value={data ? String(online.length) : "—"} hint={data ? `${all.length - online.length} offline` : undefined} />
                 <Stat label="Users online" value={data ? usersNow.toLocaleString() : "—"} hint="Across all routers" />
                 <Stat label="Sales, 30 days" value={data ? sales.toLocaleString() : "—"} hint={data ? money(revenue) : undefined} />
@@ -127,10 +134,19 @@ const RouterMapPage = () => {
                     <BaseMap zoom={7} className="h-full w-full">
                         <FitTo points={points} signal={`${data ? 1 : 0}|${filter}|${search}`} />
                         <FocusOn target={focus} />
+                        {shown.filter(r => r.locationSource === "gps" && r.locationAccuracy).map(r => (
+                            <Circle
+                                key={`around-${r.id}`}
+                                center={[r.latitude!, r.longitude!]}
+                                radius={r.locationAccuracy!}
+                                interactive={false}
+                                pathOptions={{ color: statusOf(r).color, weight: 1, fillOpacity: 0.1 }}
+                            />
+                        ))}
                         {shown.map(r => {
                             const st = statusOf(r)
                             return (
-                                <Marker key={r.id} position={[r.latitude!, r.longitude!]} icon={dotIcon(st.color, pinSize(r))}>
+                                <Marker key={r.id} position={[r.latitude!, r.longitude!]} icon={r.locationExact ? dotIcon(st.color, pinSize(r)) : roughIcon(st.color, pinSize(r))}>
                                     <Popup>
                                         <div className="flex flex-col gap-2 min-w-52">
                                             <div>
@@ -140,6 +156,8 @@ const RouterMapPage = () => {
                                             <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                                                 <dt className="opacity-60">Status</dt>
                                                 <dd className="font-medium" style={{ color: st.color }}>{st.label}</dd>
+                                                <dt className="opacity-60">Location</dt>
+                                                <dd>{whereOf(r)}</dd>
                                                 <dt className="opacity-60">Last seen</dt>
                                                 <dd>{r.online ? "Now" : ago(r.lastSeen)}</dd>
                                                 <dt className="opacity-60">Users online</dt>
@@ -162,6 +180,7 @@ const RouterMapPage = () => {
                         {[["Online", "var(--color-primary)"], ["Offline", "#f59e0b"], ["Inactive", "#9ca3af"]].map(([l, c]) => (
                             <span key={l} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: c }} />{l}</span>
                         ))}
+                        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-dashed border-gray-500" />Rough location</span>
                         <span className="text-gray-500">Bigger = more users online</span>
                     </div>
                     {data && placed.length === 0 && (
@@ -194,20 +213,23 @@ const RouterMapPage = () => {
                         )}
                     </section>
 
-                    {unplaced.length > 0 && (
+                    {inexact.length > 0 && (
                         <section className="rounded-xl bg-pale p-4 flex flex-col gap-3">
                             <h4 className="text-sm font-semibold flex items-center gap-2">
-                                <MapPinPlusIcon size={16} className="text-text/50" /> Not on the map ({unplaced.length})
+                                <MapPinPlusIcon size={16} className="text-text/50" /> Needs an exact location ({inexact.length})
                             </h4>
-                            <p className="text-xs text-text/45 -mt-1">Owners place a router from Router → Edit.</p>
+                            <p className="text-xs text-text/45 -mt-1">The owner sets it on their Router page, standing next to the router.</p>
                             <ul className="flex flex-col gap-1 max-h-64 overflow-y-auto">
-                                {unplaced.map(r => (
+                                {inexact.map(r => (
                                     <li key={r.id} className="flex items-center gap-3 px-2 py-1.5">
                                         <span className="h-2 w-2 rounded-full shrink-0" style={{ background: statusOf(r).color }} />
                                         <span className="min-w-0 flex-1">
                                             <span className="block text-sm truncate">{r.name}</span>
                                             <span className="block text-xs text-text/45 truncate">{r.tenantName}{r.location && ` · ${r.location}`}</span>
                                         </span>
+                                        {r.latitude != null && r.longitude != null
+                                            ? <button type="button" onClick={() => setFocus({ ...r })} className="text-xs text-primary hover:underline whitespace-nowrap">Rough</button>
+                                            : <span className="text-xs text-text/45 whitespace-nowrap">Not on map</span>}
                                     </li>
                                 ))}
                             </ul>

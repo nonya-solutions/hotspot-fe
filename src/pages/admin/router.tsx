@@ -16,6 +16,7 @@ import RouterFormModal from "../../forms/routers"
 import StatCard from "../../components/StatCard"
 import Skeleton, { SkeletonChart } from "../../components/Skeleton"
 import AddRouterFlow from "../../components/AddRouterFlow"
+import RouterLocationCard from "../../components/RouterLocationCard"
 import { DashboardStatPoint, routerApi, unwrap, useRouters } from "../../api/routers"
 import { useRouterStore } from "../../store/router"
 import { formatBytes, formatUptime } from "../../utils/format"
@@ -184,6 +185,8 @@ const Routers = () => {
                     </button>
                 </div>
             </div>
+
+            <RouterLocationCard key={activeRouterId} routerId={activeRouterId} />
 
 
             {/* Set up, but the backend can't reach it right now */}

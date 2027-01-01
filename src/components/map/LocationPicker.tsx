@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react"
-import { Marker, useMap, useMapEvents } from "react-leaflet"
-import { CrosshairIcon, MapPinIcon, TrashIcon } from "@phosphor-icons/react"
+import { useEffect, useRef } from "react"
+import { Circle, Marker, useMap, useMapEvents } from "react-leaflet"
+import { MapPinIcon, TrashIcon } from "@phosphor-icons/react"
 import BaseMap, { DEFAULT_CENTER, dotIcon } from "./base"
-import { notifyError } from "../../utils/notify"
 
 export interface LatLng {
     lat: number
@@ -16,51 +15,52 @@ const ClickToPlace = ({ onPick }: { onPick: (p: LatLng) => void }) => {
     return null
 }
 
-/** Pans to `to` whenever it changes (e.g. after "Use my location"). */
-const FlyTo = ({ to }: { to: LatLng | null }) => {
+/** Moves the map to a pin set from outside it (measured, or a place picked). */
+const Follow = ({ value, own }: { value: LatLng | null; own: React.RefObject<LatLng | null> }) => {
     const map = useMap()
+    const lat = value?.lat
+    const lng = value?.lng
     useEffect(() => {
-        if (to) map.flyTo([to.lat, to.lng], Math.max(map.getZoom(), 16), { duration: 0.6 })
-    }, [to, map])
+        if (lat == null || lng == null) return
+        if (own.current?.lat === lat && own.current.lng === lng) return
+        map.flyTo([lat, lng], Math.max(map.getZoom(), 17), { duration: 0.6 })
+    }, [lat, lng, map, own])
     return null
 }
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6
 
 /**
- * Pick a site on a map: tap the map or drag the pin, or use the device's
- * current position. `value` null = not placed.
+ * Pick a site on a map: tap the map or drag the pin. `value` null = not
+ * placed. `accuracy` (metres) draws how far off a measured pin may be.
  */
-const LocationPicker = ({ value, onChange }: { value: LatLng | null; onChange: (v: LatLng | null) => void }) => {
-    const [flyTarget, setFlyTarget] = useState<LatLng | null>(null)
-    const [locating, setLocating] = useState(false)
+const LocationPicker = ({ value, accuracy, onChange }: {
+    value: LatLng | null
+    accuracy?: number | null
+    onChange: (v: LatLng | null) => void
+}) => {
+    /** The last pin set on this map, which needs no moving to. */
+    const own = useRef<LatLng | null>(value)
 
-    const set = (p: LatLng) => onChange({ lat: round(p.lat), lng: round(p.lng) })
-
-    const useMyLocation = () => {
-        if (!navigator.geolocation) return notifyError("This browser can't share its location.")
-        setLocating(true)
-        navigator.geolocation.getCurrentPosition(
-            pos => {
-                const p = { lat: pos.coords.latitude, lng: pos.coords.longitude }
-                set(p)
-                setFlyTarget(p)
-                setLocating(false)
-            },
-            () => {
-                notifyError("Couldn't get your location. Allow location access, or tap the map instead.")
-                setLocating(false)
-            },
-            { enableHighAccuracy: true, timeout: 15_000 },
-        )
+    const set = (p: LatLng) => {
+        own.current = { lat: round(p.lat), lng: round(p.lng) }
+        onChange(own.current)
     }
 
     return (
         <div className="flex flex-col gap-2">
             <div className="h-60 rounded-lg overflow-hidden bg-field">
-                <BaseMap center={value ? [value.lat, value.lng] : DEFAULT_CENTER} zoom={value ? 16 : 12} className="h-full w-full">
+                <BaseMap center={value ? [value.lat, value.lng] : DEFAULT_CENTER} zoom={value ? 17 : 12} className="h-full w-full">
                     <ClickToPlace onPick={set} />
-                    <FlyTo to={flyTarget} />
+                    <Follow value={value} own={own} />
+                    {value && !!accuracy && (
+                        <Circle
+                            center={[value.lat, value.lng]}
+                            radius={accuracy}
+                            interactive={false}
+                            pathOptions={{ color: "var(--color-primary)", weight: 1, fillOpacity: 0.12 }}
+                        />
+                    )}
                     {value && (
                         <Marker
                             position={[value.lat, value.lng]}
@@ -76,16 +76,11 @@ const LocationPicker = ({ value, onChange }: { value: LatLng | null; onChange: (
                     <MapPinIcon size={14} className="shrink-0" />
                     {value ? <span className="font-mono truncate">{value.lat.toFixed(5)}, {value.lng.toFixed(5)}</span> : "Tap the map to place the router"}
                 </span>
-                <div className="flex items-center gap-2">
-                    {value && (
-                        <button type="button" onClick={() => onChange(null)} className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs text-danger bg-danger/10 hover:bg-danger/15">
-                            <TrashIcon size={14} /> Remove
-                        </button>
-                    )}
-                    <button type="button" onClick={useMyLocation} disabled={locating} className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs bg-text/[0.06] hover:bg-text/10 disabled:opacity-60">
-                        <CrosshairIcon size={14} /> {locating ? "Locating…" : "Use my location"}
+                {value && (
+                    <button type="button" onClick={() => onChange(null)} className="flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs text-danger bg-danger/10 hover:bg-danger/15">
+                        <TrashIcon size={14} /> Remove
                     </button>
-                </div>
+                )}
             </div>
         </div>
     )

@@ -29,6 +29,7 @@ const buildSections = ({ company, product, country, email }: Legal): LegalSectio
                 <p><strong>About your routers</strong></p>
                 <ul>
                     <li>Router name, model, location notes and VPN address.</li>
+                    <li>The router's position on the map, if you set it. When you tap "Use my location", your device's position is read once and saved as the router's; your device isn't tracked.</li>
                     <li>Health and usage samples (CPU, memory, traffic, number of users) every 30 seconds. We keep these for 24 hours, then delete them.</li>
                 </ul>
                 <p><strong>About your hotspot customers</strong></p>

@@ -3,12 +3,16 @@
 :root {
   --color-dark: #0b0e12;
   --color-text: #2b313a; /* soft charcoal instead of black */
-  --color-paper: #ffffff;
-  --color-pale: #f8f8f8;
+  /* Light mode: soft grey page, white cards on it. Inside a card or a
+     modal (white too) it turns round again: panels and fields are grey. */
+  --color-paper: #f3f5f7;
+  --color-pale: #ffffff;
+  --color-field: #ffffff;
+  --inner-pale: #f3f5f7;
+  --inner-paper: #ffffff;
+  --inner-field: #eaeef2;
   /* floating surfaces: modals, dropdowns, popovers, toasts */
   --color-overlay: #ffffff;
-  /* input fields: clearly distinct from page, panels and modals */
-  --color-field: #eef1f4;
   /* dimmed backdrop behind modals */
   --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
@@ -46,6 +50,9 @@
     --color-pale: #1a1d24;
     --color-overlay: #22262e;
     --color-field: #2b3039;
+    --inner-pale: #1a1d24;
+    --inner-paper: #111318;
+    --inner-field: #2b3039;
     --color-scrim: rgb(0 0 0 / 0.55);
     --color-primary: #1e8c78;
     --color-danger: #f87168;
@@ -56,10 +63,15 @@
 :root[data-theme="light"] {
   --color-dark: #0b0e12;
   --color-text: #2b313a; /* soft charcoal instead of black */
-  --color-pale: #edf1f374;
-  --color-paper: #ffffff;
+  /* Light mode: soft grey page, white cards on it. Inside a card or a
+     modal (white too) it turns round again: panels and fields are grey. */
+  --color-paper: #f3f5f7;
+  --color-pale: #ffffff;
+  --color-field: #ffffff;
+  --inner-pale: #f3f5f7;
+  --inner-paper: #ffffff;
+  --inner-field: #eaeef2;
   --color-overlay: #ffffff;
-  --color-field: #eef1f4;
   --color-scrim: rgb(0 0 0 / 0.08);
   --color-primary: #1e8c78;
   --color-danger: #d30000;
@@ -75,10 +87,28 @@
     --color-pale: #1a1d24;
     --color-overlay: #22262e;
     --color-field: #2b3039;
+    --inner-pale: #1a1d24;
+    --inner-paper: #111318;
+    --inner-field: #2b3039;
     --color-scrim: rgb(0 0 0 / 0.55);
     --color-primary: #1e8c78;
     --color-danger: #f87168;
     color-scheme: dark;
+}
+
+/* What sits on a card or a modal (see the light colours above; dark mode's
+   inner colours are the same as its outer ones). */
+.bg-pale > *,
+.bg-pale\/60 > *,
+.bg-overlay > *,
+.bg-overlay\/85 > * {
+  --color-pale: var(--inner-pale);
+  --color-field: var(--inner-field);
+}
+.bg-overlay > *,
+.bg-overlay\/85 > *,
+.bg-pale .bg-pale > * {
+  --color-paper: var(--inner-paper);
 }
 
 /* The page colour fills the phone's notch / home-bar areas and overscroll. */

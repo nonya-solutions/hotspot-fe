@@ -19,6 +19,16 @@ export const dotIcon = (color: string, size = 18, ring = "rgba(255,255,255,.95)"
         popupAnchor: [0, -size / 2],
     })
 
+/** A pin whose place is only roughly known: an empty, dashed ring. */
+export const roughIcon = (color: string, size = 18) =>
+    L.divIcon({
+        className: "",
+        html: `<span style="display:block;box-sizing:border-box;width:${size}px;height:${size}px;border-radius:9999px;background:rgba(255,255,255,.85);border:3px dashed ${color}"></span>`,
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
+        popupAnchor: [0, -size / 2],
+    })
+
 /**
  * Leaflet map with OpenStreetMap tiles, always in light mode (also when
  * the app is dark): maps read best as-is. `isolate` keeps Leaflet's

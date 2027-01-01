@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { routerApi, routerKeys, unwrap, useSwitchRouter, SetupProgress } from "../api/routers"
 import { notifyError, notifySuccess } from "../utils/notify"
 import PageBoundary from "./PageBoundary"
+import RouterLocationCard from "./RouterLocationCard"
 import { lazyPage } from "../utils/lazyPage"
 
 const SetupAssistant = lazyPage(() => import("./setup/SetupAssistant"))
@@ -321,6 +322,9 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                     </div>
 
                     {statusView}
+
+                    {/* The router page asks for itself (poll is off there). */}
+                    {poll && <RouterLocationCard routerId={status.data?.routerId} />}
 
                     <Modal
                         open={guide}

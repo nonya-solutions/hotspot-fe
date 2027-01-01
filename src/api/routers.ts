@@ -14,6 +14,12 @@ export interface RouterListItem {
     location: string
     latitude?: number | null
     longitude?: number | null
+    /** False for a pin guessed from a place name, or none. */
+    locationExact?: boolean
+    /** "gps", "map", "place", or "" for pins from before this was kept. */
+    locationSource?: string
+    /** Metres, for "gps". */
+    locationAccuracy?: number | null
     notes: string
     isActive: boolean
     remoteAccess: boolean
@@ -89,6 +95,9 @@ export interface RouterUpdate {
     /** Set together; null with clearCoordinates false = unchanged. */
     latitude?: number | null
     longitude?: number | null
+    /** How the point was found; null = it is the pin already saved. */
+    locationSource?: string | null
+    locationAccuracy?: number | null
     /** Remove the map pin. */
     clearCoordinates?: boolean
 }

@@ -1,13 +1,9 @@
 import { useEffect, useState } from "react"
-import { MapTrifoldIcon } from "@phosphor-icons/react"
 import Modal from "../components/Modal"
 import Switch from "../components/Switch"
 import { RouterListItem, RouterUpdate } from "../api/routers"
-import PageBoundary from "../components/PageBoundary"
 import PlaceSearch from "../components/map/PlaceSearch"
-import { lazyPage } from "../utils/lazyPage"
-
-const LocationPicker = lazyPage(() => import("../components/map/LocationPicker"))
+import RouterPin, { isExact, type Pin } from "../components/map/RouterPin"
 
 /**
  * Edit a router's details. Fields match PUT /router/:id exactly. Creating
@@ -40,15 +36,13 @@ const TextField = ({ label, value, onChange, placeholder }: {
 
 const empty: Required<RouterUpdate> = {
     name: "", brand: "MikroTik", model: "", location: "", notes: "", isActive: true,
-    latitude: null, longitude: null, clearCoordinates: false,
+    latitude: null, longitude: null, locationSource: null, locationAccuracy: null, clearCoordinates: false,
 }
 
 const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: RouterFormModalProps) => {
     const [form, setForm] = useState<Required<RouterUpdate>>(empty)
-    const [showMap, setShowMap] = useState(false)
 
     useEffect(() => {
-        if (open) setShowMap(false)
         if (open && initialValue) {
             setForm({
                 name: initialValue.name,
@@ -59,6 +53,8 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                 isActive: initialValue.isActive,
                 latitude: initialValue.latitude ?? null,
                 longitude: initialValue.longitude ?? null,
+                locationSource: null,
+                locationAccuracy: null,
                 clearCoordinates: false,
             })
         }
@@ -66,6 +62,18 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
 
     const update = <K extends keyof RouterUpdate>(key: K, value: Required<RouterUpdate>[K]) =>
         setForm(prev => ({ ...prev, [key]: value }))
+
+    // No source of its own = the pin that is already saved.
+    const pin: Pin | null = form.latitude != null && form.longitude != null
+        ? {
+            lat: form.latitude,
+            lng: form.longitude,
+            source: form.locationSource ?? initialValue?.locationSource ?? "",
+            accuracy: form.locationSource ? form.locationAccuracy : initialValue?.locationAccuracy ?? null,
+        }
+        : null
+    // A pin somebody placed stays put: the name only describes it.
+    const keepPin = pin?.source === "gps" || pin?.source === "map"
 
     return (
         <Modal
@@ -102,48 +110,33 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                     <PlaceSearch
                         value={form.location}
                         placeholder="Search a place, e.g. Kisasi"
-                        // Typed by hand: the old pin no longer matches; the
-                        // server pins the closest match when you save.
-                        onType={v => setForm(prev => ({ ...prev, location: v, latitude: null, longitude: null, clearCoordinates: false }))}
+                        // Typed by hand: a pin guessed from the old name no
+                        // longer matches; the server finds the closest one.
+                        onType={v => setForm(prev => ({
+                            ...prev,
+                            location: v,
+                            ...(keepPin ? {} : { latitude: null, longitude: null, locationSource: null, clearCoordinates: false }),
+                        }))}
                         onPick={p => setForm(prev => ({
                             ...prev,
                             location: p.detail ? `${p.label}, ${p.detail.split(", ")[0]}` : p.label,
-                            latitude: p.lat,
-                            longitude: p.lng,
-                            clearCoordinates: false,
+                            ...(keepPin ? {} : { latitude: p.lat, longitude: p.lng, locationSource: "place", locationAccuracy: null, clearCoordinates: false }),
                         }))}
                     />
-                    {(() => {
-                        const pinned = form.latitude != null && form.longitude != null
-                        return (
-                            <>
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                    <span className="text-text/50">
-                                        {pinned
-                                            ? "Placed on the map."
-                                            : form.location.trim()
-                                                ? "We'll place it at the closest match when you save."
-                                                : "Pick a suggestion to place it on the map."}
-                                    </span>
-                                    <button type="button" onClick={() => setShowMap(m => !m)} className="flex items-center gap-1.5 text-primary hover:underline">
-                                        <MapTrifoldIcon size={14} /> {showMap ? "Hide map" : pinned ? "Adjust on map" : "Place on map"}
-                                    </button>
-                                </div>
-                                {/* Leaflet needs a visible, sized box: mounted only when shown. */}
-                                {open && showMap && (
-                                    <PageBoundary><LocationPicker
-                                        value={pinned ? { lat: form.latitude!, lng: form.longitude! } : null}
-                                        onChange={p => setForm(prev => ({
-                                            ...prev,
-                                            latitude: p?.lat ?? null,
-                                            longitude: p?.lng ?? null,
-                                            clearCoordinates: p === null,
-                                        }))}
-                                    /></PageBoundary>
-                                )}
-                            </>
-                        )
-                    })()}
+                    {open && (
+                        <RouterPin
+                            pin={pin}
+                            hint={pin && !isExact(pin) ? "Only roughly placed, from the area's name. At the router? Use your location to make it exact." : undefined}
+                            onChange={p => setForm(prev => ({
+                                ...prev,
+                                latitude: p?.lat ?? null,
+                                longitude: p?.lng ?? null,
+                                locationSource: p?.source ?? null,
+                                locationAccuracy: p?.accuracy ?? null,
+                                clearCoordinates: p === null,
+                            }))}
+                        />
+                    )}
                 </div>
 
                 <div>

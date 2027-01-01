@@ -273,6 +273,10 @@ export interface MapRouter {
     model: string
     latitude: number | null
     longitude: number | null
+    /** False for a pin guessed from a place name, or none. */
+    locationExact?: boolean
+    locationSource?: string
+    locationAccuracy?: number | null
     isActive: boolean
     tenantId: number
     tenantName: string
