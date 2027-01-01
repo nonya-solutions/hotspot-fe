@@ -1,5 +1,6 @@
 import { Component, Suspense, type ReactNode } from "react"
 import { distrustKept } from "../api/kept"
+import { reloadFresh } from "../pwa/fresh"
 import { SkeletonForm } from "./Skeleton"
 
 /** Shown instead of a blank screen when a page can't be downloaded or breaks. */
@@ -16,7 +17,7 @@ class Catch extends Component<{ quiet?: boolean; children: ReactNode }, { failed
                     <p className="font-semibold">This page didn't load</p>
                     <p className="text-sm text-text/60">Check your connection, then try again.</p>
                 </div>
-                <button type="button" onClick={() => window.location.reload()} className="h-11 rounded-lg bg-primary px-5 text-paper">
+                <button type="button" onClick={reloadFresh} className="h-11 rounded-lg bg-primary px-5 text-paper">
                     Try again
                 </button>
             </div>

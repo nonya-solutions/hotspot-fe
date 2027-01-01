@@ -6,6 +6,7 @@ import { queryClient } from "../api/queryClient";
 import { API_BASE_URL } from "../api/base";
 import { abortAll } from "../net/inflight";
 import { cancelConfirm } from "../api/confirm";
+import { isMoving, moveTo } from "../pwa/fresh";
 
 export const BASE_KEY = "jfjfvfnevnevbehbvjebcbahabbbbshjdbvhjdvbd";
 
@@ -97,7 +98,13 @@ export const useAuthStore = create<AuthStoreI>()(
     }),
     {
       name: BASE_KEY,
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => ({
+        getItem: k => localStorage.getItem(k),
+        // On the way to another account's console: a late token renewal
+        // here must not replace the sign-in saved for it.
+        setItem: (k, v) => { if (!isMoving()) localStorage.setItem(k, v); },
+        removeItem: k => localStorage.removeItem(k),
+      })),
     }
   )
 );
@@ -106,16 +113,21 @@ export const useAuthStore = create<AuthStoreI>()(
 export const useVisiting = () => useAuthStore(s => s.home !== null);
 
 // Both load the page afresh, so nothing of one account is left on the
-// other's screens.
+// other's screens. The new sign-in is only saved, not shown here: this page
+// would otherwise start opening the other console itself, in a race with
+// the page load.
+const switchTo = (next: Pick<AuthStoreI, "token" | "user" | "expiresAt" | "home">, path: string) => {
+  abortAll();
+  useRouterStore.getState().setActiveRouterId(null);
+  localStorage.setItem(BASE_KEY, JSON.stringify({ state: { ...useAuthStore.getState(), ...next }, version: 0 }));
+  moveTo(path);
+};
 
 /** Go into someone's console with the pass from POST /auth/visit/:id. */
 export const startVisit = (token: string, user: User, expiresAtSec?: number) => {
   const now = useAuthStore.getState();
   if (!now.token || !now.user || now.home) return;
-  abortAll();
-  useRouterStore.getState().setActiveRouterId(null);
-  useAuthStore.setState({ token, user, expiresAt: lapseAt(token, expiresAtSec), home: { token: now.token, expiresAt: now.expiresAt, user: now.user } });
-  window.location.assign("/app");
+  switchTo({ token, user, expiresAt: lapseAt(token, expiresAtSec), home: { token: now.token, expiresAt: now.expiresAt, user: now.user } }, "/app");
 };
 
 /** Back to the super admin's own console. */
@@ -123,10 +135,7 @@ export const endVisit = () => {
   const { home } = useAuthStore.getState();
   if (!home) return;
   cancelConfirm();
-  abortAll();
-  useRouterStore.getState().setActiveRouterId(null);
-  useAuthStore.setState({ ...home, home: null });
-  window.location.assign("/super/tenants");
+  switchTo({ ...home, home: null }, "/super/tenants");
 };
 
 /**

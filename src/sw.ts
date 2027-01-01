@@ -8,7 +8,7 @@
  * - Shows push notifications (phones and computers) sent by the API for
  *   the same events as the bell, and opens the right page when tapped.
  */
-import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from "workbox-precaching"
+import { cleanupOutdatedCaches, createHandlerBoundToURL, matchPrecache, precacheAndRoute } from "workbox-precaching"
 import { NavigationRoute, registerRoute } from "workbox-routing"
 import { CacheFirst, StaleWhileRevalidate } from "workbox-strategies"
 import { ExpirationPlugin } from "workbox-expiration"
@@ -18,6 +18,18 @@ declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<{ url: str
 
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
+// The page found its saved copy out of date (src/pwa/fresh.ts): get it from
+// the server, or the saved one if that can't be reached.
+registerRoute(
+    ({ request, url }) => request.mode === "navigate" && url.searchParams.has("nf-fresh"),
+    async () => {
+        try {
+            const live = await fetch("/index.html", { cache: "no-store", signal: AbortSignal.timeout(15_000) })
+            if (live.ok && !live.redirected) return live
+        } catch { /* offline or too slow */ }
+        return (await matchPrecache("/index.html")) ?? Response.error()
+    },
+)
 registerRoute(new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\/api\//] }))
 
 // Pages and their parts: the name changes with the content, so a saved copy

@@ -4,6 +4,7 @@ import { toast } from "react-toastify"
 import { ArrowClockwiseIcon, SparkleIcon } from "@phosphor-icons/react"
 import { dehydrate, hydrate, type DehydratedState } from "@tanstack/react-query"
 import { queryClient } from "../api/queryClient"
+import { isMoving, reloadFresh } from "./fresh"
 
 /**
  * Keeps open tabs (and the installed app) on the latest NonyFi, without
@@ -84,9 +85,9 @@ const handOver = () => {
 
 /** Switches this page to the new version, keeping what is on screen. */
 const apply = () => {
-    if (!outdated) return
+    if (!outdated || isMoving()) return
     handOver()
-    window.location.reload()
+    reloadFresh()
 }
 
 /** A newer version is live: switch now if nobody is looking, else offer. */
