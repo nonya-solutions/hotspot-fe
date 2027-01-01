@@ -144,7 +144,7 @@ export default function RemoteAccessPage() {
                         role="tab"
                         aria-selected={t.id === tab}
                         onClick={() => setTab(t.id)}
-                        className={`rounded-lg px-2 py-2.5 text-sm font-medium transition-colors ${t.id === tab ? "bg-paper text-text shadow-sm" : "text-text/60 hover:text-text"}`}
+                        className={`rounded-lg min-h-11 px-2 text-sm font-medium transition-colors ${t.id === tab ? "bg-paper text-text shadow-sm" : "text-text/60 hover:text-text"}`}
                     >
                         {t.label}
                     </button>

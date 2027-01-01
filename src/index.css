@@ -560,6 +560,20 @@ textarea::placeholder {
   opacity: 0.5;
 }
 
+/* ---- Buttons and fields are never squashed ----------------------------
+   A set height alone still shrinks when the sheet or form around it runs
+   short of room (small phones, keyboard open). The set height is also the
+   least height; the surroundings scroll instead. Ones with another height
+   on wider screens (sm:h-10) get it on touch screens only, below. */
+:is(button, a, input, select, [role="button"]).h-8:not([class*=":h-"]) { min-height: 2rem; }
+:is(button, a, input, select, [role="button"]).h-9:not([class*=":h-"]) { min-height: 2.25rem; }
+:is(button, a, input, select, [role="button"]).h-10:not([class*=":h-"]) { min-height: 2.5rem; }
+:is(button, a, input, select, [role="button"]).h-11:not([class*=":h-"]) { min-height: 2.75rem; }
+:is(button, a, input, select, [role="button"]).h-12:not([class*=":h-"]) { min-height: 3rem; }
+:is(button, a, input, select, [role="button"]).h-14:not([class*=":h-"]) { min-height: 3.5rem; }
+/* Square icon buttons keep their width next to long text. */
+:is(button, a, [role="button"]):is(.w-8, .w-9, .w-10, .w-11, .w-12) { flex-shrink: 0; }
+
 /* ---- Touch screens: phone-sized controls ------------------------------
    Apple and Google both ask for touch targets of at least 44px, and form
    fields with 16px text (smaller makes iPhone zoom in on focus). Compact
@@ -578,17 +592,17 @@ textarea::placeholder {
   textarea {
     touch-action: manipulation; /* no double-tap zoom delay */
   }
-  button:not([role="switch"]):is(.h-8, .h-9, .h-10),
-  a:is(.h-8, .h-9, .h-10),
-  [role="button"]:is(.h-8, .h-9, .h-10),
-  input:is(.h-8, .h-9, .h-10),
-  select:is(.h-8, .h-9, .h-10) {
-    height: 2.75rem;
+  /* In px: the page's base text is smaller than 16px, so 2.75rem would
+     come out well under 44px here. */
+  :is(button:not([role="switch"]), a, [role="button"], input, select):is(.h-8, .h-9, .h-10, .h-11) {
+    height: 44px;
+    min-height: 44px !important; /* over the compact sizes above */
   }
-  button:not([role="switch"]):is(.w-8, .w-9, .w-10),
-  a:is(.w-8, .w-9, .w-10),
-  [role="button"]:is(.w-8, .w-9, .w-10) {
-    width: 2.75rem;
+  :is(button:not([role="switch"]), a, [role="button"], input, select):is(.h-12, .h-14) {
+    min-height: 48px !important;
+  }
+  :is(button:not([role="switch"]), a, [role="button"]):is(.w-8, .w-9, .w-10, .w-11) {
+    width: 44px;
   }
   /* Field text and placeholders stay the size of the text around them.
      (iOS zooms into fields under 16px; index.html turns that zoom off

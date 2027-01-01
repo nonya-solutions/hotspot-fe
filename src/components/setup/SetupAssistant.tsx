@@ -474,7 +474,7 @@ const SetupAssistant = ({ routerName, modeCmd, connectCmd, renderCommand, status
                                             <button
                                                 type="button"
                                                 onClick={() => setPicked(i)}
-                                                className={`flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${clipIndex === i ? "bg-primary/10 text-primary" : "text-text/80 hover:bg-text/[0.05]"}`}
+                                                className={`flex w-fit items-center gap-1.5 rounded-full min-h-9 px-3 text-xs ${clipIndex === i ? "bg-primary/10 text-primary" : "text-text/80 hover:bg-text/[0.05]"}`}
                                             >
                                                 <PlayCircleIcon size={15} weight="fill" />
                                                 {clipIndex === i ? "Playing" : "Watch"}: {node.clip(e.ctx, cmds).title}

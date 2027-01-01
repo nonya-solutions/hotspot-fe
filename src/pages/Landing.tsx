@@ -372,7 +372,7 @@ const Hero = ({ onTopic }: { onTopic: (c: Category) => void }) => {
                             key={t}
                             type="button"
                             onClick={() => onTopic(TOPIC_TO_CATEGORY[t])}
-                            className="rounded-full bg-[#f3f3f4] px-3.5 py-1.5 font-medium text-[#3d3d4e] transition duration-200 hover:-translate-y-0.5 hover:bg-[#e8f4f1] hover:text-[#1e8c78]"
+                            className="rounded-full bg-[#f3f3f4] min-h-10 px-3.5 font-medium text-[#3d3d4e] transition duration-200 hover:-translate-y-0.5 hover:bg-[#e8f4f1] hover:text-[#1e8c78]"
                         >
                             {t}
                         </button>
@@ -596,7 +596,7 @@ const Shots = ({ category, setCategory }: { category: "All" | Category; setCateg
                     {sortOpen && (
                         <div className="absolute left-0 top-12 z-20 w-40 rounded-xl bg-white p-1.5" style={{ boxShadow: `0 0 0 1px ${C.line}, 0 12px 32px rgba(13,12,34,0.1)` }}>
                             {(["Popular", "Newest"] as const).map(s => (
-                                <button key={s} type="button" onClick={() => { setSort(s); setSortOpen(false) }} className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-[#f3f3f4]" style={{ color: C.ink }}>
+                                <button key={s} type="button" onClick={() => { setSort(s); setSortOpen(false) }} className="block w-full rounded-lg min-h-11 px-3 text-left text-sm font-medium hover:bg-[#f3f3f4]" style={{ color: C.ink }}>
                                     {s}
                                 </button>
                             ))}

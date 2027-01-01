@@ -39,7 +39,7 @@ export const AuthLayout = ({
                         <Link to="/" aria-label="NonyFi home" className="rounded-lg transition hover:opacity-80">
                             <Logo size={28} />
                         </Link>
-                        <Link to="/" className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-text/60 transition hover:bg-text/[0.05] hover:text-text">
+                        <Link to="/" className="flex items-center gap-1.5 rounded-lg min-h-10 px-2.5 text-sm text-text/60 transition hover:bg-text/[0.05] hover:text-text">
                             <ArrowLeftIcon size={14} weight="bold" /> Back to home
                         </Link>
                     </div>

@@ -60,7 +60,7 @@ export default function UsageAnalytics() {
                             <button
                                 key={r.hours}
                                 onClick={() => setHours(r.hours)}
-                                className={`px-3 py-1.5 rounded-lg text-sm ${hours === r.hours ? "bg-paper shadow-sm" : "text-text/60"}`}
+                                className={`min-h-10 px-3 rounded-lg text-sm ${hours === r.hours ? "bg-paper shadow-sm" : "text-text/60"}`}
                             >
                                 {r.label}
                             </button>

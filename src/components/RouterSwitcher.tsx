@@ -116,7 +116,7 @@ const RouterSwitcher = () => {
                                 setOpen(false)
                                 setAdding(true)
                             }}
-                            className="w-full flex items-center gap-2 px-3 py-2 text-sm text-primary hover:bg-text/5"
+                            className="w-full flex items-center gap-2 min-h-11 px-3 text-sm text-primary hover:bg-text/5"
                         >
                             <PlusIcon size={14} weight="bold" /> Add new router
                         </button>

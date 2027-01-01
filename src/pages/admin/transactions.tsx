@@ -249,7 +249,7 @@ export default function Transactions() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className={`pb-3 border-b-2 ${activeTab === tab ? "font-medium" : "text-text/60 hover:text-text"}`}
+            className={`min-h-11 border-b-2 ${activeTab === tab ? "font-medium" : "text-text/60 hover:text-text"}`}
           >
             {tab}
           </button>
