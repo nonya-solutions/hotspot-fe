@@ -370,7 +370,7 @@ const SmsTab = ({ settings, save }: { settings: Record<string, string>; save: (k
                         </div>
                     </div>
                     <Switch
-                        checked={settings["notifications.smsVoucher"] !== "false"}
+                        checked={settings["notifications.smsVoucher"] === "true"}
                         onChange={v => save("notifications.smsVoucher", String(v))}
                     />
                 </div>
