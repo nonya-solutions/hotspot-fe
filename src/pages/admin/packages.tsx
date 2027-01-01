@@ -2,6 +2,7 @@ import { PlusIcon, PackageIcon, CurrencyCircleDollarIcon, LightningIcon, CheckCi
 import { useMemo, useState } from "react"
 import Table, { ColumnOverride, RowActionsMenu } from "../../components/Table"
 import Switch from "../../components/Switch"
+import Modal from "../../components/Modal"
 import PackageFormModal, { PackageFormValues } from "../../forms/package"
 import { Base, formatUGX } from "../../components/core"
 import StatCard from "../../components/StatCard"
@@ -38,6 +39,38 @@ interface PackageListResponse {
     packages: Package[]
 }
 
+/* ---------- Free access ---------- */
+
+const FREE_SHOWN = "portal.freeAccessShown"
+/** Free access is not a stored package; real ones have an ID above 0. */
+const FREE_ID = 0
+
+interface SettingsResponse {
+    settings?: Record<string, string>
+    platform?: Record<string, string>
+}
+
+/**
+ * Free access as a row among the packages, where the super admin has allowed
+ * it. The owner may turn it off; only the super admin can turn it on again
+ * or change its limits. `like` gives it the columns of a real package.
+ */
+const freeRow = (s: Record<string, string>, like?: Package): Package | null => {
+    if (s["portal.freeAccess"] !== "true") return null
+    const minutes = Number(s["portal.freeAccessMinutes"]) || 480
+    const mbps = Number(s["portal.freeAccessSpeedMbps"])
+    return {
+        ...like,
+        ID: FREE_ID,
+        name: "Free access",
+        price: "0",
+        duration: minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} HRS` : `${minutes} MINS`,
+        dataLimit: "Unlimited",
+        speedLimit: mbps > 0 ? `${mbps}mbps` : "Unlimited",
+        isActive: s[FREE_SHOWN] !== "false",
+    } as Package
+}
+
 /** Parses "UGX 1000" / "1000" into a plain number for charting. */
 const parsePrice = (price: string) => Number(price.replace(/[^\d.]/g, "")) || 0
 
@@ -62,7 +95,28 @@ const Packages = () => {
     // Another tab/admin changed packages: refresh in the background.
     useLive(["package"], () => { void loadPackages() })
 
-    const filteredPackages = packages.filter(p =>
+    const [settings, setSettings] = useState<Record<string, string>>({})
+    const { reload: loadSettings } = useKept<SettingsResponse>("settings", d => setSettings({ ...d.settings, ...d.platform }))
+    const [confirmFree, setConfirmFree] = useState(false)
+    const free = freeRow(settings, packages[0])
+
+    const turnFreeOff = async () => {
+        setConfirmFree(false)
+        setSettings(prev => ({ ...prev, [FREE_SHOWN]: "false" }))
+        try {
+            const res = await Put<unknown, { key: string; value: string }>("settings", { key: FREE_SHOWN, value: "false" })
+            if (res.status < 400) {
+                notifySuccess("Free access turned off")
+                void loadSettings()
+                return
+            }
+        } catch {
+            // already shown as a toast by the API client
+        }
+        setSettings(prev => ({ ...prev, [FREE_SHOWN]: "true" }))
+    }
+
+    const filteredPackages = (free ? [free, ...packages] : packages).filter(p =>
         p.name.toLowerCase().includes(search.toLowerCase())
     )
 
@@ -124,14 +178,24 @@ const Packages = () => {
     }
 
     const overrides: Partial<Record<keyof Package, ColumnOverride<Package>>> = {
-        name: { label: "Package name" },
+        name: {
+            label: "Package name",
+            render: (_v, row) => row.ID !== FREE_ID ? row.name : (
+                <div>
+                    <p>{row.name}</p>
+                    <p className="text-xs font-normal text-text/50">{row.isActive ? "One tap connects, no payment" : "Contact NonyFi to turn it back on"}</p>
+                </div>
+            ),
+        },
         price: { label: "Price", render: (v) => <span>{Number(v) ? formatUGX(Number(v)) : "Free"}</span> },
         duration: { label: "Validity" },
         dataLimit: { label: "Data allowance" },
         speedLimit: { label: "Max speed" },
         isActive: {
             label: "Status",
-            render: (_v, row) => (
+            render: (_v, row) => row.ID === FREE_ID ? (
+                <Switch checked={row.isActive} disabled={!row.isActive} onChange={() => setConfirmFree(true)} aria-label="Free access" />
+            ) : (
                 <Switch checked={row.isActive} onChange={checked => toggleActive(row, checked)} />
             ),
         },
@@ -280,7 +344,7 @@ const Packages = () => {
                 loading={loading}
                 data={filteredPackages}
                 overrides={overrides}
-                renderRowActions={pkg => (
+                renderRowActions={pkg => pkg.ID === FREE_ID ? null : (
                     <RowActionsMenu
                         onEdit={() => {
                             setEditingPackage(pkg)
@@ -289,6 +353,20 @@ const Packages = () => {
                     />
                 )}
             />
+
+            <Modal
+                open={confirmFree}
+                onClose={() => setConfirmFree(false)}
+                actions={
+                    <>
+                        <button type="button" onClick={() => setConfirmFree(false)} className="h-10 px-5 rounded-lg text-sm bg-text/[0.05]">Cancel</button>
+                        <button type="button" onClick={turnFreeOff} className="h-10 px-5 rounded-lg text-sm bg-danger text-white">Turn off</button>
+                    </>
+                }
+            >
+                <h3 className="text-lg font-semibold">Turn off free access?</h3>
+                <p className="mt-2 text-sm text-text/60">Everyone on free access is disconnected now. You can't turn it back on yourself: only NonyFi can.</p>
+            </Modal>
 
             <PackageFormModal
                 open={modalOpen}
