@@ -1,5 +1,5 @@
 import { useKept } from "../../hooks/kept"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
     Clock,
     ChartLineUp,
@@ -82,13 +82,32 @@ const SupportHub = () => {
     const loginSeries = overview?.loginSeries ?? []
     const stats = overview?.stats
 
+    // Typing filters the recent ones at once; the server then looks through
+    // every connection.
+    const typed = query.trim()
+    const [asked, setAsked] = useState("")
+    const [found, setFound] = useState<{ q: string; rows: SearchResultItem[] } | null>(null)
+    useEffect(() => {
+        const t = setTimeout(() => setAsked(typed), 350)
+        return () => clearTimeout(t)
+    }, [typed])
+    const search = useKept<{ results: SearchResultItem[] }>(
+        `support/search?q=${encodeURIComponent(asked)}`,
+        d => setFound({ q: asked, rows: d.results ?? [] }),
+        { enabled: asked !== "" },
+    )
+    const answered = typed !== "" && found?.q === typed
+    const searchFailed = typed !== "" && typed === asked && !answered && !search.loading
+    const searching = typed !== "" && !answered && !searchFailed
+
     const filteredResults = useMemo(() => {
-        if (!query) return results
-        const q = query.toLowerCase()
+        if (!typed) return results
+        if (found?.q === typed) return found.rows
+        const q = typed.toLowerCase()
         return results.filter(r =>
             [r.code, r.customerName, r.phone, r.deviceName, r.macAddress].some(f => (f ?? "").toLowerCase().includes(q))
         )
-    }, [query, results])
+    }, [typed, results, found])
 
     const urgentAlerts = alerts.filter(a => a.hoursSincePurchase > 24).length
 
@@ -130,14 +149,14 @@ const SupportHub = () => {
                 <div className="rounded-xl p-4 sm:p-5 flex flex-col gap-4 bg-pale">
                     <div>
                         <h3 className="text-base sm:text-lg font-semibold">Search</h3>
-                        <p className="text-sm text-text/50">Find recent history first for faster resolution.</p>
+                        <p className="text-sm text-text/50">Looks through every connection, old and new.</p>
                     </div>
 
                     <div className="bg-field rounded-lg h-12 flex items-center px-4 gap-2 focus-within:ring-2 focus-within:ring-primary/30">
                         <MagnifyingGlass size={16} className="text-text/40" />
                         <input
                             className="bg-transparent outline-none w-full h-full text-sm"
-                            placeholder="Phone / Code / Name / TxID..."
+                            placeholder="Phone / Code / Name / TxID / Device..."
                             value={query}
                             onChange={e => setQuery(e.target.value)}
                         />
@@ -145,11 +164,13 @@ const SupportHub = () => {
 
                     <div className="flex items-center gap-2 text-xs text-text/40">
                         <WifiHigh size={12} />
-                        <span className="uppercase tracking-wide">Recent</span>
+                        <span className="uppercase tracking-wide">{typed ? "Results" : "Recent"}</span>
+                        {searching && <span>Searching…</span>}
+                        {answered && filteredResults.length >= 25 && <span>25 newest matches</span>}
                     </div>
 
                     <div className="flex flex-col divide-y divide-text/10 -mt-2 max-h-80 overflow-y-auto">
-                        {loading && filteredResults.length === 0 && <div className="-mx-4"><SkeletonRows rows={4} /></div>}
+                        {(loading || searching) && filteredResults.length === 0 && <div className="-mx-4"><SkeletonRows rows={4} /></div>}
                         {filteredResults.map(item => (
                             <button
                                 type="button"
@@ -179,8 +200,9 @@ const SupportHub = () => {
                                 </span>
                             </button>
                         ))}
-                        {filteredResults.length === 0 && !loading && (
-                            <div className="py-6 text-center text-sm text-text/40">No matches found</div>
+                        {searchFailed && <div className="py-6 text-center text-sm text-text/40">Couldn't search all connections. Check your internet and try again.</div>}
+                        {filteredResults.length === 0 && !loading && !searching && !searchFailed && (
+                            <div className="py-6 text-center text-sm text-text/40">{typed ? "No matches found" : "No connections yet"}</div>
                         )}
                     </div>
                 </div>
