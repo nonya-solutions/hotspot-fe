@@ -66,7 +66,8 @@ const FreeAccess = ({ tenant, defs }: { tenant: TenantDetail; defs: PolicyDefini
             <div className="flex items-center justify-between gap-4 px-4 py-3">
                 <div>
                     <p className="font-medium text-sm">Free access</p>
-                    <p className="text-xs text-text/50">A choice on this tenant's login page: one tap connects, no payment. The same person can use it again.</p>
+                    <p className="text-xs text-text/50">A choice on this tenant's login page: one tap connects, no payment. The same person can use it again. The owner can turn it off.</p>
+                    {on && tenant.freeAccessOff && <p className="mt-1 text-xs text-danger">Turned off by the owner in their settings, so customers don't see it.</p>}
                 </div>
                 <Switch checked={on} disabled={save.isPending} onChange={v => save.mutate({ [FREE]: String(v) })} aria-label="Free access" />
             </div>

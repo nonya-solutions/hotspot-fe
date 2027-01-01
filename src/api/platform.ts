@@ -70,6 +70,8 @@ export interface Tenant {
 
 export interface TenantDetail extends Tenant {
     effective: Record<string, string>
+    /** The tenant has hidden free access on their own login page. */
+    freeAccessOff?: boolean
 }
 
 export interface PlatformRouter {

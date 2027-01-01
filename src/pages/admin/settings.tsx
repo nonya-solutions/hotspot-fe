@@ -331,6 +331,7 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
                 />
             </div>
         </SectionCard>
+        <FreeAccessCard settings={settings} save={save} />
         <TrialCard settings={settings} save={save} />
         <SectionCard>
             <div>
@@ -351,6 +352,32 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
         </SectionCard>
     </div>
 )
+
+const FREE_SHOWN = "portal.freeAccessShown"
+
+// Free access: only where the super admin has allowed it, and then the
+// owner may turn it off and back on.
+const FreeAccessCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    if (settings["portal.freeAccess"] !== "true") return null
+    const minutes = Number(settings["portal.freeAccessMinutes"]) || 480
+    const time = minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
+    const mbps = Number(settings["portal.freeAccessSpeedMbps"])
+    return (
+        <SectionCard>
+            <div>
+                <h3 className="font-semibold">Free access</h3>
+                <p className="text-sm text-text/40">A free choice on your login page: one tap connects, no payment, and the same person can use it again.</p>
+            </div>
+            <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
+                <div>
+                    <p className="text-sm font-medium">Offer free access</p>
+                    <p className="text-xs text-text/40 max-w-md">{time} each time, {mbps > 0 ? `up to ${mbps} Mbps` : "no speed limit"}. Turning it off stops new free connections; people already connected keep their time.</p>
+                </div>
+                <Switch checked={settings[FREE_SHOWN] !== "false"} onChange={v => save(FREE_SHOWN, String(v))} aria-label="Offer free access" />
+            </div>
+        </SectionCard>
+    )
+}
 
 // Free trial on the hotspot login page: off unless the admin turns it on.
 const TrialCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
