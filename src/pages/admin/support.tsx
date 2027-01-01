@@ -115,13 +115,13 @@ const SupportHub = () => {
                     icon={<WarningCircle size={16} weight="fill" />}
                     to="/admin/vouchers" label="Never Logged In"
                     title={stats ? String(stats.neverLoggedIn) : "--"}
-                    caption="System vouchers created last 7 days, never used"
+                    caption="Bought in the last 7 days, never used"
                 />
                 <StatCard
                     icon={<WifiSlash size={16} weight="fill" />}
                     to="/admin/vouchers" label="Expired Today"
                     title={stats ? String(stats.expiredToday) : "--"}
-                    caption="Vouchers that expired or were cleaned up today"
+                    caption="Customers' vouchers that ended today"
                 />
             </div>}
 
@@ -200,7 +200,7 @@ const SupportHub = () => {
                         </div>
                     </div>
                     <p className="text-sm text-text/50 -mt-2">
-                        System vouchers purchased but never used. Click a row for details.
+                        Vouchers bought in the last 7 days but never used. Click a row for details.
                     </p>
 
                     <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">

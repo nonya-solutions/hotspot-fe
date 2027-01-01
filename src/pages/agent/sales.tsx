@@ -174,7 +174,7 @@ const AgentSales = () => {
                                 ["Amount", money(open.price, open.currency || cur)],
                                 ["Sold", when(open.soldAt)],
                                 ["Customer", open.payerName || open.phone],
-                                ["Valid until", open.expiresOn],
+                                ["Valid until", open.expiresOn || "Starts at first login"],
                             ].map(([k, v]) => (
                                 <div key={k} className="flex justify-between gap-4 py-2.5 text-sm">
                                     <span className="text-text/50">{k}</span>

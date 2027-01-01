@@ -124,6 +124,9 @@ const PAGE_SIZE = 10
 // --- Tabs -> server-side filter columns ---
 // "All" sends no extra filter. Everything else maps to a FilterColumn sent
 // alongside pagination/search on every list request.
+// Shown until a printed voucher is used: only then does its time start.
+const STARTS = "Starts at first login"
+
 const TABS = ["All", "System Generated", "Not Used", "Expired"] as const
 type Tab = typeof TABS[number]
 
@@ -477,7 +480,7 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
         },
         expiresOn: {
             label: "Expires",
-            render: (v) => v ? <span className="whitespace-nowrap">{String(v)}</span> : <span className="text-text/40">—</span>
+            render: (v) => v ? <span className="whitespace-nowrap">{String(v)}</span> : <span className="text-text/40">{STARTS}</span>
         },
     }
 
@@ -669,7 +672,7 @@ export default function Vouchers({ readOnly = false }: { readOnly?: boolean }) {
                         <DetailRow label="First used" value={detailsVoucher.firstLogin || "Not yet"} />
                         {detailsVoucher.deviceName && <DetailRow label="Device" value={detailsVoucher.deviceName} />}
                         {detailsVoucher.macAddress && <DetailRow label="MAC address" value={<span className="font-mono">{detailsVoucher.macAddress}</span>} />}
-                        <DetailRow label="Expires" value={detailsVoucher.expiresOn || "—"} />
+                        <DetailRow label="Expires" value={detailsVoucher.expiresOn || STARTS} />
                         {detailsVoucher.agentName && <DetailRow label="Agent" value={detailsVoucher.agentName} />}
                     </div>
                 )}

@@ -125,7 +125,7 @@ const AgentVouchers = () => {
                                 ["Batch note", open.note],
                                 ["First used", open.firstLogin || "Not yet"],
                                 ["Customer", open.payerName || open.phone],
-                                ["Expires", open.expiresOn],
+                                ["Expires", open.expiresOn || "Starts at first login"],
                             ] as const).map(([k, v]) => (
                                 <div key={k} className="flex justify-between gap-4 py-2.5 text-sm">
                                     <span className="text-text/50">{k}</span>
