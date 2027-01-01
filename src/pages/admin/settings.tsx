@@ -13,6 +13,7 @@ import {
 import Switch from "../../components/Switch"
 import { AppPermissions } from "../../components/PermissionPrompt"
 import Dropdown from "../../components/Dropdown"
+import Modal from "../../components/Modal"
 import PhoneField, { isValidPhone } from "../../components/PhoneField"
 import { toE164 } from "../../api/payment"
 import { useUiPrefs } from "../../store/ui"
@@ -355,10 +356,12 @@ const RoutersTab = ({ settings, save }: { settings: Record<string, string>; save
 
 const FREE_SHOWN = "portal.freeAccessShown"
 
-// Free access: only where the super admin has allowed it, and then the
-// owner may turn it off and back on.
+// Free access: only where the super admin has allowed it. The owner may turn
+// it off; only the super admin can turn it on again.
 const FreeAccessCard = ({ settings, save }: { settings: Record<string, string>; save: (k: string, v: string) => void }) => {
+    const [confirm, setConfirm] = useState(false)
     if (settings["portal.freeAccess"] !== "true") return null
+    const on = settings[FREE_SHOWN] !== "false"
     const minutes = Number(settings["portal.freeAccessMinutes"]) || 480
     const time = minutes >= 120 && minutes % 60 === 0 ? `${minutes / 60} hours` : `${minutes} minutes`
     const mbps = Number(settings["portal.freeAccessSpeedMbps"])
@@ -371,10 +374,25 @@ const FreeAccessCard = ({ settings, save }: { settings: Record<string, string>; 
             <div className="flex items-center justify-between gap-4 bg-text/[0.05] rounded-lg px-4 py-3">
                 <div>
                     <p className="text-sm font-medium">Offer free access</p>
-                    <p className="text-xs text-text/40 max-w-md">{time} each time, {mbps > 0 ? `up to ${mbps} Mbps` : "no speed limit"}. Turning it off also disconnects everyone who is on free access now.</p>
+                    <p className="text-xs text-text/40 max-w-md">
+                        {on ? <>{time} each time, {mbps > 0 ? `up to ${mbps} Mbps` : "no speed limit"}. Once you turn it off, only NonyFi can turn it on again.</> : "You turned this off. Contact NonyFi support to turn it on again."}
+                    </p>
                 </div>
-                <Switch checked={settings[FREE_SHOWN] !== "false"} onChange={v => save(FREE_SHOWN, String(v))} aria-label="Offer free access" />
+                <Switch checked={on} disabled={!on} onChange={() => setConfirm(true)} aria-label="Offer free access" />
             </div>
+            <Modal
+                open={confirm}
+                onClose={() => setConfirm(false)}
+                actions={
+                    <>
+                        <button type="button" onClick={() => setConfirm(false)} className="h-10 px-5 rounded-lg text-sm bg-text/[0.05]">Cancel</button>
+                        <button type="button" onClick={() => { setConfirm(false); save(FREE_SHOWN, "false") }} className="h-10 px-5 rounded-lg text-sm bg-danger text-white">Turn off</button>
+                    </>
+                }
+            >
+                <h3 className="text-lg font-semibold">Turn off free access?</h3>
+                <p className="mt-2 text-sm text-text/60">Everyone on free access is disconnected now. You can't turn it back on yourself: only NonyFi can.</p>
+            </Modal>
         </SectionCard>
     )
 }
