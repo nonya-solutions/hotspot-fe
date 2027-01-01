@@ -63,6 +63,8 @@ interface SupportOverview {
     stats: SupportStats
     results: SearchResultItem[]
     alerts: AlertListItem[]
+    alertsTotal: number
+    alertsUrgent: number
     loginSeries: TimeSeriesPoint[]
     total: number
 }
@@ -83,7 +85,6 @@ const SupportHub = () => {
     const { loading } = useKept<SupportOverview>("support/overview", setOverview)
 
     const results = overview?.results ?? []
-    const alerts = overview?.alerts ?? []
     const loginSeries = overview?.loginSeries ?? []
     // Days with nobody to measure sit at zero, so the line is always drawn;
     // the tooltip tells them apart.
@@ -113,10 +114,22 @@ const SupportHub = () => {
     const totalFound = needed ? (found?.q === typed ? found.total : 0) : overview?.total ?? 0
     const foundPages = Math.ceil(totalFound / PER_PAGE)
 
-    const alertPages = Math.max(1, Math.ceil(alerts.length / PER_PAGE))
-    const [alertPageAsked, setAlertPage] = useState(1)
-    const alertPage = Math.min(alertPageAsked, alertPages)
-    const shownAlerts = alerts.slice((alertPage - 1) * PER_PAGE, alertPage * PER_PAGE)
+    // Never Connected: the first page comes with the overview, like the search.
+    const [alertPage, setAlertPage] = useState(1)
+    const [moreAlerts, setMoreAlerts] = useState<{ page: number; alerts: AlertListItem[]; total: number; urgent: number } | null>(null)
+    const alertsAsked = useKept<{ alerts: AlertListItem[]; total: number; urgent: number }>(
+        `support/alerts?page=${alertPage}`,
+        d => setMoreAlerts({ ...d, page: alertPage }),
+        { enabled: alertPage > 1 },
+    )
+    const later = alertPage > 1 && moreAlerts?.page === alertPage ? moreAlerts : null
+    // While a page loads, the one before it stays.
+    const alerts = (alertPage > 1 ? later ?? moreAlerts : null)?.alerts ?? overview?.alerts ?? []
+    const alertsTotal = later?.total ?? overview?.alertsTotal ?? 0
+    const alertsUrgent = later?.urgent ?? overview?.alertsUrgent ?? 0
+    const alertPages = Math.max(1, Math.ceil(alertsTotal / PER_PAGE))
+    // People connect while you read, so the last page can disappear.
+    useEffect(() => { if (later && alertPage > alertPages) setAlertPage(alertPages) }, [later, alertPage, alertPages])
 
     const filteredResults = useMemo(() => {
         if (!typed && page === 1) return results.slice(0, PER_PAGE)
@@ -129,7 +142,6 @@ const SupportHub = () => {
         )
     }, [typed, page, results, found])
 
-    const urgentAlerts = alerts.filter(a => a.hoursSincePurchase > 24).length
 
     return (
         <div className="flex flex-col gap-5 sm:gap-6">
@@ -237,10 +249,10 @@ const SupportHub = () => {
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-text/10 text-text/60">
-                                {alerts.length} total
+                                {alertsTotal} total
                             </span>
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-danger/10 text-danger">
-                                {urgentAlerts} &gt;24h
+                                {alertsUrgent} &gt;24h
                             </span>
                         </div>
                     </div>
@@ -250,8 +262,8 @@ const SupportHub = () => {
 
                     <div className="flex flex-col gap-3">
                         {loading && alerts.length === 0 && <div className="-mx-4"><SkeletonRows rows={3} icon /></div>}
-                        {shownAlerts.map(item => {
-                            const isUrgent = item.hoursSincePurchase > 24
+                        {alerts.map(item => {
+                            const isUrgent = item.hoursSincePurchase >= 24
                             return (
                                 <button
                                     type="button"
@@ -286,7 +298,7 @@ const SupportHub = () => {
                         )}
                     </div>
                     {alertPages > 1 && (
-                        <div className="mt-auto"><PaginationControls currentPage={alertPage} totalPages={alertPages} onPageChange={setAlertPage} pageSize={PER_PAGE} totalRows={alerts.length} /></div>
+                        <div className="mt-auto"><PaginationControls currentPage={alertPage} totalPages={alertPages} onPageChange={setAlertPage} pageSize={PER_PAGE} totalRows={alertsTotal} />{alertsAsked.loading && <p className="text-xs text-text/40 pt-2">Loading…</p>}</div>
                     )}
                 </div>
             </div>
