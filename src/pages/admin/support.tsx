@@ -104,25 +104,25 @@ const SupportHub = () => {
                     icon={<Clock size={16} weight="fill" />}
                     to="/admin/analytics" label="Avg. Login Time"
                     title={stats?.avgLoginTimeLabel ?? "--"}
-                    caption="Avg time from purchase to first login (30 d)"
+                    caption="Avg time from getting a code to first login (30 d)"
                 />
                 <StatCard
                     icon={<ChartLineUp size={16} weight="fill" />}
                     to="/admin/analytics" label="Login Rate"
                     title={stats ? (stats.totalSold ? `${stats.loginRate}%` : "—") : "--"}
-                    caption="Vouchers sold in the last 30 days that were used"
+                    caption="Everyone in the last 30 days who got connected"
                 />
                 <StatCard
                     icon={<WarningCircle size={16} weight="fill" />}
                     to="/admin/vouchers" label="Never Logged In"
                     title={stats ? String(stats.neverLoggedIn) : "--"}
-                    caption="Bought in the last 7 days, never used"
+                    caption="From the last 7 days, never connected"
                 />
                 <StatCard
                     icon={<WifiSlash size={16} weight="fill" />}
                     to="/admin/vouchers" label="Expired Today"
                     title={stats ? String(stats.expiredToday) : "--"}
-                    caption="Customers' vouchers that ended today"
+                    caption="Customers' time that ended today"
                 />
             </div>}
 
@@ -153,7 +153,7 @@ const SupportHub = () => {
                         {filteredResults.map(item => (
                             <button
                                 type="button"
-                                key={item.id}
+                                key={`${item.paymentMethod}-${item.id}`}
                                 className="flex items-start justify-between gap-3 py-3 text-left hover:bg-text/[0.04] -mx-1 px-1 rounded-lg"
                             >
                                 <div className="flex flex-col gap-1 min-w-0">
@@ -189,7 +189,7 @@ const SupportHub = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <span className="text-danger">⚠</span>
-                            <h3 className="text-base sm:text-lg font-semibold">Paid, Never Connected</h3>
+                            <h3 className="text-base sm:text-lg font-semibold">Never Connected</h3>
                         </div>
                         <div className="flex items-center gap-2">
                             <span className="text-xs px-2.5 py-1 rounded-lg bg-text/10 text-text/60">
@@ -201,7 +201,7 @@ const SupportHub = () => {
                         </div>
                     </div>
                     <p className="text-sm text-text/50 -mt-2">
-                        Vouchers bought in the last 7 days but never used. Click a row for details.
+                        Vouchers, free access and PPPoE from the last 7 days that never connected. Click a row for details.
                     </p>
 
                     <div className="flex flex-col gap-3 max-h-96 overflow-y-auto">
@@ -211,7 +211,7 @@ const SupportHub = () => {
                             return (
                                 <button
                                     type="button"
-                                    key={item.id}
+                                    key={`${item.paymentMethod}-${item.id}`}
                                     className="flex items-start p-3 sm:p-4 rounded-lg bg-danger/5 hover:bg-danger/10 text-left"
                                 >
                                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -250,11 +250,11 @@ const SupportHub = () => {
                         <Clock size={16} className="text-text/60" />
                         <h3 className="font-semibold">Avg. Time to First Login</h3>
                     </div>
-                    <p className="text-sm text-text/40 mb-4">Bought vouchers, last 7 days.</p>
+                    <p className="text-sm text-text/40 mb-4">Online purchases and free access, last 7 days.</p>
 
                     <div className="text-danger">
                         {loading && !overview ? <SkeletonChart height={240} /> : !loginSeries.some(p => p.value !== null) ? (
-                            <p className="h-[220px] flex items-center justify-center text-sm text-text/40">No bought vouchers to measure yet</p>
+                            <p className="h-[220px] flex items-center justify-center text-sm text-text/40">Nothing to measure yet</p>
                         ) : (
                             <ResponsiveContainer width="100%" height={220}>
                                 <AreaChart data={loginSeries} margin={{ left: -16, right: 8, top: 8 }}>
