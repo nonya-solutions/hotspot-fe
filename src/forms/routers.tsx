@@ -102,7 +102,7 @@ const RouterFormModal = ({ open, onClose, onSubmit, initialValue, saving }: Rout
                     <p className="text-sm text-text/40">Update how this router appears across the dashboard</p>
                 </div>
 
-                <TextField label="Router name" value={form.name} onChange={v => update("name", v)} placeholder="e.g. Router 1 or Main WiFi" />
+                <TextField label="Router name" value={form.name} onChange={v => update("name", v)} placeholder="Add wifi name" />
                 <p className="text-xs text-text/40 -mt-2">Changing the name also changes the login page's address, e.g. Kawempe becomes kawempe.lan.</p>
 
                 <div className="flex flex-col gap-2">

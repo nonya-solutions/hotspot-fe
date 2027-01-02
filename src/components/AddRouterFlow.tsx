@@ -271,7 +271,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
             {step === "create" ? (
                 <div>
                     <p className="text-sm text-text/75 mb-1">Step 1 of 2</p>
-                    <h3 className="text-2xl">Add a router</h3>
+                    <h3 className="text-2xl">Add wifi name</h3>
                     <p className="mb-6 mt-2 text-sm text-text/75">
                         Choose any name that helps you recognise this router. It is not an address or location, and you can change it later.
                     </p>
@@ -283,7 +283,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                         onKeyDown={(e) => e.key === "Enter" && submit()}
                         className="outline-0 px-4 h-12 w-full rounded-lg bg-field focus:ring-2 focus:ring-primary/30"
                         type="text"
-                        placeholder="e.g. Router 1 or Main WiFi"
+                        placeholder="nico wifi"
                     />
                 </div>
             ) : (
