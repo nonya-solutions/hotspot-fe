@@ -275,7 +275,7 @@ const AddRouterFlow = ({ start, onConnected, footer, poll = true }: AddRouterFlo
                     <p className="mb-6 mt-2 text-sm text-text/75">
                         Choose any name that helps you recognise this router. It is not an address or location, and you can change it later.
                     </p>
-                    <label className="block mb-1 text-sm">Router name</label>
+                    <label className="block mb-1 text-sm">wifi name</label>
                     <input
                         autoFocus
                         value={name}
