@@ -15,8 +15,6 @@ export interface VoucherPdfMeta {
     codeLength: number
     note: string
     generatedAt: string
-    /** The business name: tells the customer which WiFi to join. */
-    business?: string
     /** The owner's support numbers (Settings), ready to show. */
     support?: string[]
 }
@@ -69,8 +67,3 @@ export const supportNumbers = (settings?: Record<string, string>) => {
 
 /** "Help: 0775 000222 / 0772 000333"; nothing when the owner has no support number. */
 export const helpOf = (meta: VoucherPdfMeta) => (meta.support?.length ? `Help: ${meta.support.join(" / ")}` : "")
-
-export const howToUse = (meta: VoucherPdfMeta) => {
-    const business = (meta.business ?? "").trim()
-    return business ? `Join ${business} WiFi and enter the code` : "Join the WiFi and enter the code"
-}
