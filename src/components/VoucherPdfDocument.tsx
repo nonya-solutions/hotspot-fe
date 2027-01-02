@@ -1,6 +1,6 @@
 import { Document, Page, View, Text, StyleSheet, pdf } from "@react-pdf/renderer"
 import type { Voucher } from "../pages/admin/vouchers"
-import { howToUse, nameOf, priceOf, ribbonOf, whatOf, type VoucherPdfMeta } from "../utils/voucherCard"
+import { helpOf, howToUse, nameOf, priceOf, ribbonOf, whatOf, type VoucherPdfMeta } from "../utils/voucherCard"
 
 /* Printed voucher sheet: 5 x 12 = 60 cards per A4 page, the code printed
  * large enough to type on (or scan into) the hotspot login page. Cards have
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
         borderRight: `0.5pt dashed ${C.cut}`,
         borderBottom: `0.5pt dashed ${C.cut}`,
     },
-    card: { flex: 1, position: "relative", backgroundColor: C.tint, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 5, justifyContent: "space-between" },
+    card: { flex: 1, position: "relative", backgroundColor: C.tint, borderRadius: 6, paddingVertical: 3, paddingHorizontal: 5, justifyContent: "space-between" },
     // paddingRight keeps the price clear of the ribbon
     head: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", paddingRight: 13 },
     ribbonBox: { position: "absolute", top: 0, right: 0, width: 26, height: 26, overflow: "hidden", borderTopRightRadius: 6 },
@@ -48,6 +48,7 @@ const styles = StyleSheet.create({
     what: { fontSize: 5.5, color: C.muted, marginTop: 1 },
     code: { fontSize: 11, fontFamily: "Courier-Bold", color: C.ink, letterSpacing: 1, textAlign: "center", backgroundColor: "#ffffff", borderRadius: 4, paddingVertical: 2, marginTop: 2 },
     foot: { fontSize: 4.5, color: C.muted, marginTop: 2, textAlign: "center" },
+    help: { fontSize: 4.5, fontFamily: "Helvetica-Bold", color: C.ink, marginTop: 1, textAlign: "center" },
 })
 
 interface VoucherPdfDocumentProps {
@@ -70,9 +71,10 @@ const StatusRibbon = ({ v }: { v: Voucher }) => {
 }
 
 /* Only what the customer needs: what they bought (package, price, how
- * long, how much data), the code, and which WiFi to join. */
+ * long, how much data), the code, which WiFi to join, and who to call. */
 function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumentProps) {
     const howTo = howToUse(meta)
+    const help = helpOf(meta)
     return (
         <Document>
             <Page size="A4" style={styles.page}>
@@ -90,6 +92,7 @@ function VoucherPdfDocument({ vouchers, meta }: VoucherPdfDocumentProps) {
                                     {what ? <Text style={styles.what}>{what}</Text> : null}
                                     <Text style={styles.code}>{v.username}</Text>
                                     <Text style={styles.foot}>{howTo}</Text>
+                                    {help ? <Text style={styles.help}>{help}</Text> : null}
                                     {/* last, so it paints over the card */}
                                     <StatusRibbon v={v} />
                                 </View>

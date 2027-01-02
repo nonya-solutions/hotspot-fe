@@ -137,7 +137,7 @@ const SupportCard = ({ settings, saveAll }: { settings: Record<string, string>; 
         <SectionCard>
             <div>
                 <h3 className="font-semibold">Support contacts</h3>
-                <p className="text-sm text-text/40">Numbers customers can tap to call from your hotspot login page. Add up to two, or leave both empty to show none.</p>
+                <p className="text-sm text-text/40">Numbers customers can tap to call from your hotspot login page, also printed on your vouchers. Add up to two, or leave both empty to show none.</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <PhoneField label="Support number" value={first} onChange={setFirst} />

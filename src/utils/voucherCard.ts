@@ -17,6 +17,8 @@ export interface VoucherPdfMeta {
     generatedAt: string
     /** The business name: tells the customer which WiFi to join. */
     business?: string
+    /** The owner's support numbers (Settings), ready to show. */
+    support?: string[]
 }
 
 // Status ribbon: [band, darker edge] per voucher state.
@@ -56,6 +58,17 @@ const dataOf = (raw?: string) => {
 
 /** "24 hours · 1 GB" */
 export const whatOf = (v: Voucher) => [humanDuration(v.packageDuration), dataOf(v.packageData)].filter(Boolean).join(" · ")
+
+/** The owner's support numbers as customers dial them (+256775000222: 0775 000222), no blanks or repeats. */
+export const supportNumbers = (settings?: Record<string, string>) => {
+    const shown = [settings?.["general.supportPhone"], settings?.["general.supportPhone2"]]
+        .map(p => (p ?? "").replace(/\s/g, "").replace(/^\+256(\d{3})(\d{6})$/, "0$1 $2"))
+        .filter(Boolean)
+    return [...new Set(shown)]
+}
+
+/** "Help: 0775 000222 / 0772 000333"; nothing when the owner has no support number. */
+export const helpOf = (meta: VoucherPdfMeta) => (meta.support?.length ? `Help: ${meta.support.join(" / ")}` : "")
 
 export const howToUse = (meta: VoucherPdfMeta) => {
     const business = (meta.business ?? "").trim()

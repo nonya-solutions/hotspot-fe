@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { DownloadSimple, ShareNetwork } from "@phosphor-icons/react"
 import Modal from "./Modal"
+import { Get } from "../api/index"
 import { loadBusiness } from "../utils/receipt"
 import { notifyError } from "../utils/notify"
-import { PER_PAGE, howToUse, nameOf, priceOf, ribbonOf, whatOf, type VoucherPdfMeta } from "../utils/voucherCard"
+import { PER_PAGE, helpOf, howToUse, nameOf, priceOf, ribbonOf, supportNumbers, whatOf, type VoucherPdfMeta } from "../utils/voucherCard"
 import type { Voucher } from "../pages/admin/vouchers"
 
 export interface VoucherPreviewModalProps {
@@ -31,8 +32,15 @@ const canShare = (file: File) => {
     try { return Boolean(navigator.canShare?.({ files: [file] })) } catch { return false }
 }
 
+const loadSupport = async () => {
+    const res = await Get<{ settings: Record<string, string> }>("settings", { silent: true })
+    // A refused request comes back as an answer, not an error.
+    if (!res.data?.settings) throw new Error(res.msg || "settings not loaded")
+    return supportNumbers(res.data.settings)
+}
+
 /** One card, as printed: always dark ink on white paper. */
-const Card = ({ v, meta, howTo }: { v: Voucher; meta: VoucherPdfMeta; howTo: string }) => {
+const Card = ({ v, meta, howTo, help }: { v: Voucher; meta: VoucherPdfMeta; howTo: string; help: string }) => {
     const ribbon = ribbonOf(v)
     const what = whatOf(v)
     return (
@@ -44,6 +52,7 @@ const Card = ({ v, meta, howTo }: { v: Voucher; meta: VoucherPdfMeta; howTo: str
             {what && <p className="text-[11px] text-[#5b6672]">{what}</p>}
             <p className="select-text break-all rounded-md bg-white px-1 py-1.5 text-center font-mono text-base font-bold tracking-wider text-[#0b0f14]">{v.username}</p>
             <p className="text-center text-[10px] leading-tight text-[#5b6672]">{howTo}</p>
+            {help && <p className="text-center text-[10px] font-bold leading-tight text-[#0b0f14]">{help}</p>}
             {ribbon && (
                 <span className="absolute -right-6 top-2.5 w-20 rotate-45 py-px text-center text-[7px] font-bold tracking-wide text-white" style={{ backgroundColor: ribbon.band }}>
                     {ribbon.label}
@@ -65,8 +74,10 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
     // The business name tells customers which WiFi to join.
     const business = useQuery({ queryKey: ["settings", "business-name"], queryFn: loadBusiness, staleTime: 10 * 60_000 })
     const name = meta.business ?? business.data
-    const waiting = name === undefined && business.isLoading
-    const full = useMemo(() => ({ ...meta, business: name ?? "" }), [meta, name])
+    // Read again each time, so a number just changed in Settings is the one printed.
+    const support = useQuery({ queryKey: ["settings", "support-phones"], queryFn: loadSupport, enabled: open, staleTime: 0, gcTime: 0, retry: 1 })
+    const waiting = (name === undefined && business.isLoading) || support.isLoading
+    const full = useMemo(() => ({ ...meta, business: name ?? "", support: support.data }), [meta, name, support.data])
 
     const [made, setMade] = useState<{ file: File; url: string } | null>(null)
     const [failed, setFailed] = useState(false)
@@ -106,6 +117,7 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
     }
 
     const howTo = howToUse(full)
+    const help = helpOf(full)
     const pages = Math.ceil(vouchers.length / PER_PAGE)
     const main = "flex items-center gap-2 h-11 px-4 rounded-lg bg-primary text-paper"
 
@@ -144,8 +156,9 @@ export default function VoucherPreviewModal({ open, onClose, vouchers, meta }: V
                     {vouchers.length} voucher{vouchers.length === 1 ? "" : "s"} · prints on {pages} A4 page{pages === 1 ? "" : "s"}
                 </p>
                 {failed && <p role="alert" className="text-sm text-danger">The PDF couldn't be made. Check your connection, then try again.</p>}
+                {support.isError && <p role="alert" className="text-sm text-danger">Your support numbers couldn't be loaded, so they aren't on these vouchers. Close this and open it again to retry.</p>}
                 <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2 rounded-lg bg-white p-2">
-                    {vouchers.slice(0, SHOWN).map((v, i) => <Card key={v.ID ?? i} v={v} meta={full} howTo={howTo} />)}
+                    {vouchers.slice(0, SHOWN).map((v, i) => <Card key={v.ID ?? i} v={v} meta={full} howTo={howTo} help={help} />)}
                 </div>
                 {vouchers.length > SHOWN && (
                     <p className="text-center text-sm text-text/60">and {vouchers.length - SHOWN} more in the PDF</p>
